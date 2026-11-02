@@ -101,3 +101,7 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Unreal many-particle trails (sparks) baked from the editor simulation into ribbon frames (IR trailRibbons) · [SAW] grid particle-trail · 2026-10-30
 - [x] Godot vortex: editor swirl sampled into a GPUParticlesAttractorVectorField3D (16³ texture) · [SAW] g-vortex-gain.png (x20 probe swirls) + grid OK · 2026-10-30
 - [x] Godot tumbling mesh pieces: random rotation per particle in the draw-pass vertex shader · [SAW] work/compare/g-mesh-zoom.png · 2026-10-30
+- [x] Unreal attract motes stay around the orb (no clumps jumping far away) · [RAN] motion-diff Pulse 19 -> 4 jump frames, [SAW] pu-cmp · 2026-11-02
+- [x] Unreal Charge motes last to the end (not gone at tick 70) · [SAW] tick 100 side by side, lit area 0.14x -> 0.80x · 2026-11-02
+- [x] Unreal beams/rings change shape smoothly (no 12-17 tick snaps) · [RAN] stutter scan: Arc every 3 ticks like editor, Helix every ~4 · 2026-11-02
+- [ ] BROKEN Unreal attract motes don't converge into the orb (drift toward Source) · [SAW] pu-conv · 2026-11-02
