@@ -24,6 +24,8 @@ for (const e of spec) {
   const ue = p => [p[0] - src[0], p[2] - src[2], p[1]].map(v => v * 100);
   const vfov = (e.camera.fov ?? 50) * Math.PI / 180, hfov = 2 * Math.atan(Math.tan(vfov / 2) * 16 / 9) * 180 / Math.PI;
   rmSync(join(LAB, 'Content/VFXStudio', name), { recursive: true, force: true });
+  // Stale frames from the previous effect would pass for this one's when its capture fails (Helix, 2026-11-02).
+  rmSync(resolve('work/unreal/cap/mrq'), { recursive: true, force: true });
   const r = spawnSync(process.execPath, ['tools/unreal-check.mjs', pkg, name], {
     encoding: 'utf8', timeout: 1_800_000,
     env: { ...process.env, VFX_UE_CAPTURE: 'mrq', VFX_LOOK: 'editor', VFX_UE_IMPORT_ARGS: '-VfxParticleTrails',
@@ -35,4 +37,5 @@ for (const e of spec) {
   const pngs = existsSync(mrq) ? readdirSync(mrq).filter(f => /^f\.\d+\.png$/.test(f)) : [];
   for (const p of pngs) copyFileSync(join(mrq, p), join(out, `f${p.match(/\d+/)[0].padStart(8, '0')}.png`));
   console.log(`${e.name}: unreal-check exit ${r.status}, ${pngs.length}/${doc.durationTicks + 1} frames`);
+  if (r.status) console.log(`${(r.stdout ?? '').split('\n').slice(-25).join('\n')}\n${(r.stderr ?? '').slice(-2000)}${r.error ? `\n${r.error.message}` : ''}`);
 }

@@ -511,9 +511,10 @@ namespace
 	 *  following the layer's per-frame alpha through Scale Alpha. */
 	struct FRibbonSlice { FString Name; UStaticMesh* Mesh = nullptr; int32 Start = 0; int32 Life = 1; FLinearColor Color; TArray<TSharedPtr<FJsonValue>> AlphaKeys; };
 
-	/** Most baked meshes per ribbon layer (each is one emitter): lightning changes shape every few frames; it is
-	 *  shown as this many shapes, each held for its share of the layer's visible time, flicker kept in the alpha. */
-	constexpr int32 MaxRibbonSlices = 6;
+	/** Most baked meshes per ribbon layer (each is one emitter, one per shape the layer takes; flicker stays in the alpha).
+	 *  Above this, neighbouring shapes merge (a 100-shape helix rib holds each for ~4 ticks). Each slice compiles as its own
+	 *  emitter: 64 per layer (Helix: ~130 emitters) ran the import past its 10-minute limit (2026-11-02). */
+	constexpr int32 MaxRibbonSlices = 24;
 
 	/** Preview intensity -> light colour scale and falloff exponent. Colour x peak (x1, exponent 2) lit a pool much wider and
 	 *  brighter than the editor's (feature grid light row and the Arcane side-by-side, 2026-10-30). */
@@ -578,18 +579,38 @@ namespace
 		int32 S = MAX_int32, E = 0, Visible = 0;
 		for (const FRibbonFrame& F : Fs) if (F.MaxAlpha > 0.0) { S = FMath::Min(S, F.Tick); E = FMath::Max(E, F.End); Visible++; }
 		if (!Visible) { UE_LOG(LogVfxImporter, Warning, TEXT("   ribbon %s is never visible; skipped"), *RName); return; }
-		// maxSlices (IR, baked trails): a moving trail needs one mesh per baked frame, each showing its own frame (6 held
-		// shapes froze the flight; feature grid motion-trail-spiral, 2026-10-30).
-		double WantSlices = 0.0; const bool bPerFrame = R->TryGetNumberField(TEXT("maxSlices"), WantSlices) && WantSlices > 0.0;
-		const int32 N = FMath::Min(bPerFrame ? FMath::Min(64, (int32)WantSlices) : MaxRibbonSlices, Visible);
+		// One slice per shape: runs of visible frames with the same geometry (alpha alone changing stays in the alpha track).
+		// Slicing the visible time into 6 even spans held each shape for a sixth of it: helix waves and shock rings snapped
+		// every 12-17 ticks (motion diff, 2026-11-02). Above the cap, neighbouring shapes merge evenly, each slice showing
+		// the shape at its start. maxSlices (IR) lowers the cap.
+		const auto SameShape = [](const FRibbonFrame& X, const FRibbonFrame& Y) {
+			if (X.Paths.Num() != Y.Paths.Num()) return false;
+			for (int32 p = 0; p < X.Paths.Num(); p++)
+			{
+				const FRibbonPath &PX = X.Paths[p], &PY = Y.Paths[p];
+				if (PX.Points.Num() != PY.Points.Num() || !FMath::IsNearlyEqual(PX.Alpha / X.MaxAlpha, PY.Alpha / Y.MaxAlpha, 0.01)) return false;
+				for (int32 q = 0; q < PX.Points.Num(); q++) if (!PX.Points[q].Equals(PY.Points[q], 0.05)) return false;
+			}
+			return true;
+		};
+		struct FShapeRun { int32 First, Start, End; };
+		TArray<FShapeRun> Runs;
+		for (int32 i = 0; i < Fs.Num(); i++)
+		{
+			if (Fs[i].MaxAlpha <= 0.0) continue;
+			if (Runs.Num() && Runs.Last().End == Fs[i].Tick && SameShape(Fs[Runs.Last().First], Fs[i])) // contiguous, same shape
+				Runs.Last().End = Fs[i].End;
+			else Runs.Add({ i, Fs[i].Tick, Fs[i].End });
+		}
+		double WantSlices = 0.0;
+		const int32 Cap = R->TryGetNumberField(TEXT("maxSlices"), WantSlices) && WantSlices > 0.0 ? FMath::Min(MaxRibbonSlices, (int32)WantSlices) : MaxRibbonSlices;
+		const int32 N = FMath::Min(Cap, Runs.Num());
 		for (int32 k = 0; k < N; k++)
 		{
-			const int32 A = S + (E - S) * k / N, B = S + (E - S) * (k + 1) / N;
+			const FShapeRun &R0 = Runs[Runs.Num() * k / N], &R1 = Runs[Runs.Num() * (k + 1) / N - 1];
+			const int32 A = R0.Start, B = R1.End;
 			if (B <= A) continue;
-			const FRibbonFrame* Rep = nullptr;
-			if (bPerFrame) { for (const FRibbonFrame& F : Fs) if (F.Tick <= A && F.End > A && F.MaxAlpha > 0.0) Rep = &F; } // the frame showing at the slice start
-			else for (const FRibbonFrame& F : Fs) if (F.End > A && F.Tick < B && F.MaxAlpha > 0.0 && (!Rep || F.Sum > Rep->Sum)) Rep = &F;
-			if (!Rep) continue;
+			const FRibbonFrame* Rep = &Fs[R0.First];
 			FRibbonSlice Slice;
 			Slice.Name = FString::Printf(TEXT("%s_s%d"), *RName, k);
 			Slice.Mesh = BuildRibbonMesh(DestRoot, TEXT("SM_") + Slice.Name, *Rep, Rep->MaxAlpha, EndFade, Mat, Cross);
@@ -609,7 +630,7 @@ namespace
 			}
 			Out.Add(Slice);
 		}
-		UE_LOG(LogVfxImporter, Display, TEXT("   ribbon %s: %d frame(s) visible over ticks %d-%d -> %d baked slice(s)"), *RName, Visible, S, E, N);
+		UE_LOG(LogVfxImporter, Display, TEXT("   ribbon %s: %d frame(s) visible over ticks %d-%d, %d shape(s) -> %d baked slice(s)"), *RName, Visible, S, E, Runs.Num(), N);
 	}
 
 	/** Colour and opacity over life, exact: Scale Color switched to "RGBA Linear Color Curve" with a colour-curve data
@@ -842,10 +863,11 @@ namespace
 		return true;
 	}
 
-	/** Sets a WORLD-space position input (PointAttraction AttractorPosition, Vortex Origin) to a point given relative to the
-	 *  effect origin, through the stock TransformPosition dynamic input (Local -> World), so it follows the actor wherever
-	 *  it is placed. A literal was read as a world point: with the actor 130 cm up (the Source height), Pulse/Blessing's
-	 *  attractor sat 160 cm below the orb and the gather motes swung around under the floor (motion diff, 2026-11-02). */
+	/** Sets a SIMULATION-space position input (PointAttraction AttractorPosition, Vortex Origin: the modules subtract
+	 *  Particles.Position from it untransformed, module graph dump 2026-11-02) to a point given relative to the effect
+	 *  origin, through the stock TransformPosition dynamic input (Local -> Simulation): right for local- and world-space
+	 *  emitters wherever the actor stands. Local -> World put the pull point 130 cm (the Source height) above the orb in
+	 *  local-space emitters and the gather motes drifted up instead of converging. */
 	bool SetOwnerRelativePosition(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FVector& Local)
 	{
 		UNiagaraScript* Script = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/Transforms/TransformPosition.TransformPosition"));
@@ -865,7 +887,7 @@ namespace
 		};
 		const bool bOk = OverrideOnNode(Dyn, TEXT("Position"), P3, Vec3Lit(Local))
 			&& OverrideOnNode(Dyn, TEXT("Source Space"), SpaceType, Space(ENiagaraCoordinateSpace::Local))
-			&& OverrideOnNode(Dyn, TEXT("Destination Space"), SpaceType, Space(ENiagaraCoordinateSpace::World));
+			&& OverrideOnNode(Dyn, TEXT("Destination Space"), SpaceType, Space(ENiagaraCoordinateSpace::Simulation));
 		UE_LOG(LogVfxImporter, Display, TEXT("    %s.%s = owner-relative %s (%s)"), *Fn->GetFunctionName(), Input, *Local.ToString(), bOk ? TEXT("ok") : TEXT("FAILED"));
 		return bOk;
 	}
@@ -903,6 +925,27 @@ namespace
 				for (int32 k = 0; k < En->NumEnums() - 1; k++) Text += FString::Printf(TEXT("<%s=%s>"), *En->GetNameStringByIndex(k), *En->GetDisplayNameTextByIndex(k).ToString());
 		}
 		UE_LOG(LogVfxImporter, Warning, TEXT("MODULE %s: %s"), *Fn->GetFunctionName(), *Text);
+	}
+
+	/** VFX_UE_DUMP_MODULES=1: logs a module's own graph (every node, its pins' defaults and what each output feeds) to read a
+	 *  stock module's real formula instead of guessing it from footage. */
+	void DumpModuleGraph(UNiagaraNodeFunctionCall* Fn)
+	{
+		if (!Fn || FPlatformMisc::GetEnvironmentVariable(TEXT("VFX_UE_DUMP_MODULES")) != TEXT("1")) return;
+		UNiagaraGraph* G = Fn->GetCalledGraph();
+		if (!G) return;
+		const auto Title = [](const UEdGraphNode* N) { return N->GetNodeTitle(ENodeTitleType::ListView).ToString().Replace(TEXT("\n"), TEXT(" ")); };
+		for (UEdGraphNode* N : G->Nodes)
+		{
+			FString Text = FString::Printf(TEXT("GRAPH %s #%s [%s] %s:"), *Fn->GetFunctionName(), *N->GetName(), *N->GetClass()->GetName(), *Title(N));
+			for (UEdGraphPin* P : N->Pins)
+			{
+				Text += FString::Printf(TEXT(" %s%s"), P->Direction == EGPD_Input ? TEXT("<") : TEXT(">"), *P->PinName.ToString());
+				if (P->Direction == EGPD_Input && !P->DefaultValue.IsEmpty() && !P->LinkedTo.Num()) Text += TEXT("=") + P->DefaultValue;
+				for (UEdGraphPin* L : P->LinkedTo) if (L && L->GetOwningNode()) Text += FString::Printf(TEXT("%s#%s.%s"), P->Direction == EGPD_Input ? TEXT("<-") : TEXT("->"), *L->GetOwningNode()->GetName(), *L->PinName.ToString());
+			}
+			UE_LOG(LogVfxImporter, Warning, TEXT("%s"), *Text);
+		}
 	}
 
 	/** Turbulence, attraction, swirl and ground collision: stock force/collision modules in the update stack. */
@@ -1217,10 +1260,11 @@ namespace
 		if (E->TryGetObjectField(TEXT("attract"), O))
 			if (UNiagaraNodeFunctionCall* Fn = AddForceModule(Data, TEXT("/Niagara/Modules/Update/Forces/PointAttractionForce.PointAttractionForce")))
 			{
+				DumpModuleGraph(Fn);
 				// Our attraction pulls with the same strength at any distance: no falloff, a radius covering the effect.
 				OverrideOnNode(Fn, TEXT("AttractionStrength"), F, FloatLit((*O)->GetNumberField(TEXT("strengthCmS2"))));
-				// The module reads AttractorPosition in WORLD space and defaults to the owner's position: keep that default for
-				// a centre at the effect origin, else the IR's origin-relative point transformed to world.
+				// AttractorPosition is in simulation space and defaults to the owner position: keep that default for
+				// a centre at the effect origin, else the IR origin-relative point transformed to simulation space.
 				const FVector APos = JsonVec3(&(*O)->GetArrayField(TEXT("positionCm")));
 				if (!APos.IsNearlyZero(1.0)) SetOwnerRelativePosition(Fn, TEXT("AttractorPosition"), APos);
 				OverrideOnNode(Fn, TEXT("Attraction Radius"), F, FloatLit(100000.0));
@@ -1243,7 +1287,7 @@ namespace
 				OverrideOnNode(Fn, TEXT("Vortex Force Amount"), F, FloatLit((*O)->GetNumberField(TEXT("strengthCmS2"))));
 				OverrideOnNode(Fn, TEXT("Vortex Axis"), V3, Vec3Lit(JsonVec3(&(*O)->GetArrayField(TEXT("axis")))));
 				const FVector VPos = JsonVec3(&(*O)->GetArrayField(TEXT("positionCm")));
-				if (!VPos.IsNearlyZero(1.0)) SetOwnerRelativePosition(Fn, TEXT("Vortex Origin"), VPos); // world space, like the attractor
+				if (!VPos.IsNearlyZero(1.0)) SetOwnerRelativePosition(Fn, TEXT("Vortex Origin"), VPos); // simulation space, like the attractor
 				double Inward = 0.0;
 				if ((*O)->TryGetNumberField(TEXT("inwardCmS2"), Inward) && Inward != 0.0) OverrideOnNode(Fn, TEXT("Origin Pull Amount"), F, FloatLit(Inward));
 			}
