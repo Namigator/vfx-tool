@@ -77,6 +77,7 @@ namespace VfxStudio
             {
                 int next = _tick + 1;
                 float tickTime = next / tps;
+                ApplyFields(1f / tps);
                 if (simulate && tickTime > _time) { Simulate(tickTime - _time); _time = tickTime; }
                 Apply(next, next);
                 if (next >= d.durationTicks) { if (loop) { Play(); target -= Duration; } else { _playing = false; foreach (var ps in systems) if (ps) SetRate(ps, 0f); } }
@@ -87,6 +88,48 @@ namespace VfxStudio
         }
 
         void Simulate(float dt) { foreach (var ps in systems) if (ps) ps.Simulate(dt, false, false, false); }
+
+        // ---- attraction and swirl, per particle, with the editor's formulas (runtime/particles.ts step) ----
+        ParticleSystem.Particle[] _buf;
+        void ApplyFields(float dt)
+        {
+            var d = Data;
+            for (int i = 0; i < systems.Length && i < d.emitters.Length; i++)
+            {
+                var ps = systems[i]; var e = d.emitters[i];
+                if (!ps || !e.ExactFields || (!e.hasAttract && !e.hasVortex)) continue;
+                int n = ps.particleCount; if (n == 0) continue;
+                if (_buf == null || _buf.Length < n) _buf = new ParticleSystem.Particle[Mathf.NextPowerOfTwo(n)];
+                n = ps.GetParticles(_buf, n);
+                // Field centres and axis are effect-local; particles live in the system's simulation space.
+                bool world = ps.main.simulationSpace == ParticleSystemSimulationSpace.World;
+                Vector3 P(Vector3 p) => world ? transform.TransformPoint(p) : ps.transform.InverseTransformPoint(transform.TransformPoint(p));
+                Vector3 D(Vector3 v) => world ? transform.TransformDirection(v) : ps.transform.InverseTransformDirection(transform.TransformDirection(v));
+                Vector3 ac = P(VfxEffectData.V(e.attractPosition)), vc = P(VfxEffectData.V(e.vortexPosition)), ax = D(VfxEffectData.V(e.vortexAxis)).normalized;
+                float soft2 = e.attractSoftRadius * e.attractSoftRadius;
+                for (int k = 0; k < n; k++)
+                {
+                    var p = _buf[k]; var x = p.position; var a = Vector3.zero;
+                    if (e.hasAttract)
+                    {
+                        var r = x - ac; float dd = r.magnitude;
+                        if (e.attractKillRadius > 0f && dd < e.attractKillRadius) { p.remainingLifetime = 0f; _buf[k] = p; continue; }
+                        if (dd > 1e-9f) a += r * (-e.attractAccel / Mathf.Sqrt(dd * dd + soft2));
+                    }
+                    if (e.hasVortex)
+                    {
+                        var r = x - vc; var q = r - ax * Vector3.Dot(r, ax); float rho = q.magnitude;
+                        if (rho > 1e-9f)
+                        {
+                            var u = q / rho; float fall = Mathf.Exp(-rho / e.vortexFalloff);
+                            a += fall * (e.vortexTangential * Vector3.Cross(ax, u) - e.vortexInward * u);
+                        }
+                    }
+                    p.velocity += a * dt; _buf[k] = p;
+                }
+                ps.SetParticles(_buf, n);
+            }
+        }
 
         static void SetRate(ParticleSystem ps, float rate) { var em = ps.emission; em.rateOverTime = rate; }
 

@@ -24,9 +24,9 @@ function emitterFrom(e: UeEmitter, report: UnityReportItem[]): UnityEmitter {
   const flat = (keys: UeFloatKey[], f: (v: number) => number) => ({ t: keys.map(k => r4(k.t)), v: keys.map(k => r4(f(k.v))) });
   const size = flat(e.sizeOverLife, v => v / mid), alpha = flat(e.opacityOverLife, v => v);
   const colors: UeColorKey[] = e.colorOverLife;
-  if (e.vortex) report.push({ level: 'approximated', item: e.name, message: 'Vortex swirl becomes a Unity Particle System Force Field (rotation speed); its turning direction may be mirrored by the Z flip - flip the sign by hand if it spins the wrong way.' });
+  if (e.vortex) report.push({ level: 'info', item: e.name, message: 'Vortex swirl is applied per particle by VfxStudioEffect with the same formula as the editor (tangential pull with exponential falloff, inward pull).' });
   if (e.noise) report.push({ level: 'approximated', item: e.name, message: 'Curl noise becomes the Noise module (strength matched roughly; check the look).' });
-  if (e.attract) report.push({ level: 'approximated', item: e.name, message: 'Attraction becomes a Particle System Force Field (gravity); particles are not killed on arrival unless the kill radius is set.' });
+  if (e.attract) report.push({ level: 'info', item: e.name, message: 'Attraction is applied per particle by VfxStudioEffect with the same formula as the editor (soft radius; particles inside the kill radius die).' });
   // Flat quads: Unity's Horizontal Billboard lies on the ground; other facing axes have no billboard mode.
   const flatQuad = !!e.facingAxis && Math.abs(e.facingAxis[2]) > 0.9;
   if (e.facingAxis && !flatQuad) report.push({ level: 'approximated', item: e.name, message: 'A flat quad facing a sideways axis is drawn facing the camera (Unity billboards lie flat only on the ground).' });
@@ -44,8 +44,12 @@ function emitterFrom(e: UeEmitter, report: UnityReportItem[]): UnityEmitter {
     hasNoise: !!e.noise, noiseAmplitude: r4((e.noise?.amplitudeCmS2 ?? 0) / 100), noiseFrequency: r4(e.noise?.frequency ?? 0),
     hasAttract: !!e.attract, attractPosition: e.attract ? pos(e.attract.positionCm) : [0, 0, 0], attractStrength: r4(((e.attract?.strengthCmS2 ?? 0) / 100) * UNITY_ATTRACT_SCALE),
     attractKillRadius: r4((e.attract?.killRadiusCm ?? 0) / 100),
+    // Exact editor forces (VfxStudioEffect.ApplyFields): pull in m/s² and soft radius in m.
+    attractAccel: r4((e.attract?.strengthCmS2 ?? 0) / 100), attractSoftRadius: r4((e.attract?.softRadiusCm ?? 0) / 100),
     hasVortex: !!e.vortex, vortexPosition: e.vortex ? pos(e.vortex.positionCm) : [0, 0, 0], vortexAxis: e.vortex ? dir(e.vortex.axis) : [0, 1, 0],
     vortexStrength: r4((e.vortex?.strengthCmS2 ?? 0) / 100), vortexInward: r4((e.vortex?.inwardCmS2 ?? 0) / 100),
+    // Unity space mirrors Z, which flips the handedness of the swirl's cross product: negate to keep the editor's spin.
+    vortexTangential: r4(-(e.vortex?.strengthCmS2 ?? 0) / 100), vortexFalloff: r4(Math.max(0.01, (e.vortex?.falloffCm ?? 100) / 100)),
     hasCollision: !!e.groundCollision, groundY: r4((e.groundCollision?.groundZCm ?? 0) / 100), restitution: r4(e.groundCollision?.restitution ?? 0),
     collisionMode: e.groundCollision?.mode ?? '',
     sizeMin: r4(e.sizeCmMin / 100), sizeMax: r4(e.sizeCmMax / 100), sizeKeysT: size.t, sizeKeysV: size.v,

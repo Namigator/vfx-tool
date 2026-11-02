@@ -26,7 +26,7 @@ LIT = 0.04                 # a pixel is lit when the effect adds this much luma 
 FACTOR, MIN_RUN = 1.6, 12  # brightness/area flagged beyond this ratio for this many frames (0.2 s)
 POS_TOL = 0.06             # centre offset flagged beyond this share of the frame width
 QUIET = 0.02               # frames where both sides add less than this share of the editor's peak are ignored
-END_LEVEL, END_TOL, LAG_TOL = 0.05, 6, 3  # end = last frame above END_LEVEL of the peak; ticks of tolerance
+END_AREA, END_TOL, LAG_TOL = 0.002, 6, 3  # end = last tick with more than END_AREA of the frame lit; ticks of tolerance
 
 
 def frames_of(src, start_number=0):
@@ -87,8 +87,10 @@ def compare(ed, en):
     lag = max(lags, key=lambda k: float(np.dot(a[max(0, -k):n - max(0, k)], b[max(0, k):n - max(0, -k)])))
     if abs(lag) > LAG_TOL:
         flags.append({"kind": "timing", "what": f"engine runs {abs(lag)} ticks {'late' if lag > 0 else 'early'}", "span": [0, n]})
-    end = lambda v: int(np.nonzero(v > END_LEVEL * v.max())[0].max()) if v.max() > 0 else 0
-    e_end, g_end = end(ed[:, 0]), end(en[:, 0])
+    # The end is the last tick with a visible lit area (absolute), not a share of each side's own peak: a brighter
+    # flash in one engine would otherwise move its "end" earlier (Charge, 2026-11-02).
+    end = lambda v: int(np.nonzero(v > END_AREA)[0].max()) if (v > END_AREA).any() else 0
+    e_end, g_end = end(ed[:, 1]), end(en[:, 1])
     if abs(g_end - e_end) > END_TOL:
         flags.append({"kind": "ending", "what": f"engine fades out {abs(g_end - e_end)} ticks {'later' if g_end > e_end else 'earlier'} (tick {g_end} vs {e_end})", "span": sorted([e_end, g_end])})
     for col, label in ((0, "brightness"), (1, "lit area")):

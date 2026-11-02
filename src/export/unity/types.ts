@@ -49,6 +49,8 @@ export type UnityEmitter = {
   attractStrength: number;
   /** Particles reaching this distance die (0 = never). */
   attractKillRadius: number;
+  /** Exact editor forces, applied per particle by VfxStudioEffect.ApplyFields. */
+  attractAccel: number; attractSoftRadius: number; vortexTangential: number; vortexFalloff: number;
   hasVortex: boolean;
   vortexPosition: number[];
   vortexAxis: number[];

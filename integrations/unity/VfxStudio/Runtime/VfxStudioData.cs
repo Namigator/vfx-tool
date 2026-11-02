@@ -22,6 +22,9 @@ namespace VfxStudio
         public bool hasNoise; public float noiseAmplitude, noiseFrequency;
         public bool hasAttract; public float[] attractPosition; public float attractStrength, attractKillRadius;
         public bool hasVortex; public float[] vortexPosition, vortexAxis; public float vortexStrength, vortexInward;
+        // Exact editor forces (VfxStudioEffect.ApplyFields); zero in packages from older exporters.
+        public float attractAccel, attractSoftRadius, vortexTangential, vortexFalloff;
+        public bool ExactFields => attractAccel > 0f || vortexFalloff > 0f;
         public bool hasCollision; public float groundY, restitution; public string collisionMode;
         public float sizeMin, sizeMax;
         public float[] sizeKeysT, sizeKeysV, colorKeysT, colorKeysRgb, alphaKeysT, alphaKeysV;

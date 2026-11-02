@@ -417,7 +417,9 @@ namespace VfxStudio.EditorTools
                 var n = ps.noise; n.enabled = true; n.strength = e.noiseAmplitude * 0.15f; n.frequency = Mathf.Max(0.05f, e.noiseFrequency);
                 n.scrollSpeed = 0.5f; n.damping = true; n.octaveCount = 2; n.quality = ParticleSystemNoiseQuality.Medium;
             }
-            if (e.hasAttract || e.hasVortex)
+            // Packages with exact force data get attraction and swirl from VfxStudioEffect.ApplyFields (the editor's
+            // formulas, kill radius included); older packages fall back to a Force Field.
+            if ((e.hasAttract || e.hasVortex) && !e.ExactFields)
             {
                 var ff = new GameObject("ForceField").AddComponent<ParticleSystemForceField>();
                 ff.transform.SetParent(root, false);
