@@ -590,6 +590,7 @@ Render the effect to media for game engines or sharing: a sprite sheet (one PNG 
 | `background` | "transparent" \| "dark" \| "light" | optional | transparent (default for sheet/PNG sequence) \| dark (default for GIF/video) \| light. Video cannot be transparent. |
 | `glow` | boolean | optional | Glow (bloom) on by default. |
 | `loop` | boolean | optional | Loop flag (GIF loop count, sheet sidecar). Default true. |
+| `floor` | boolean | optional | Keep the arena floor (lit by the effect lights), e.g. to compare with an engine render that has a floor. Default false. |
 | `camera` | object {position: array of any (min 3) (max 3), target: array of any (min 3) (max 3), fov?: number} | optional | Explicit camera pose; default is the automatic fit of the whole effect. |
 | `orbit` | object {yaw: number, pitch: number, distance?: number} | optional | Keep the automatic fit but look from another direction (yaw/pitch degrees, distance multiplier); ignored with camera. |
 

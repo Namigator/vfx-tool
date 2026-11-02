@@ -775,6 +775,7 @@ ${md}`);
     background: z.enum(['transparent', 'dark', 'light']).optional().describe('transparent (default for sheet/PNG sequence) | dark (default for GIF/video) | light. Video cannot be transparent.'),
     glow: z.boolean().optional().describe('Glow (bloom) on by default.'),
     loop: z.boolean().optional().describe('Loop flag (GIF loop count, sheet sidecar). Default true.'),
+    floor: z.boolean().optional().describe('Keep the arena floor (lit by the effect lights), e.g. to compare with an engine render that has a floor. Default false.'),
     camera: z.object({ position: z.tuple([z.number(), z.number(), z.number()]), target: z.tuple([z.number(), z.number(), z.number()]), fov: z.number().min(5).max(120).optional() }).optional().describe('Explicit camera pose; default is the automatic fit of the whole effect.'),
     orbit: z.object({ yaw: z.number(), pitch: z.number(), distance: z.number().min(0.2).max(5).optional() }).optional().describe('Keep the automatic fit but look from another direction (yaw/pitch degrees, distance multiplier); ignored with camera.'),
   }, async a => {

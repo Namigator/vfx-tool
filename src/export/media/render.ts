@@ -22,6 +22,8 @@ export type MediaRequest = Partial<MediaOptions> & {
   name?: string;
   /** Solid backgrounds include the effect's camera shake and screen flash (default true); transparent frames never do. */
   presentation?: boolean;
+  /** Keep the arena floor (lit by the effect's lights), e.g. to compare with an engine render that has a floor. */
+  floor?: boolean;
 };
 export type MediaHooks = { onProgress?: (done: number, total: number, phase: string) => void; cancelled?: () => boolean };
 export type MediaFile = { name: string; mime: string; bytes: Uint8Array };
@@ -155,6 +157,7 @@ export async function renderMedia(doc: EffectDocumentV2, request: MediaRequest, 
     vp.setGlow(options.glow);
     await waitForTextures(vp);
     vp.beginExport(width, height);
+    if (request.floor) vp.setFloor(true);
 
     // ---- camera ----
     const cam = request.camera ?? 'fit';
