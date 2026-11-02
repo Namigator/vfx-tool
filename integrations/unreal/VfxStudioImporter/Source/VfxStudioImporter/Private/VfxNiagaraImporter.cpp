@@ -868,6 +868,7 @@ namespace
 	 *  origin, through the stock TransformPosition dynamic input (Local -> Simulation): right for local- and world-space
 	 *  emitters wherever the actor stands. Local -> World put the pull point 130 cm (the Source height) above the orb in
 	 *  local-space emitters and the gather motes drifted up instead of converging. */
+	UEdGraphPin& TrailInputPin(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraTypeDefinition& Type);
 	bool SetOwnerRelativePosition(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FVector& Local)
 	{
 		UNiagaraScript* Script = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/Transforms/TransformPosition.TransformPosition"));
@@ -885,7 +886,13 @@ namespace
 			FString Str; GetDefault<UEdGraphSchema_Niagara>()->TryGetPinDefaultValueFromNiagaraVariable(Var, Str);
 			return Str;
 		};
-		const bool bOk = OverrideOnNode(Dyn, TEXT("Position"), P3, Vec3Lit(Local))
+		// The point itself goes in as a plain vector through ConvertVectorToPosition (as the sourceTrack does): a literal on a
+		// Position-typed pin compiled as (0,0,0) - the motes pulled toward the Source, up-left of the orb, whatever was set
+		// (and ShapeLocation's Position Offset never moved anything either).
+		UNiagaraScript* ToPos = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/Transforms/ConvertVectorToPosition.ConvertVectorToPosition"));
+		UNiagaraNodeFunctionCall* Conv = nullptr;
+		if (ToPos) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Dyn, TEXT("Position"), P3), ToPos, Conv);
+		const bool bOk = Conv && OverrideOnNode(Conv, TEXT("Input Position"), FNiagaraTypeDefinition::GetVec3Def(), Vec3Lit(Local))
 			&& OverrideOnNode(Dyn, TEXT("Source Space"), SpaceType, Space(ENiagaraCoordinateSpace::Local))
 			&& OverrideOnNode(Dyn, TEXT("Destination Space"), SpaceType, Space(ENiagaraCoordinateSpace::Simulation));
 		UE_LOG(LogVfxImporter, Display, TEXT("    %s.%s = owner-relative %s (%s)"), *Fn->GetFunctionName(), Input, *Local.ToString(), bOk ? TEXT("ok") : TEXT("FAILED"));
@@ -2059,6 +2066,25 @@ bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString
 	UE_LOG(LogVfxImporter, Warning, TEXT("RequestCompile issued; waiting..."));
 	System->WaitForCompilationComplete(true, false);
 	UE_LOG(LogVfxImporter, Warning, TEXT("Compile wait returned. Outstanding=%d"), System->HasOutstandingCompilationRequests());
+	// VFX_UE_DUMP_MODULES=1: the force inputs as compiled (rapid iteration parameters of each emitter's update script).
+	if (FPlatformMisc::GetEnvironmentVariable(TEXT("VFX_UE_DUMP_MODULES")) == TEXT("1"))
+		for (const FNiagaraEmitterHandle& H : System->GetEmitterHandles())
+		{
+			const FVersionedNiagaraEmitterData* D = H.GetEmitterData();
+			const UNiagaraScript* U = D ? D->UpdateScriptProps.Script : nullptr;
+			if (!U) continue;
+			TArray<FNiagaraVariable> Vars; U->RapidIterationParameters.GetParameters(Vars);
+			for (const FNiagaraVariable& V : Vars)
+			{
+				const FString VarName = V.GetName().ToString();
+				if (!VarName.Contains(TEXT("Attract")) && !VarName.Contains(TEXT("Vortex")) && !VarName.Contains(TEXT("Kill")) && !VarName.Contains(TEXT("Falloff")) && !VarName.Contains(TEXT("TransformPosition"))) continue;
+				const uint8* P = U->RapidIterationParameters.GetParameterData(V);
+				FString Val = TEXT("?");
+				if (P && V.GetSizeInBytes() == 4) Val = FString::Printf(TEXT("%g / int %d"), *(const float*)P, *(const int32*)P);
+				else if (P && V.GetSizeInBytes() == 12) { const float* F3 = (const float*)P; Val = FString::Printf(TEXT("%g,%g,%g"), F3[0], F3[1], F3[2]); }
+				UE_LOG(LogVfxImporter, Warning, TEXT("RIP %s %s [%s] = %s"), *H.GetName().ToString(), *VarName, *V.GetType().GetName(), *Val);
+			}
+		}
 
 	const bool bSaved = SaveAssetObj(System);
 	UE_LOG(LogVfxImporter, Warning, TEXT("=== ImportPackage done: %d emitter(s), saved=%d ==="), EmitterCount, bSaved ? 1 : 0);

@@ -104,4 +104,6 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Unreal attract motes stay around the orb (no clumps jumping far away) · [RAN] motion-diff Pulse 19 -> 4 jump frames, [SAW] pu-cmp · 2026-11-02
 - [x] Unreal Charge motes last to the end (not gone at tick 70) · [SAW] tick 100 side by side, lit area 0.14x -> 0.80x · 2026-11-02
 - [x] Unreal beams/rings change shape smoothly (no 12-17 tick snaps) · [RAN] stutter scan: Arc every 3 ticks like editor, Helix every ~4 · 2026-11-02
-- [ ] BROKEN Unreal attract motes don't converge into the orb (drift toward Source) · [SAW] pu-conv · 2026-11-02
+- [ ] BROKEN Unreal attract motes barely move toward the orb (pull near zero; stopped after 4 tries, see STATE) · [SAW] pu-v2 · 2026-11-02
+- [x] Roblox side-by-side video of the 10 Arcane effects · [RAN] work/video/roblox-vs-editor.mp4, all 10 synced · 2026-11-02
+- [ ] BACKLOG Roblox Charge motes spread 2x wider (no attraction force in Roblox), Bolt/Orb white sparkles around the head · [SAW] rb-mid · 2026-11-02
