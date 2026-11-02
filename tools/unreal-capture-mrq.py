@@ -133,7 +133,10 @@ nia_t = nia_b.add_track(unreal.MovieSceneNiagaraSystemTrack)
 nia_s = nia_t.add_section()
 nia_s.set_range(0, FRAMES + 1)
 try:
-    nia_s.set_age_update_mode(unreal.NiagaraAgeUpdateMode.DESIRED_AGE)
+    # VFX_UE_AGE_MODE=tick: step by the frame delta instead of seeking to the desired age each frame.
+    mode = os.environ.get("VFX_UE_AGE_MODE", "desired")
+    nia_s.set_age_update_mode(unreal.NiagaraAgeUpdateMode.TICK_DELTA_TIME if mode == "tick" else unreal.NiagaraAgeUpdateMode.DESIRED_AGE)
+    log("age mode", mode)
 except Exception as e:
     log("age mode n/a", e)
 nia_s.set_section_end_behavior(unreal.NiagaraSystemSpawnSectionEndBehavior.NONE)

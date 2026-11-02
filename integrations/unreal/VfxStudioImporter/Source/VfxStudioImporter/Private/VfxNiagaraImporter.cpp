@@ -40,6 +40,7 @@
 #include "NiagaraDataInterfaceColorCurve.h"
 #include "NiagaraDataInterfaceVectorCurve.h"
 #include "NiagaraNodeAssignment.h"
+#include "EdGraphSchema_Niagara.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionAbs.h"
 #include "Materials/MaterialExpressionComponentMask.h"
@@ -841,6 +842,34 @@ namespace
 		return true;
 	}
 
+	/** Sets a WORLD-space position input (PointAttraction AttractorPosition, Vortex Origin) to a point given relative to the
+	 *  effect origin, through the stock TransformPosition dynamic input (Local -> World), so it follows the actor wherever
+	 *  it is placed. A literal was read as a world point: with the actor 130 cm up (the Source height), Pulse/Blessing's
+	 *  attractor sat 160 cm below the orb and the gather motes swung around under the floor (motion diff, 2026-11-02). */
+	bool SetOwnerRelativePosition(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FVector& Local)
+	{
+		UNiagaraScript* Script = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/Transforms/TransformPosition.TransformPosition"));
+		if (!Fn || !Script) return false;
+		const auto P3 = FNiagaraTypeDefinition::GetPositionDef();
+		UEdGraphPin& Pin = FNiagaraStackGraphUtilities::GetOrCreateStackFunctionInputOverridePin(*Fn,
+			FNiagaraParameterHandle::CreateAliasedModuleParameterHandle(FNiagaraParameterHandle::CreateModuleParameterHandle(FName(Input)), Fn), P3, FGuid(), FGuid());
+		if (Pin.LinkedTo.Num()) Pin.BreakAllPinLinks();
+		UNiagaraNodeFunctionCall* Dyn = nullptr;
+		FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(Pin, Script, Dyn);
+		if (!Dyn) return false;
+		const FNiagaraTypeDefinition SpaceType(StaticEnum<ENiagaraCoordinateSpace>());
+		const auto Space = [&](ENiagaraCoordinateSpace V) {
+			FNiagaraVariable Var(SpaceType, TEXT("Space")); Var.SetValue(FNiagaraInt32{ (int32)V });
+			FString Str; GetDefault<UEdGraphSchema_Niagara>()->TryGetPinDefaultValueFromNiagaraVariable(Var, Str);
+			return Str;
+		};
+		const bool bOk = OverrideOnNode(Dyn, TEXT("Position"), P3, Vec3Lit(Local))
+			&& OverrideOnNode(Dyn, TEXT("Source Space"), SpaceType, Space(ENiagaraCoordinateSpace::Local))
+			&& OverrideOnNode(Dyn, TEXT("Destination Space"), SpaceType, Space(ENiagaraCoordinateSpace::World));
+		UE_LOG(LogVfxImporter, Display, TEXT("    %s.%s = owner-relative %s (%s)"), *Fn->GetFunctionName(), Input, *Local.ToString(), bOk ? TEXT("ok") : TEXT("FAILED"));
+		return bOk;
+	}
+
 	/** Adds a stock module to the particle update stack just before Solve Forces and Velocity (forces must be summed
 	 *  before the solver integrates them). */
 	UNiagaraNodeFunctionCall* AddForceModule(FVersionedNiagaraEmitterData* Data, const TCHAR* ScriptPath)
@@ -1190,12 +1219,16 @@ namespace
 			{
 				// Our attraction pulls with the same strength at any distance: no falloff, a radius covering the effect.
 				OverrideOnNode(Fn, TEXT("AttractionStrength"), F, FloatLit((*O)->GetNumberField(TEXT("strengthCmS2"))));
-				// The module reads AttractorPosition in WORLD space (it transforms it to simulation space itself) and defaults
-				// to the owner's position: keep that default for a centre at the effect origin (the usual case).
+				// The module reads AttractorPosition in WORLD space and defaults to the owner's position: keep that default for
+				// a centre at the effect origin, else the IR's origin-relative point transformed to world.
 				const FVector APos = JsonVec3(&(*O)->GetArrayField(TEXT("positionCm")));
-				if (!APos.IsNearlyZero(1.0)) OverrideOnNode(Fn, TEXT("AttractorPosition"), P3, Vec3Lit(APos));
+				if (!APos.IsNearlyZero(1.0)) SetOwnerRelativePosition(Fn, TEXT("AttractorPosition"), APos);
 				OverrideOnNode(Fn, TEXT("Attraction Radius"), F, FloatLit(100000.0));
-				OverrideOnNode(Fn, TEXT("Use Falloff"), FNiagaraTypeDefinition::GetBoolDef(), TEXT("false"));
+				// Falloff on with exponent 0. With falloff off the pull grows with distance: Pulse's gather motes swung through the
+				// centre every ~12.6 ticks (a spring of stiffness 900, sqrt 900 = 30 rad/s), past the kill radius, and showed up
+				// as clumps far from the orb (motion diff: 19 frames up to 39% of the frame off -> 2 frames at 11%, 2026-11-02).
+				OverrideOnNode(Fn, TEXT("Use Falloff"), FNiagaraTypeDefinition::GetBoolDef(), TEXT("true"));
+				OverrideOnNode(Fn, TEXT("Falloff Exponent"), F, FloatLit(0.0));
 				// Particles that reach the core die (a charge-up's motes vanish into it instead of overshooting).
 				double Kill = 0.0;
 				if ((*O)->TryGetNumberField(TEXT("killRadiusCm"), Kill) && Kill > 0.0)
@@ -1210,7 +1243,7 @@ namespace
 				OverrideOnNode(Fn, TEXT("Vortex Force Amount"), F, FloatLit((*O)->GetNumberField(TEXT("strengthCmS2"))));
 				OverrideOnNode(Fn, TEXT("Vortex Axis"), V3, Vec3Lit(JsonVec3(&(*O)->GetArrayField(TEXT("axis")))));
 				const FVector VPos = JsonVec3(&(*O)->GetArrayField(TEXT("positionCm")));
-				if (!VPos.IsNearlyZero(1.0)) OverrideOnNode(Fn, TEXT("Vortex Origin"), P3, Vec3Lit(VPos)); // world space, like the attractor
+				if (!VPos.IsNearlyZero(1.0)) SetOwnerRelativePosition(Fn, TEXT("Vortex Origin"), VPos); // world space, like the attractor
 				double Inward = 0.0;
 				if ((*O)->TryGetNumberField(TEXT("inwardCmS2"), Inward) && Inward != 0.0) OverrideOnNode(Fn, TEXT("Origin Pull Amount"), F, FloatLit(Inward));
 			}

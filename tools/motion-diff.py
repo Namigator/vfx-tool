@@ -27,6 +27,8 @@ FACTOR, MIN_RUN = 1.6, 12  # brightness/area flagged beyond this ratio for this 
 POS_TOL = 0.06             # centre offset flagged beyond this share of the frame width
 QUIET = 0.02               # frames where both sides add less than this share of the editor's peak are ignored
 END_AREA, END_TOL, LAG_TOL = 0.002, 6, 3  # end = last tick with more than END_AREA of the frame lit; ticks of tolerance
+STRAY_R, STRAY_T, STRAY_SHARE = 4, 2, 0.2  # stray/missing light: tolerance px (of W) and ticks; flagged above this share
+PART_POS = 0.1             # a single frame whose motes' centre is this share of the frame width from the editor's
 
 
 def frames_of(src, start_number=0):
@@ -49,9 +51,46 @@ def engine_source(engine, name):
     return (os.path.join(d, "f%08d.png"), int(pngs[0][1:9])) if pngs else (None, 0)
 
 
+def added_light(luma):
+    """The light the effect adds per pixel: luma over each pixel's darkest value across the clip."""
+    return np.clip(luma - luma.min(axis=0, keepdims=True), 0, None)
+
+
+def sharp(added, k=6):
+    """Small sharp light only (particles, thin lines): added light minus its k-pixel block blur, so broad glows and
+    light pools on the floor drop out."""
+    n = len(added)
+    blur = added.reshape(n, H // k, k, W // k, k).mean(axis=(2, 4)).repeat(k, axis=1).repeat(k, axis=2)
+    return np.clip(added - blur, 0, None)
+
+
+def near(lit, r, t):
+    """Lit mask grown by r pixels in space and t frames in time (max filter by shifting)."""
+    out = lit.copy()
+    for k in range(1, t + 1):
+        out[k:] |= lit[:-k]; out[:-k] |= lit[k:]
+    grown = out.copy()
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx * dx + dy * dy > r * r: continue
+            grown |= np.roll(np.roll(out, dy, axis=1), dx, axis=2)
+    return grown
+
+
+def stray(ed_added, en_added):
+    """Per frame: the share of the engine's light where the editor has none nearby (stray: particles in the wrong
+    place), and the share of the editor's light where the engine has none (missing). Tolerance STRAY_R px, STRAY_T ticks."""
+    n = min(len(ed_added), len(en_added))
+    a, b = ed_added[:n] * (ed_added[:n] > LIT), en_added[:n] * (en_added[:n] > LIT)  # clearly lit pixels only (no codec noise)
+    ed_near, en_near = near(a > 0, STRAY_R, STRAY_T), near(b > 0, STRAY_R, STRAY_T)
+    # Only frames where that side shows a visible lit area: a few faint pixels after the end are not a placement error.
+    share = lambda light, mask: np.where((light > 0).mean(axis=(1, 2)) > END_AREA, (light * ~mask).sum(axis=(1, 2)) / np.maximum(light.sum(axis=(1, 2)), 1e-6), 0.0)
+    return share(b, ed_near), share(a, en_near)
+
+
 def measure(luma):
     """Per frame: added brightness, lit area, centre x/y (0..1 of the frame) and spread, from the added light."""
-    added = np.clip(luma - luma.min(axis=0, keepdims=True), 0, None)
+    added = added_light(luma)
     ys, xs = np.mgrid[0:H, 0:W]
     out = []
     for a in added:
@@ -147,19 +186,56 @@ def main():
         tool = os.path.join("work/video/tool", name + ".mp4")
         if not src or not os.path.exists(tool):
             print(f"{name}: skipped (missing footage)"); continue
-        ed = measure(frames_of(tool))
-        en = measure(frames_of(src, first))
-        if first:  # sequences that start after tick 0: pad so frame index = tick
-            en = np.vstack([np.zeros((first, en.shape[1])), en])
+        ed_luma, en_luma = frames_of(tool), frames_of(src, first)
+        if first:  # sequences that start after tick 0: pad with the first frame so frame index = tick
+            en_luma = np.concatenate([np.repeat(en_luma[:1], first, axis=0), en_luma])
+        ed, en = measure(ed_luma), measure(en_luma)
+        if first: en[:first] = (0.0, 0.0, np.nan, np.nan, np.nan)
         n, flags, score = compare(ed, en)
+        ed_add, en_add = added_light(ed_luma), added_light(en_luma)
+        out_s, miss_s = stray(ed_add, en_add)
+        if first: out_s[:first] = miss_s[:first] = 0
+        ed_sh, en_sh = sharp(ed_add), sharp(en_add)
+        # Counted by lit pixels, not light: one bright core would otherwise outweigh a whole cloud of motes in the wrong
+        # place (Pulse's gather motes swinging under the floor scored 0%, 2026-11-02).
+        out_p, miss_p = stray((ed_sh > LIT).astype(np.float32) * (LIT + 1e-3), (en_sh > LIT).astype(np.float32) * (LIT + 1e-3))
+        if first: out_p[:first] = miss_p[:first] = 0
+        for arr, label in ((out_s, "stray light (engine light where the editor has none)"), (miss_s, "missing light (editor light the engine lacks)"),
+                           (out_p, "stray particles (engine sparks/lines where the editor has none)"), (miss_p, "missing particles (editor sparks/lines the engine lacks)")):
+            for lo, hi in runs(arr > STRAY_SHARE):
+                flags.append({"kind": label.split(" (")[0], "what": f"{label}: {np.median(arr[lo:hi]) * 100:.0f}% of it", "span": [lo, hi]})
+        score["stray"], score["missing"] = float(np.percentile(out_s, 90)), float(np.percentile(miss_s, 90))
+        score["strayParticles"], score["missingParticles"] = float(np.percentile(out_p, 90)), float(np.percentile(miss_p, 90))
+        # Glitches last a frame or three (a burst popping up in the wrong place): single frames where the centre of the
+        # sharp light (motes, sparks) sits far from the editor's. Pixel-placement shares miss a clump that lands inside
+        # the editor's wide cloud; the centre does not (Pulse gather motes, 2026-11-02).
+        ys, xs = np.mgrid[0:H, 0:W]
+        def centre(m):
+            c = m.sum(axis=(1, 2))
+            return np.where(c >= 3, (m * xs).sum(axis=(1, 2)) / np.maximum(c, 1), np.nan) / W, np.where(c >= 3, (m * ys).sum(axis=(1, 2)) / np.maximum(c, 1), np.nan) / W
+        n2 = min(len(ed_sh), len(en_sh))
+        (ex, ey), (gx, gy) = centre(ed_sh[:n2] > LIT), centre(en_sh[:n2] > LIT)
+        off = np.nan_to_num(np.hypot(gx - ex, gy - ey))
+        if first: off[:first] = 0
+        pops = [int(t) for t in np.nonzero(off > PART_POS)[0]]
+        score["particleOffMax"], score["strayFrames"] = float(off.max()), pops
+        if pops:
+            flags.append({"kind": "particle jumps", "what": f"{len(pops)} frame(s) where the motes' centre is over {PART_POS * 100:.0f}% of the frame width from the editor's (max {off.max() * 100:.0f}%): ticks {pops[:12]}{' ...' if len(pops) > 12 else ''}", "span": [pops[0], pops[-1] + 1]})
+        # Overlays of the worst frames: editor green, engine magenta (white where both). Broad light and particles only.
+        for tag, arr, (ea, na) in (("stray", out_s, (ed_add, en_add)), ("particles", out_p, (ed_sh, en_sh))):
+            w = int(np.argmax(arr))
+            if arr[w] > STRAY_SHARE:
+                g, m = np.clip(ea[w] * 4, 0, 1), np.clip(na[w] * 4, 0, 1)
+                img = (np.stack([m, g, m], axis=-1) * 255).astype(np.uint8)
+                plt.imsave(os.path.join(out, f"{name}.{tag}-t{w}.png"), np.kron(img, np.ones((4, 4, 1), np.uint8)))
         chart(os.path.join(out, name + ".png"), f"{name}: editor vs {engine}", ed, en, flags, engine)
         results.append({"name": name, "frames": n, "score": score, "flags": flags})
         print(f"{name}: {len(flags)} flag(s)" + "".join(f"\n  - {f['what']} (ticks {f['span'][0]}-{f['span'][1]})" for f in flags))
     json.dump(results, open(os.path.join(out, "summary.json"), "w"), indent=1)
-    md = [f"# Motion diff: editor vs {engine}", "", "| effect | brightness | lit area | centre off | lag | flags |", "|---|---:|---:|---:|---:|---|"]
+    md = [f"# Motion diff: editor vs {engine}", "", "| effect | brightness | lit area | centre off | stray p90 | missing p90 | stray particles p90 | missing particles p90 | lag | flags |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
     for r in results:
         s = r["score"]
-        md.append(f"| {r['name']} | {s['brightness']:.2f}x | {s['area']:.2f}x | {s['position'] * 100:.0f}% | {s['lag']} | " + "; ".join(f["what"] for f in r["flags"]) + " |")
+        md.append(f"| {r['name']} | {s['brightness']:.2f}x | {s['area']:.2f}x | {s['position'] * 100:.0f}% | {s['stray'] * 100:.0f}% | {s['missing'] * 100:.0f}% | {s['strayParticles'] * 100:.0f}% | {s['missingParticles'] * 100:.0f}% | {s['lag']} | " + "; ".join(f["what"] for f in r["flags"]) + " |")
     open(os.path.join(out, "summary.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
 
 
