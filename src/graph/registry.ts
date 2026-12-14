@@ -346,6 +346,8 @@ function offsetAnchor(): NodeSpec {
     parameters: [
       param({ id: 'offset', label: 'Offset', type: 'vec3', unit: 'meter', default: [0, 1, 0], min: -100, max: 100 }),
       param({ id: 'dropToGround', label: 'Drop to ground', type: 'boolean', unit: 'none', default: false, description: 'Follow the anchor sideways but sit on the ground (height = Offset Y). For ground rings, scorch marks and light pools under a moving Target.' }),
+      param({ id: 'angle', label: 'Angle', type: 'number', unit: 'radian', default: 0, min: -2 * Math.PI, max: 2 * Math.PI, description: 'Turns the Offset by this angle about Angle axis before it is applied. One number, so one knob can turn a whole shape built from offset anchors (the tips of a crescent, a fan of points). 0 = offset as written.' }),
+      param({ id: 'angleAxis', label: 'Angle axis', type: 'vec3', unit: 'none', default: [0, 0, 1], min: -1, max: 1, description: 'Axis the Offset turns about (normalized internally; must not be zero). Default z = turning in the side-view picture plane.' }),
     ],
     disabledBehavior: 'bypass',
     bypass: { input: 'anchor', output: 'out' },

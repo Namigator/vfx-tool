@@ -167,6 +167,8 @@ An anchor moved by a fixed offset from another anchor (a floor point under the T
 |---|---|---|---|---|---|---|---|---|---|---|
 | `offset` | Offset | vec3 | meter | `[0, 1, 0]` | -100..100 | — | resample | constant | vec3Signal | Offset from the source anchor (m), as x,y,z (y = up). |
 | `dropToGround` | Drop to ground | boolean | — | `false` | — | — | resample | constant | booleanSignal | Follow the anchor sideways but sit on the ground (height = Offset Y). For ground rings, scorch marks and light pools under a moving Target. |
+| `angle` | Angle | number | radian | `0` | -6.28319..6.28319 | — | resample | constant | scalarSignal | Turns the Offset by this angle about Angle axis before it is applied. One number, so one knob can turn a whole shape built from offset anchors (the tips of a crescent, a fan of points). 0 = offset as written. |
+| `angleAxis` | Angle axis | vec3 | — | `[0, 0, 1]` | -1..1 | — | resample | constant | vec3Signal | Axis the Offset turns about (normalized internally; must not be zero). Default z = turning in the side-view picture plane. |
 
 ### EventDelay
 

@@ -3,7 +3,7 @@
 
 # Component reference
 
-All 52 ready-made components. A component is a complete pre-wired node graph inserted into an effect; you change it through its published controls (knobs), not by editing its nodes. Every control below was read from an actual insertion into a blank document, so ids, types and ranges are exactly what the tools will report.
+All 53 ready-made components. A component is a complete pre-wired node graph inserted into an effect; you change it through its published controls (knobs), not by editing its nodes. Every control below was read from an actual insertion into a blank document, so ids, types and ranges are exactly what the tools will report.
 
 Controls come in two kinds:
 - **automatic**: every component gets **Start at** (`ctl-<id>-start-at`, ticks: delays the whole component so it can play after another one; becomes "Delay after event" when started from an event), **Colour** (`ctl-<id>-colour-shift`: rotates every colour of the component around the colour wheel in degrees -180..180; the editor shows it as a colour picker of the swatch shown, and `vfx_set_control` also accepts a "#RRGGBB" string) and, when the component has two or more visual parts, one colour picker per part (`ctl-<id>-colour-<part>`: Flame, Embers, Smoke & dust, Flash & rings, Light...; each takes a "#RRGGBB" and recolours only that part).
@@ -69,13 +69,14 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
   - [energy-bolt — Energy: charged bolt](#energy-bolt)
   - [energy-needle — Energy: fast needle](#energy-needle)
   - [energy-orb — Energy: heavy orb](#energy-orb)
-- [Generic (6)](#generic)
+- [Generic (7)](#generic)
   - [spark-burst — Spark burst](#spark-burst)
   - [smoke-plume — Smoke plume](#smoke-plume)
   - [impact-flash — Impact flash](#impact-flash)
   - [spark-aftershock — Spark aftershock](#spark-aftershock)
   - [arcane-lance — Arcane Lance](#arcane-lance)
   - [force-lance — Force Lance](#force-lance)
+  - [slash-crescent — Slash crescent](#slash-crescent)
 
 ## Fire
 
@@ -1424,3 +1425,28 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 | `ctl-force-lance-sparks` | Impact sparks | knob | integer | — | `110` | 0..4096 step 1 | resample |  | sparks.burst |
 | `ctl-force-lance-shock` | Shockwave size | knob | number | meter | `2.2` | 0.00137495..39.2866 | resample |  | wave0.radius, wave1.radius ×0.7273, wave2.radius ×1.2727 |
 | `ctl-force-lance-light` | Impact light | knob | number | linearGain | `70` | 0..100 | live |  | hitlight.intensity |
+
+### slash-crescent
+
+**Slash crescent** — Anime flying sword cut: a thin glowing crescent (white core, coloured rim, soft glow) launches from Source and flies to Target belly first, stretching and fading, with faint streaks behind it. Cut angle turns it from a vertical to a diagonal or horizontal cut.
+
+- Family: Generic; travels from Source to Target.
+- Duration: 66 ticks (1.1 s) minimum; the document grows to fit it.
+- Size: 201 nodes, 514 links.
+- Node types used: LinePath ×27, Material ×4, MotionTrail ×88, OffsetAnchor ×54, PathFollower ×27, Schedule.
+- Add with `vfx_add_component` (component "slash-crescent") or open as a new effect with `vfx_new_document` component="slash-crescent". Set a control with `vfx_set_control` using its **control id** (below; ids shown for an effect where the component keeps its default prefix "slash-crescent", a second copy gets "slash-crescent-2").
+
+**Controls**
+
+| control id | label | kind | type | unit | default | range | edit | colour | drives (node.parameter) |
+|---|---|---|---|---|---|---|---|---|---|
+| `ctl-slash-crescent-start-at` | Start at | automatic | integer | tick | `0` | 0..594 step 1 | resample |  | flight.startTicks +6 |
+| `ctl-slash-crescent-colour-shift` | Colour | automatic | number | — | `0` | -180..180 step 1 | live | picker, swatch #2A6BFF | halomat.hueShift, rimmat.hueShift, coremat.hueShift, streakmat.hueShift |
+| `ctl-slash-crescent-colour-main` | Main colour | automatic | color | — | `#2A6BFF` | — | live | picker (#RRGGBB) | halomat.recolorTo, rimmat.recolorTo, coremat.recolorTo |
+| `ctl-slash-crescent-colour-sparks` | Sparks colour | automatic | color | — | `#2F8CFF` | — | live | picker (#RRGGBB) | streakmat.recolorTo |
+| `ctl-slash-crescent-length` | Crescent length (m) | knob | number | meter | `2` | -250..250 | resample |  | s13a.offset[x] ×0.4, s13b.offset[x] ×0.4, s12a.offset[y] ×-0.037, s12b.offset[y] ×-0.0481, s12a.offset[x] ×0.3978, s12b.offset[x] ×0.3978, s14a.offset[y] ×0.037, s14b.offset[y] ×0.0481, s14a.offset[x] ×0.3978, s14b.offset[x] ×0.3978, s11a.offset[y] ×-0.0741, s11b.offset[y] ×-0.0963, s11a.offset[x] ×0.3912, s11b.offset[x] ×0.3912, s15a.offset[y] ×0.0741, s15b.offset[y] ×0.0963, s15a.offset[x] ×0.3912, s15b.offset[x] ×0.3912, s10a.offset[y] ×-0.1111, s10b.offset[y] ×-0.1444, s10a.offset[x] ×0.3802, s10b.offset[x] ×0.3802, s16a.offset[y] ×0.1111, s16b.offset[y] ×0.1444, s16a.offset[x] ×0.3802, s16b.offset[x] ×0.3802, s9a.offset[y] ×-0.1481, s9b.offset[y] ×-0.1926, s9a.offset[x] ×0.3649, s9b.offset[x] ×0.3649, s17a.offset[y] ×0.1481, s17b.offset[y] ×0.1926, s17a.offset[x] ×0.3649, s17b.offset[x] ×0.3649, s8a.offset[y] ×-0.1852, s8b.offset[y] ×-0.2407, s8a.offset[x] ×0.3451, s8b.offset[x] ×0.3451, s18a.offset[y] ×0.1852, s18b.offset[y] ×0.2407, s18a.offset[x] ×0.3451, s18b.offset[x] ×0.3451, s7a.offset[y] ×-0.2222, s7b.offset[y] ×-0.2889, s7a.offset[x] ×0.321, s7b.offset[x] ×0.321, s19a.offset[y] ×0.2222, s19b.offset[y] ×0.2889, s19a.offset[x] ×0.321, s19b.offset[x] ×0.321, s6a.offset[y] ×-0.2593, s6b.offset[y] ×-0.337, s6a.offset[x] ×0.2925, s6b.offset[x] ×0.2925, s20a.offset[y] ×0.2593, s20b.offset[y] ×0.337, s20a.offset[x] ×0.2925, s20b.offset[x] ×0.2925, s5a.offset[y] ×-0.2963, s5b.offset[y] ×-0.3852, s5a.offset[x] ×0.2595, s5b.offset[x] ×0.2595, s21a.offset[y] ×0.2963, s21b.offset[y] ×0.3852, s21a.offset[x] ×0.2595, s21b.offset[x] ×0.2595, s4a.offset[y] ×-0.3333, s4b.offset[y] ×-0.4333, s4a.offset[x] ×0.2222, s4b.offset[x] ×0.2222, s22a.offset[y] ×0.3333, s22b.offset[y] ×0.4333, s22a.offset[x] ×0.2222, s22b.offset[x] ×0.2222, s3a.offset[y] ×-0.3704, s3b.offset[y] ×-0.4815, s3a.offset[x] ×0.1805, s3b.offset[x] ×0.1805, s23a.offset[y] ×0.3704, s23b.offset[y] ×0.4815, s23a.offset[x] ×0.1805, s23b.offset[x] ×0.1805, s2a.offset[y] ×-0.4074, s2b.offset[y] ×-0.5296, s2a.offset[x] ×0.1344, s2b.offset[x] ×0.1344, s24a.offset[y] ×0.4074, s24b.offset[y] ×0.5296, s24a.offset[x] ×0.1344, s24b.offset[x] ×0.1344, s1a.offset[y] ×-0.4444, s1b.offset[y] ×-0.5778, s1a.offset[x] ×0.084, s1b.offset[x] ×0.084, s25a.offset[y] ×0.4444, s25b.offset[y] ×0.5778, s25a.offset[x] ×0.084, s25b.offset[x] ×0.084, s0a.offset[y] ×-0.4815, s0b.offset[y] ×-0.6259, s0a.offset[x] ×0.0291, s0b.offset[x] ×0.0291, s26a.offset[y] ×0.4815, s26b.offset[y] ×0.6259, s26a.offset[x] ×0.0291, s26b.offset[x] ×0.0291 |
+| `ctl-slash-crescent-thickness` | Thickness (trail seconds) | knob | number | second | `0.05` | 0.0384645..1.33333 | resample |  | s13rim.history, s13halo.history ×1.5, s13core.history ×0.55, s12rim.history ×0.9959, s12halo.history ×1.4938, s12core.history ×0.5477, s14rim.history ×0.9959, s14halo.history ×1.4938, s14core.history ×0.5477, s11rim.history ×0.9835, s11halo.history ×1.4752, s11core.history ×0.5409, s15rim.history ×0.9835, s15halo.history ×1.4752, s15core.history ×0.5409, s10rim.history ×0.9627, s10halo.history ×1.4441, s10core.history ×0.5295, s16rim.history ×0.9627, s16halo.history ×1.4441, s16core.history ×0.5295, s9rim.history ×0.9334, s9halo.history ×1.4001, s9core.history ×0.5134, s17rim.history ×0.9334, s17halo.history ×1.4001, s17core.history ×0.5134, s8rim.history ×0.8952, s8halo.history ×1.3429, s8core.history ×0.4924, s18rim.history ×0.8952, s18halo.history ×1.3429, s18core.history ×0.4924, s7rim.history ×0.8479, s7halo.history ×1.2718, s7core.history ×0.4663, s19rim.history ×0.8479, s19halo.history ×1.2718, s19core.history ×0.4663, s6rim.history ×0.7907, s6halo.history ×1.186, s6core.history ×0.4349, s20rim.history ×0.7907, s20halo.history ×1.186, s20core.history ×0.4349, s5rim.history ×0.7879, s5halo.history ×1.1818, s5core.history ×0.4333, s21rim.history ×0.7879, s21halo.history ×1.1818, s21core.history ×0.4333, s4rim.history ×0.7879, s4halo.history ×1.1818, s4core.history ×0.4333, s22rim.history ×0.7879, s22halo.history ×1.1818, s22core.history ×0.4333, s3rim.history ×0.7879, s3halo.history ×1.1818, s3core.history ×0.4333, s23rim.history ×0.7879, s23halo.history ×1.1818, s23core.history ×0.4333, s2rim.history ×0.7879, s2halo.history ×1.1818, s2core.history ×0.4333, s24rim.history ×0.7879, s24halo.history ×1.1818, s24core.history ×0.4333, s1rim.history ×0.7879, s1halo.history ×1.1818, s1core.history ×0.4333, s25rim.history ×0.7879, s25halo.history ×1.1818, s25core.history ×0.4333, s0rim.history ×0.7879, s0halo.history ×1.1818, s0core.history ×0.4333, s26rim.history ×0.7879, s26halo.history ×1.1818, s26core.history ×0.4333 |
+| `ctl-slash-crescent-travel` | Travel ticks | knob | integer | tick | `36` | 1..598 step 1 | resample |  | s13head.durationTicks, s12head.durationTicks, s14head.durationTicks, s11head.durationTicks, s15head.durationTicks, s10head.durationTicks, s16head.durationTicks, s9head.durationTicks, s17head.durationTicks, s8head.durationTicks, s18head.durationTicks, s7head.durationTicks, s19head.durationTicks, s6head.durationTicks, s20head.durationTicks, s5head.durationTicks, s21head.durationTicks, s4head.durationTicks, s22head.durationTicks, s3head.durationTicks, s23head.durationTicks, s2head.durationTicks, s24head.durationTicks, s1head.durationTicks, s25head.durationTicks, s0head.durationTicks, s26head.durationTicks, flight.durationTicks +2 |
+| `ctl-slash-crescent-angle` | Cut angle (0 vertical, 0.79 diagonal, 1.57 horizontal) | knob | number | radian | `0` | -6.28319..6.28319 | resample |  | s13a.angle, s13b.angle, s12a.angle, s12b.angle, s14a.angle, s14b.angle, s11a.angle, s11b.angle, s15a.angle, s15b.angle, s10a.angle, s10b.angle, s16a.angle, s16b.angle, s9a.angle, s9b.angle, s17a.angle, s17b.angle, s8a.angle, s8b.angle, s18a.angle, s18b.angle, s7a.angle, s7b.angle, s19a.angle, s19b.angle, s6a.angle, s6b.angle, s20a.angle, s20b.angle, s5a.angle, s5b.angle, s21a.angle, s21b.angle, s4a.angle, s4b.angle, s22a.angle, s22b.angle, s3a.angle, s3b.angle, s23a.angle, s23b.angle, s2a.angle, s2b.angle, s24a.angle, s24b.angle, s1a.angle, s1b.angle, s25a.angle, s25b.angle, s0a.angle, s0b.angle, s26a.angle, s26b.angle |
+| `ctl-slash-crescent-glow` | Glow | knob | number | normalized | `0.18` | 0..1 | live |  | halomat.opacity |
+| `ctl-slash-crescent-trails` | Trail streaks | knob | number | normalized | `0.35` | 0..1 | live |  | streakmat.opacity |

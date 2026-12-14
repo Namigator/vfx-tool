@@ -50517,6 +50517,8716 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
   }
  },
  {
+  "id": "slash-crescent",
+  "label": "Slash crescent",
+  "description": "Anime flying sword cut: a thin glowing crescent (white core, coloured rim, soft glow) launches from Source and flies to Target belly first, stretching and fading, with faint streaks behind it. Cut angle turns it from a vertical to a diagonal or horizontal cut.",
+  "durationTicks": 66,
+  "anchors": [],
+  "nodes": [
+   {
+    "id": "flight",
+    "type": "Schedule",
+    "params": {
+     "startTicks": 6,
+     "durationTicks": 38,
+     "mode": "window"
+    }
+   },
+   {
+    "id": "halomat",
+    "type": "Material",
+    "params": {
+     "template": "RibbonUnlit",
+     "blend": "additive",
+     "tint": {
+      "srgb": "#2A6BFF",
+      "alpha": 1
+     },
+     "opacity": 0.18,
+     "emission": 0.3
+    }
+   },
+   {
+    "id": "rimmat",
+    "type": "Material",
+    "params": {
+     "template": "RibbonUnlit",
+     "blend": "additive",
+     "tint": {
+      "srgb": "#2F8CFF",
+      "alpha": 1
+     },
+     "opacity": 0.36,
+     "emission": 0.35
+    }
+   },
+   {
+    "id": "coremat",
+    "type": "Material",
+    "params": {
+     "template": "RibbonUnlit",
+     "blend": "additive",
+     "tint": {
+      "srgb": "#F4FAFF",
+      "alpha": 1
+     },
+     "opacity": 0.32,
+     "emission": 0.7
+    }
+   },
+   {
+    "id": "streakmat",
+    "type": "Material",
+    "params": {
+     "template": "RibbonUnlit",
+     "blend": "additive",
+     "tint": {
+      "srgb": "#2F8CFF",
+      "alpha": 1
+     },
+     "opacity": 0.35,
+     "emission": 0.5
+    }
+   },
+   {
+    "id": "s0a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.0582,
+      -0.963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s0b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.0582,
+      -1.2519,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s0line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s0head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s0halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.0789,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s0rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.0964,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s0core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0053,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s1a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.1679,
+      -0.8889,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s1b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.1679,
+      -1.1556,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s1line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s1head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s1halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.0935,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s1rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1327,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s1core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0209,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s2a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.2689,
+      -0.8148,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s2b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.2689,
+      -1.0593,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s2line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s2head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s2halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.107,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s2rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1561,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s2core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0393,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s3a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.361,
+      -0.7407,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s3b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.361,
+      -0.963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s3line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s3head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s3halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.1193,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s3rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1738,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s3core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0588,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s4a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.4444,
+      -0.6667,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s4b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.4444,
+      -0.8667,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s4line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s4head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s4halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.1304,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s4rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.188,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s4core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0783,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s4streak",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.15778,
+     "maxPoints": 12,
+     "width": 0.0259,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     },
+     "widthOverTrail": {
+      "domain": "normalized",
+      "interpolation": "linear",
+      "keys": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 0.7,
+        "y": 0.6
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s5a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5191,
+      -0.5926,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s5b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5191,
+      -0.7704,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s5line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s5head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s5halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.1403,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s5rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1996,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s5core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0971,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s6a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5849,
+      -0.5185,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s6b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5849,
+      -0.6741,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s6line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s6head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s6halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.0593,
+     "maxPoints": 12,
+     "width": 0.1491,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s6rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03953,
+     "maxPoints": 12,
+     "width": 0.2091,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s6core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02174,
+     "maxPoints": 12,
+     "width": 0.1147,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s7a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.642,
+      -0.4444,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s7b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.642,
+      -0.5778,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s7line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s7head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s7halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.06359,
+     "maxPoints": 12,
+     "width": 0.1567,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s7rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04239,
+     "maxPoints": 12,
+     "width": 0.217,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s7core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02332,
+     "maxPoints": 12,
+     "width": 0.1306,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s7streak",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.17012,
+     "maxPoints": 12,
+     "width": 0.0259,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     },
+     "widthOverTrail": {
+      "domain": "normalized",
+      "interpolation": "linear",
+      "keys": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 0.7,
+        "y": 0.6
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s8a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.6903,
+      -0.3704,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s8b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.6903,
+      -0.4815,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s8line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s8head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s8halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.06714,
+     "maxPoints": 12,
+     "width": 0.1631,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s8rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04476,
+     "maxPoints": 12,
+     "width": 0.2233,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s8core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02462,
+     "maxPoints": 12,
+     "width": 0.1445,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s9a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7298,
+      -0.2963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s9b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7298,
+      -0.3852,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s9line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s9head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s9halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.07001,
+     "maxPoints": 12,
+     "width": 0.1684,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s9rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04667,
+     "maxPoints": 12,
+     "width": 0.2284,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s9core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02567,
+     "maxPoints": 12,
+     "width": 0.1563,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s10a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7605,
+      -0.2222,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s10b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7605,
+      -0.2889,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s10line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s10head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s10halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.0722,
+     "maxPoints": 12,
+     "width": 0.1725,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s10rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04814,
+     "maxPoints": 12,
+     "width": 0.2322,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s10core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02648,
+     "maxPoints": 12,
+     "width": 0.1656,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s10streak",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.17753,
+     "maxPoints": 12,
+     "width": 0.0259,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     },
+     "widthOverTrail": {
+      "domain": "normalized",
+      "interpolation": "linear",
+      "keys": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 0.7,
+        "y": 0.6
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s11a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7824,
+      -0.1481,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s11b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7824,
+      -0.1926,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s11line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s11head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s11halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.07376,
+     "maxPoints": 12,
+     "width": 0.1754,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s11rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04917,
+     "maxPoints": 12,
+     "width": 0.2349,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s11core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02705,
+     "maxPoints": 12,
+     "width": 0.1723,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s12a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7956,
+      -0.0741,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s12b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7956,
+      -0.0963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s12line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s12head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s12halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.07469,
+     "maxPoints": 12,
+     "width": 0.1772,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s12rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04979,
+     "maxPoints": 12,
+     "width": 0.2365,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s12core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02739,
+     "maxPoints": 12,
+     "width": 0.1764,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s13a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.8,
+      0,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s13b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.8,
+      0,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s13line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s13head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s13halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.075,
+     "maxPoints": 12,
+     "width": 0.1778,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s13rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05,
+     "maxPoints": 12,
+     "width": 0.237,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s13core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.0275,
+     "maxPoints": 12,
+     "width": 0.1778,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s13streak",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.18,
+     "maxPoints": 12,
+     "width": 0.0259,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     },
+     "widthOverTrail": {
+      "domain": "normalized",
+      "interpolation": "linear",
+      "keys": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 0.7,
+        "y": 0.6
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s14a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7956,
+      0.0741,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s14b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7956,
+      0.0963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s14line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s14head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s14halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.07469,
+     "maxPoints": 12,
+     "width": 0.1772,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s14rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04979,
+     "maxPoints": 12,
+     "width": 0.2365,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s14core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02739,
+     "maxPoints": 12,
+     "width": 0.1764,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s15a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7824,
+      0.1481,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s15b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7824,
+      0.1926,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s15line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s15head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s15halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.07376,
+     "maxPoints": 12,
+     "width": 0.1754,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s15rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04917,
+     "maxPoints": 12,
+     "width": 0.2349,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s15core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02705,
+     "maxPoints": 12,
+     "width": 0.1723,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s16a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7605,
+      0.2222,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s16b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7605,
+      0.2889,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s16line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s16head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s16halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.0722,
+     "maxPoints": 12,
+     "width": 0.1725,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s16rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04814,
+     "maxPoints": 12,
+     "width": 0.2322,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s16core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02648,
+     "maxPoints": 12,
+     "width": 0.1656,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s16streak",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.17753,
+     "maxPoints": 12,
+     "width": 0.0259,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     },
+     "widthOverTrail": {
+      "domain": "normalized",
+      "interpolation": "linear",
+      "keys": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 0.7,
+        "y": 0.6
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s17a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7298,
+      0.2963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s17b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.7298,
+      0.3852,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s17line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s17head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s17halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.07001,
+     "maxPoints": 12,
+     "width": 0.1684,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s17rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04667,
+     "maxPoints": 12,
+     "width": 0.2284,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s17core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02567,
+     "maxPoints": 12,
+     "width": 0.1563,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s18a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.6903,
+      0.3704,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s18b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.6903,
+      0.4815,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s18line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s18head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s18halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.06714,
+     "maxPoints": 12,
+     "width": 0.1631,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s18rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04476,
+     "maxPoints": 12,
+     "width": 0.2233,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s18core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02462,
+     "maxPoints": 12,
+     "width": 0.1445,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s19a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.642,
+      0.4444,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s19b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.642,
+      0.5778,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s19line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s19head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s19halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.06359,
+     "maxPoints": 12,
+     "width": 0.1567,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s19rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.04239,
+     "maxPoints": 12,
+     "width": 0.217,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s19core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02332,
+     "maxPoints": 12,
+     "width": 0.1306,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s19streak",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.17012,
+     "maxPoints": 12,
+     "width": 0.0259,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     },
+     "widthOverTrail": {
+      "domain": "normalized",
+      "interpolation": "linear",
+      "keys": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 0.7,
+        "y": 0.6
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s20a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5849,
+      0.5185,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s20b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5849,
+      0.6741,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s20line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s20head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s20halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.0593,
+     "maxPoints": 12,
+     "width": 0.1491,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s20rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03953,
+     "maxPoints": 12,
+     "width": 0.2091,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s20core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02174,
+     "maxPoints": 12,
+     "width": 0.1147,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s21a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5191,
+      0.5926,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s21b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.5191,
+      0.7704,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s21line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s21head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s21halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.1403,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s21rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1996,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s21core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0971,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s22a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.4444,
+      0.6667,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s22b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.4444,
+      0.8667,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s22line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s22head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s22halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.1304,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s22rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.188,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s22core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0783,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s22streak",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.15778,
+     "maxPoints": 12,
+     "width": 0.0259,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     },
+     "widthOverTrail": {
+      "domain": "normalized",
+      "interpolation": "linear",
+      "keys": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 0.7,
+        "y": 0.6
+       },
+       {
+        "x": 1,
+        "y": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s23a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.361,
+      0.7407,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s23b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.361,
+      0.963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s23line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s23head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s23halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.1193,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s23rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1738,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s23core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0588,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s24a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.2689,
+      0.8148,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s24b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.2689,
+      1.0593,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s24line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s24head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s24halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.107,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s24rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1561,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s24core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0393,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s25a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.1679,
+      0.8889,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s25b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.1679,
+      1.1556,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s25line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s25head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s25halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.0935,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s25rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.1327,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s25core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0209,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s26a",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.0582,
+      0.963,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s26b",
+    "type": "OffsetAnchor",
+    "params": {
+     "offset": [
+      0.0582,
+      1.2519,
+      0
+     ],
+     "angle": 0,
+     "angleAxis": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "id": "s26line",
+    "type": "LinePath",
+    "params": {
+     "samples": 2
+    }
+   },
+   {
+    "id": "s26head",
+    "type": "PathFollower",
+    "params": {
+     "durationTicks": 36,
+     "easing": "easeOut"
+    }
+   },
+   {
+    "id": "s26halo",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.05909,
+     "maxPoints": 12,
+     "width": 0.0789,
+     "endFade": 0.5,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s26rim",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.03939,
+     "maxPoints": 12,
+     "width": 0.0964,
+     "endFade": 0.45,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "s26core",
+    "type": "MotionTrail",
+    "params": {
+     "history": 0.02167,
+     "maxPoints": 12,
+     "width": 0.0053,
+     "endFade": 0.3,
+     "colorOverWindow": {
+      "stops": [
+       {
+        "position": 0,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.45,
+        "color": {
+         "srgb": "#FFFFFF",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 0.8,
+        "color": {
+         "srgb": "#707070",
+         "alpha": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "srgb": "#000000",
+         "alpha": 1
+        }
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "edges": [
+   [
+    "node-source.out",
+    "s0a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s0b.anchor"
+   ],
+   [
+    "s0a.out",
+    "s0line.start"
+   ],
+   [
+    "s0b.out",
+    "s0line.end"
+   ],
+   [
+    "s0line.paths",
+    "s0head.paths"
+   ],
+   [
+    "flight.window",
+    "s0head.window"
+   ],
+   [
+    "s0head.anchor",
+    "s0halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s0halo.material"
+   ],
+   [
+    "flight.window",
+    "s0halo.window"
+   ],
+   [
+    "s0halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s0head.anchor",
+    "s0rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s0rim.material"
+   ],
+   [
+    "flight.window",
+    "s0rim.window"
+   ],
+   [
+    "s0rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s0head.anchor",
+    "s0core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s0core.material"
+   ],
+   [
+    "flight.window",
+    "s0core.window"
+   ],
+   [
+    "s0core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s1a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s1b.anchor"
+   ],
+   [
+    "s1a.out",
+    "s1line.start"
+   ],
+   [
+    "s1b.out",
+    "s1line.end"
+   ],
+   [
+    "s1line.paths",
+    "s1head.paths"
+   ],
+   [
+    "flight.window",
+    "s1head.window"
+   ],
+   [
+    "s1head.anchor",
+    "s1halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s1halo.material"
+   ],
+   [
+    "flight.window",
+    "s1halo.window"
+   ],
+   [
+    "s1halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s1head.anchor",
+    "s1rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s1rim.material"
+   ],
+   [
+    "flight.window",
+    "s1rim.window"
+   ],
+   [
+    "s1rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s1head.anchor",
+    "s1core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s1core.material"
+   ],
+   [
+    "flight.window",
+    "s1core.window"
+   ],
+   [
+    "s1core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s2a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s2b.anchor"
+   ],
+   [
+    "s2a.out",
+    "s2line.start"
+   ],
+   [
+    "s2b.out",
+    "s2line.end"
+   ],
+   [
+    "s2line.paths",
+    "s2head.paths"
+   ],
+   [
+    "flight.window",
+    "s2head.window"
+   ],
+   [
+    "s2head.anchor",
+    "s2halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s2halo.material"
+   ],
+   [
+    "flight.window",
+    "s2halo.window"
+   ],
+   [
+    "s2halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s2head.anchor",
+    "s2rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s2rim.material"
+   ],
+   [
+    "flight.window",
+    "s2rim.window"
+   ],
+   [
+    "s2rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s2head.anchor",
+    "s2core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s2core.material"
+   ],
+   [
+    "flight.window",
+    "s2core.window"
+   ],
+   [
+    "s2core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s3a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s3b.anchor"
+   ],
+   [
+    "s3a.out",
+    "s3line.start"
+   ],
+   [
+    "s3b.out",
+    "s3line.end"
+   ],
+   [
+    "s3line.paths",
+    "s3head.paths"
+   ],
+   [
+    "flight.window",
+    "s3head.window"
+   ],
+   [
+    "s3head.anchor",
+    "s3halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s3halo.material"
+   ],
+   [
+    "flight.window",
+    "s3halo.window"
+   ],
+   [
+    "s3halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s3head.anchor",
+    "s3rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s3rim.material"
+   ],
+   [
+    "flight.window",
+    "s3rim.window"
+   ],
+   [
+    "s3rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s3head.anchor",
+    "s3core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s3core.material"
+   ],
+   [
+    "flight.window",
+    "s3core.window"
+   ],
+   [
+    "s3core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s4a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s4b.anchor"
+   ],
+   [
+    "s4a.out",
+    "s4line.start"
+   ],
+   [
+    "s4b.out",
+    "s4line.end"
+   ],
+   [
+    "s4line.paths",
+    "s4head.paths"
+   ],
+   [
+    "flight.window",
+    "s4head.window"
+   ],
+   [
+    "s4head.anchor",
+    "s4halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s4halo.material"
+   ],
+   [
+    "flight.window",
+    "s4halo.window"
+   ],
+   [
+    "s4halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s4head.anchor",
+    "s4rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s4rim.material"
+   ],
+   [
+    "flight.window",
+    "s4rim.window"
+   ],
+   [
+    "s4rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s4head.anchor",
+    "s4core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s4core.material"
+   ],
+   [
+    "flight.window",
+    "s4core.window"
+   ],
+   [
+    "s4core.visual",
+    "node-output.visual"
+   ],
+   [
+    "s4head.anchor",
+    "s4streak.anchor"
+   ],
+   [
+    "streakmat.material",
+    "s4streak.material"
+   ],
+   [
+    "flight.window",
+    "s4streak.window"
+   ],
+   [
+    "s4streak.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s5a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s5b.anchor"
+   ],
+   [
+    "s5a.out",
+    "s5line.start"
+   ],
+   [
+    "s5b.out",
+    "s5line.end"
+   ],
+   [
+    "s5line.paths",
+    "s5head.paths"
+   ],
+   [
+    "flight.window",
+    "s5head.window"
+   ],
+   [
+    "s5head.anchor",
+    "s5halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s5halo.material"
+   ],
+   [
+    "flight.window",
+    "s5halo.window"
+   ],
+   [
+    "s5halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s5head.anchor",
+    "s5rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s5rim.material"
+   ],
+   [
+    "flight.window",
+    "s5rim.window"
+   ],
+   [
+    "s5rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s5head.anchor",
+    "s5core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s5core.material"
+   ],
+   [
+    "flight.window",
+    "s5core.window"
+   ],
+   [
+    "s5core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s6a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s6b.anchor"
+   ],
+   [
+    "s6a.out",
+    "s6line.start"
+   ],
+   [
+    "s6b.out",
+    "s6line.end"
+   ],
+   [
+    "s6line.paths",
+    "s6head.paths"
+   ],
+   [
+    "flight.window",
+    "s6head.window"
+   ],
+   [
+    "s6head.anchor",
+    "s6halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s6halo.material"
+   ],
+   [
+    "flight.window",
+    "s6halo.window"
+   ],
+   [
+    "s6halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s6head.anchor",
+    "s6rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s6rim.material"
+   ],
+   [
+    "flight.window",
+    "s6rim.window"
+   ],
+   [
+    "s6rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s6head.anchor",
+    "s6core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s6core.material"
+   ],
+   [
+    "flight.window",
+    "s6core.window"
+   ],
+   [
+    "s6core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s7a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s7b.anchor"
+   ],
+   [
+    "s7a.out",
+    "s7line.start"
+   ],
+   [
+    "s7b.out",
+    "s7line.end"
+   ],
+   [
+    "s7line.paths",
+    "s7head.paths"
+   ],
+   [
+    "flight.window",
+    "s7head.window"
+   ],
+   [
+    "s7head.anchor",
+    "s7halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s7halo.material"
+   ],
+   [
+    "flight.window",
+    "s7halo.window"
+   ],
+   [
+    "s7halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s7head.anchor",
+    "s7rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s7rim.material"
+   ],
+   [
+    "flight.window",
+    "s7rim.window"
+   ],
+   [
+    "s7rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s7head.anchor",
+    "s7core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s7core.material"
+   ],
+   [
+    "flight.window",
+    "s7core.window"
+   ],
+   [
+    "s7core.visual",
+    "node-output.visual"
+   ],
+   [
+    "s7head.anchor",
+    "s7streak.anchor"
+   ],
+   [
+    "streakmat.material",
+    "s7streak.material"
+   ],
+   [
+    "flight.window",
+    "s7streak.window"
+   ],
+   [
+    "s7streak.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s8a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s8b.anchor"
+   ],
+   [
+    "s8a.out",
+    "s8line.start"
+   ],
+   [
+    "s8b.out",
+    "s8line.end"
+   ],
+   [
+    "s8line.paths",
+    "s8head.paths"
+   ],
+   [
+    "flight.window",
+    "s8head.window"
+   ],
+   [
+    "s8head.anchor",
+    "s8halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s8halo.material"
+   ],
+   [
+    "flight.window",
+    "s8halo.window"
+   ],
+   [
+    "s8halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s8head.anchor",
+    "s8rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s8rim.material"
+   ],
+   [
+    "flight.window",
+    "s8rim.window"
+   ],
+   [
+    "s8rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s8head.anchor",
+    "s8core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s8core.material"
+   ],
+   [
+    "flight.window",
+    "s8core.window"
+   ],
+   [
+    "s8core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s9a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s9b.anchor"
+   ],
+   [
+    "s9a.out",
+    "s9line.start"
+   ],
+   [
+    "s9b.out",
+    "s9line.end"
+   ],
+   [
+    "s9line.paths",
+    "s9head.paths"
+   ],
+   [
+    "flight.window",
+    "s9head.window"
+   ],
+   [
+    "s9head.anchor",
+    "s9halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s9halo.material"
+   ],
+   [
+    "flight.window",
+    "s9halo.window"
+   ],
+   [
+    "s9halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s9head.anchor",
+    "s9rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s9rim.material"
+   ],
+   [
+    "flight.window",
+    "s9rim.window"
+   ],
+   [
+    "s9rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s9head.anchor",
+    "s9core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s9core.material"
+   ],
+   [
+    "flight.window",
+    "s9core.window"
+   ],
+   [
+    "s9core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s10a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s10b.anchor"
+   ],
+   [
+    "s10a.out",
+    "s10line.start"
+   ],
+   [
+    "s10b.out",
+    "s10line.end"
+   ],
+   [
+    "s10line.paths",
+    "s10head.paths"
+   ],
+   [
+    "flight.window",
+    "s10head.window"
+   ],
+   [
+    "s10head.anchor",
+    "s10halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s10halo.material"
+   ],
+   [
+    "flight.window",
+    "s10halo.window"
+   ],
+   [
+    "s10halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s10head.anchor",
+    "s10rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s10rim.material"
+   ],
+   [
+    "flight.window",
+    "s10rim.window"
+   ],
+   [
+    "s10rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s10head.anchor",
+    "s10core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s10core.material"
+   ],
+   [
+    "flight.window",
+    "s10core.window"
+   ],
+   [
+    "s10core.visual",
+    "node-output.visual"
+   ],
+   [
+    "s10head.anchor",
+    "s10streak.anchor"
+   ],
+   [
+    "streakmat.material",
+    "s10streak.material"
+   ],
+   [
+    "flight.window",
+    "s10streak.window"
+   ],
+   [
+    "s10streak.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s11a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s11b.anchor"
+   ],
+   [
+    "s11a.out",
+    "s11line.start"
+   ],
+   [
+    "s11b.out",
+    "s11line.end"
+   ],
+   [
+    "s11line.paths",
+    "s11head.paths"
+   ],
+   [
+    "flight.window",
+    "s11head.window"
+   ],
+   [
+    "s11head.anchor",
+    "s11halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s11halo.material"
+   ],
+   [
+    "flight.window",
+    "s11halo.window"
+   ],
+   [
+    "s11halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s11head.anchor",
+    "s11rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s11rim.material"
+   ],
+   [
+    "flight.window",
+    "s11rim.window"
+   ],
+   [
+    "s11rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s11head.anchor",
+    "s11core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s11core.material"
+   ],
+   [
+    "flight.window",
+    "s11core.window"
+   ],
+   [
+    "s11core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s12a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s12b.anchor"
+   ],
+   [
+    "s12a.out",
+    "s12line.start"
+   ],
+   [
+    "s12b.out",
+    "s12line.end"
+   ],
+   [
+    "s12line.paths",
+    "s12head.paths"
+   ],
+   [
+    "flight.window",
+    "s12head.window"
+   ],
+   [
+    "s12head.anchor",
+    "s12halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s12halo.material"
+   ],
+   [
+    "flight.window",
+    "s12halo.window"
+   ],
+   [
+    "s12halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s12head.anchor",
+    "s12rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s12rim.material"
+   ],
+   [
+    "flight.window",
+    "s12rim.window"
+   ],
+   [
+    "s12rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s12head.anchor",
+    "s12core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s12core.material"
+   ],
+   [
+    "flight.window",
+    "s12core.window"
+   ],
+   [
+    "s12core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s13a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s13b.anchor"
+   ],
+   [
+    "s13a.out",
+    "s13line.start"
+   ],
+   [
+    "s13b.out",
+    "s13line.end"
+   ],
+   [
+    "s13line.paths",
+    "s13head.paths"
+   ],
+   [
+    "flight.window",
+    "s13head.window"
+   ],
+   [
+    "s13head.anchor",
+    "s13halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s13halo.material"
+   ],
+   [
+    "flight.window",
+    "s13halo.window"
+   ],
+   [
+    "s13halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s13head.anchor",
+    "s13rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s13rim.material"
+   ],
+   [
+    "flight.window",
+    "s13rim.window"
+   ],
+   [
+    "s13rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s13head.anchor",
+    "s13core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s13core.material"
+   ],
+   [
+    "flight.window",
+    "s13core.window"
+   ],
+   [
+    "s13core.visual",
+    "node-output.visual"
+   ],
+   [
+    "s13head.anchor",
+    "s13streak.anchor"
+   ],
+   [
+    "streakmat.material",
+    "s13streak.material"
+   ],
+   [
+    "flight.window",
+    "s13streak.window"
+   ],
+   [
+    "s13streak.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s14a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s14b.anchor"
+   ],
+   [
+    "s14a.out",
+    "s14line.start"
+   ],
+   [
+    "s14b.out",
+    "s14line.end"
+   ],
+   [
+    "s14line.paths",
+    "s14head.paths"
+   ],
+   [
+    "flight.window",
+    "s14head.window"
+   ],
+   [
+    "s14head.anchor",
+    "s14halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s14halo.material"
+   ],
+   [
+    "flight.window",
+    "s14halo.window"
+   ],
+   [
+    "s14halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s14head.anchor",
+    "s14rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s14rim.material"
+   ],
+   [
+    "flight.window",
+    "s14rim.window"
+   ],
+   [
+    "s14rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s14head.anchor",
+    "s14core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s14core.material"
+   ],
+   [
+    "flight.window",
+    "s14core.window"
+   ],
+   [
+    "s14core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s15a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s15b.anchor"
+   ],
+   [
+    "s15a.out",
+    "s15line.start"
+   ],
+   [
+    "s15b.out",
+    "s15line.end"
+   ],
+   [
+    "s15line.paths",
+    "s15head.paths"
+   ],
+   [
+    "flight.window",
+    "s15head.window"
+   ],
+   [
+    "s15head.anchor",
+    "s15halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s15halo.material"
+   ],
+   [
+    "flight.window",
+    "s15halo.window"
+   ],
+   [
+    "s15halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s15head.anchor",
+    "s15rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s15rim.material"
+   ],
+   [
+    "flight.window",
+    "s15rim.window"
+   ],
+   [
+    "s15rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s15head.anchor",
+    "s15core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s15core.material"
+   ],
+   [
+    "flight.window",
+    "s15core.window"
+   ],
+   [
+    "s15core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s16a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s16b.anchor"
+   ],
+   [
+    "s16a.out",
+    "s16line.start"
+   ],
+   [
+    "s16b.out",
+    "s16line.end"
+   ],
+   [
+    "s16line.paths",
+    "s16head.paths"
+   ],
+   [
+    "flight.window",
+    "s16head.window"
+   ],
+   [
+    "s16head.anchor",
+    "s16halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s16halo.material"
+   ],
+   [
+    "flight.window",
+    "s16halo.window"
+   ],
+   [
+    "s16halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s16head.anchor",
+    "s16rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s16rim.material"
+   ],
+   [
+    "flight.window",
+    "s16rim.window"
+   ],
+   [
+    "s16rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s16head.anchor",
+    "s16core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s16core.material"
+   ],
+   [
+    "flight.window",
+    "s16core.window"
+   ],
+   [
+    "s16core.visual",
+    "node-output.visual"
+   ],
+   [
+    "s16head.anchor",
+    "s16streak.anchor"
+   ],
+   [
+    "streakmat.material",
+    "s16streak.material"
+   ],
+   [
+    "flight.window",
+    "s16streak.window"
+   ],
+   [
+    "s16streak.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s17a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s17b.anchor"
+   ],
+   [
+    "s17a.out",
+    "s17line.start"
+   ],
+   [
+    "s17b.out",
+    "s17line.end"
+   ],
+   [
+    "s17line.paths",
+    "s17head.paths"
+   ],
+   [
+    "flight.window",
+    "s17head.window"
+   ],
+   [
+    "s17head.anchor",
+    "s17halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s17halo.material"
+   ],
+   [
+    "flight.window",
+    "s17halo.window"
+   ],
+   [
+    "s17halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s17head.anchor",
+    "s17rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s17rim.material"
+   ],
+   [
+    "flight.window",
+    "s17rim.window"
+   ],
+   [
+    "s17rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s17head.anchor",
+    "s17core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s17core.material"
+   ],
+   [
+    "flight.window",
+    "s17core.window"
+   ],
+   [
+    "s17core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s18a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s18b.anchor"
+   ],
+   [
+    "s18a.out",
+    "s18line.start"
+   ],
+   [
+    "s18b.out",
+    "s18line.end"
+   ],
+   [
+    "s18line.paths",
+    "s18head.paths"
+   ],
+   [
+    "flight.window",
+    "s18head.window"
+   ],
+   [
+    "s18head.anchor",
+    "s18halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s18halo.material"
+   ],
+   [
+    "flight.window",
+    "s18halo.window"
+   ],
+   [
+    "s18halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s18head.anchor",
+    "s18rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s18rim.material"
+   ],
+   [
+    "flight.window",
+    "s18rim.window"
+   ],
+   [
+    "s18rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s18head.anchor",
+    "s18core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s18core.material"
+   ],
+   [
+    "flight.window",
+    "s18core.window"
+   ],
+   [
+    "s18core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s19a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s19b.anchor"
+   ],
+   [
+    "s19a.out",
+    "s19line.start"
+   ],
+   [
+    "s19b.out",
+    "s19line.end"
+   ],
+   [
+    "s19line.paths",
+    "s19head.paths"
+   ],
+   [
+    "flight.window",
+    "s19head.window"
+   ],
+   [
+    "s19head.anchor",
+    "s19halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s19halo.material"
+   ],
+   [
+    "flight.window",
+    "s19halo.window"
+   ],
+   [
+    "s19halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s19head.anchor",
+    "s19rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s19rim.material"
+   ],
+   [
+    "flight.window",
+    "s19rim.window"
+   ],
+   [
+    "s19rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s19head.anchor",
+    "s19core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s19core.material"
+   ],
+   [
+    "flight.window",
+    "s19core.window"
+   ],
+   [
+    "s19core.visual",
+    "node-output.visual"
+   ],
+   [
+    "s19head.anchor",
+    "s19streak.anchor"
+   ],
+   [
+    "streakmat.material",
+    "s19streak.material"
+   ],
+   [
+    "flight.window",
+    "s19streak.window"
+   ],
+   [
+    "s19streak.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s20a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s20b.anchor"
+   ],
+   [
+    "s20a.out",
+    "s20line.start"
+   ],
+   [
+    "s20b.out",
+    "s20line.end"
+   ],
+   [
+    "s20line.paths",
+    "s20head.paths"
+   ],
+   [
+    "flight.window",
+    "s20head.window"
+   ],
+   [
+    "s20head.anchor",
+    "s20halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s20halo.material"
+   ],
+   [
+    "flight.window",
+    "s20halo.window"
+   ],
+   [
+    "s20halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s20head.anchor",
+    "s20rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s20rim.material"
+   ],
+   [
+    "flight.window",
+    "s20rim.window"
+   ],
+   [
+    "s20rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s20head.anchor",
+    "s20core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s20core.material"
+   ],
+   [
+    "flight.window",
+    "s20core.window"
+   ],
+   [
+    "s20core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s21a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s21b.anchor"
+   ],
+   [
+    "s21a.out",
+    "s21line.start"
+   ],
+   [
+    "s21b.out",
+    "s21line.end"
+   ],
+   [
+    "s21line.paths",
+    "s21head.paths"
+   ],
+   [
+    "flight.window",
+    "s21head.window"
+   ],
+   [
+    "s21head.anchor",
+    "s21halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s21halo.material"
+   ],
+   [
+    "flight.window",
+    "s21halo.window"
+   ],
+   [
+    "s21halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s21head.anchor",
+    "s21rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s21rim.material"
+   ],
+   [
+    "flight.window",
+    "s21rim.window"
+   ],
+   [
+    "s21rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s21head.anchor",
+    "s21core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s21core.material"
+   ],
+   [
+    "flight.window",
+    "s21core.window"
+   ],
+   [
+    "s21core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s22a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s22b.anchor"
+   ],
+   [
+    "s22a.out",
+    "s22line.start"
+   ],
+   [
+    "s22b.out",
+    "s22line.end"
+   ],
+   [
+    "s22line.paths",
+    "s22head.paths"
+   ],
+   [
+    "flight.window",
+    "s22head.window"
+   ],
+   [
+    "s22head.anchor",
+    "s22halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s22halo.material"
+   ],
+   [
+    "flight.window",
+    "s22halo.window"
+   ],
+   [
+    "s22halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s22head.anchor",
+    "s22rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s22rim.material"
+   ],
+   [
+    "flight.window",
+    "s22rim.window"
+   ],
+   [
+    "s22rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s22head.anchor",
+    "s22core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s22core.material"
+   ],
+   [
+    "flight.window",
+    "s22core.window"
+   ],
+   [
+    "s22core.visual",
+    "node-output.visual"
+   ],
+   [
+    "s22head.anchor",
+    "s22streak.anchor"
+   ],
+   [
+    "streakmat.material",
+    "s22streak.material"
+   ],
+   [
+    "flight.window",
+    "s22streak.window"
+   ],
+   [
+    "s22streak.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s23a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s23b.anchor"
+   ],
+   [
+    "s23a.out",
+    "s23line.start"
+   ],
+   [
+    "s23b.out",
+    "s23line.end"
+   ],
+   [
+    "s23line.paths",
+    "s23head.paths"
+   ],
+   [
+    "flight.window",
+    "s23head.window"
+   ],
+   [
+    "s23head.anchor",
+    "s23halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s23halo.material"
+   ],
+   [
+    "flight.window",
+    "s23halo.window"
+   ],
+   [
+    "s23halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s23head.anchor",
+    "s23rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s23rim.material"
+   ],
+   [
+    "flight.window",
+    "s23rim.window"
+   ],
+   [
+    "s23rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s23head.anchor",
+    "s23core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s23core.material"
+   ],
+   [
+    "flight.window",
+    "s23core.window"
+   ],
+   [
+    "s23core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s24a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s24b.anchor"
+   ],
+   [
+    "s24a.out",
+    "s24line.start"
+   ],
+   [
+    "s24b.out",
+    "s24line.end"
+   ],
+   [
+    "s24line.paths",
+    "s24head.paths"
+   ],
+   [
+    "flight.window",
+    "s24head.window"
+   ],
+   [
+    "s24head.anchor",
+    "s24halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s24halo.material"
+   ],
+   [
+    "flight.window",
+    "s24halo.window"
+   ],
+   [
+    "s24halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s24head.anchor",
+    "s24rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s24rim.material"
+   ],
+   [
+    "flight.window",
+    "s24rim.window"
+   ],
+   [
+    "s24rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s24head.anchor",
+    "s24core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s24core.material"
+   ],
+   [
+    "flight.window",
+    "s24core.window"
+   ],
+   [
+    "s24core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s25a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s25b.anchor"
+   ],
+   [
+    "s25a.out",
+    "s25line.start"
+   ],
+   [
+    "s25b.out",
+    "s25line.end"
+   ],
+   [
+    "s25line.paths",
+    "s25head.paths"
+   ],
+   [
+    "flight.window",
+    "s25head.window"
+   ],
+   [
+    "s25head.anchor",
+    "s25halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s25halo.material"
+   ],
+   [
+    "flight.window",
+    "s25halo.window"
+   ],
+   [
+    "s25halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s25head.anchor",
+    "s25rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s25rim.material"
+   ],
+   [
+    "flight.window",
+    "s25rim.window"
+   ],
+   [
+    "s25rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s25head.anchor",
+    "s25core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s25core.material"
+   ],
+   [
+    "flight.window",
+    "s25core.window"
+   ],
+   [
+    "s25core.visual",
+    "node-output.visual"
+   ],
+   [
+    "node-source.out",
+    "s26a.anchor"
+   ],
+   [
+    "node-target.out",
+    "s26b.anchor"
+   ],
+   [
+    "s26a.out",
+    "s26line.start"
+   ],
+   [
+    "s26b.out",
+    "s26line.end"
+   ],
+   [
+    "s26line.paths",
+    "s26head.paths"
+   ],
+   [
+    "flight.window",
+    "s26head.window"
+   ],
+   [
+    "s26head.anchor",
+    "s26halo.anchor"
+   ],
+   [
+    "halomat.material",
+    "s26halo.material"
+   ],
+   [
+    "flight.window",
+    "s26halo.window"
+   ],
+   [
+    "s26halo.visual",
+    "node-output.visual"
+   ],
+   [
+    "s26head.anchor",
+    "s26rim.anchor"
+   ],
+   [
+    "rimmat.material",
+    "s26rim.material"
+   ],
+   [
+    "flight.window",
+    "s26rim.window"
+   ],
+   [
+    "s26rim.visual",
+    "node-output.visual"
+   ],
+   [
+    "s26head.anchor",
+    "s26core.anchor"
+   ],
+   [
+    "coremat.material",
+    "s26core.material"
+   ],
+   [
+    "flight.window",
+    "s26core.window"
+   ],
+   [
+    "s26core.visual",
+    "node-output.visual"
+   ]
+  ],
+  "knobs": [
+   {
+    "id": "length",
+    "label": "Crescent length (m)",
+    "value": 2,
+    "bindings": [
+     {
+      "node": "s13a",
+      "parameter": "offset",
+      "scale": 0.4,
+      "axis": 0
+     },
+     {
+      "node": "s13b",
+      "parameter": "offset",
+      "scale": 0.4,
+      "axis": 0
+     },
+     {
+      "node": "s12a",
+      "parameter": "offset",
+      "scale": -0.037,
+      "axis": 1
+     },
+     {
+      "node": "s12b",
+      "parameter": "offset",
+      "scale": -0.0481,
+      "axis": 1
+     },
+     {
+      "node": "s12a",
+      "parameter": "offset",
+      "scale": 0.3978,
+      "axis": 0
+     },
+     {
+      "node": "s12b",
+      "parameter": "offset",
+      "scale": 0.3978,
+      "axis": 0
+     },
+     {
+      "node": "s14a",
+      "parameter": "offset",
+      "scale": 0.037,
+      "axis": 1
+     },
+     {
+      "node": "s14b",
+      "parameter": "offset",
+      "scale": 0.0481,
+      "axis": 1
+     },
+     {
+      "node": "s14a",
+      "parameter": "offset",
+      "scale": 0.3978,
+      "axis": 0
+     },
+     {
+      "node": "s14b",
+      "parameter": "offset",
+      "scale": 0.3978,
+      "axis": 0
+     },
+     {
+      "node": "s11a",
+      "parameter": "offset",
+      "scale": -0.0741,
+      "axis": 1
+     },
+     {
+      "node": "s11b",
+      "parameter": "offset",
+      "scale": -0.0963,
+      "axis": 1
+     },
+     {
+      "node": "s11a",
+      "parameter": "offset",
+      "scale": 0.3912,
+      "axis": 0
+     },
+     {
+      "node": "s11b",
+      "parameter": "offset",
+      "scale": 0.3912,
+      "axis": 0
+     },
+     {
+      "node": "s15a",
+      "parameter": "offset",
+      "scale": 0.0741,
+      "axis": 1
+     },
+     {
+      "node": "s15b",
+      "parameter": "offset",
+      "scale": 0.0963,
+      "axis": 1
+     },
+     {
+      "node": "s15a",
+      "parameter": "offset",
+      "scale": 0.3912,
+      "axis": 0
+     },
+     {
+      "node": "s15b",
+      "parameter": "offset",
+      "scale": 0.3912,
+      "axis": 0
+     },
+     {
+      "node": "s10a",
+      "parameter": "offset",
+      "scale": -0.1111,
+      "axis": 1
+     },
+     {
+      "node": "s10b",
+      "parameter": "offset",
+      "scale": -0.1444,
+      "axis": 1
+     },
+     {
+      "node": "s10a",
+      "parameter": "offset",
+      "scale": 0.3802,
+      "axis": 0
+     },
+     {
+      "node": "s10b",
+      "parameter": "offset",
+      "scale": 0.3802,
+      "axis": 0
+     },
+     {
+      "node": "s16a",
+      "parameter": "offset",
+      "scale": 0.1111,
+      "axis": 1
+     },
+     {
+      "node": "s16b",
+      "parameter": "offset",
+      "scale": 0.1444,
+      "axis": 1
+     },
+     {
+      "node": "s16a",
+      "parameter": "offset",
+      "scale": 0.3802,
+      "axis": 0
+     },
+     {
+      "node": "s16b",
+      "parameter": "offset",
+      "scale": 0.3802,
+      "axis": 0
+     },
+     {
+      "node": "s9a",
+      "parameter": "offset",
+      "scale": -0.1481,
+      "axis": 1
+     },
+     {
+      "node": "s9b",
+      "parameter": "offset",
+      "scale": -0.1926,
+      "axis": 1
+     },
+     {
+      "node": "s9a",
+      "parameter": "offset",
+      "scale": 0.3649,
+      "axis": 0
+     },
+     {
+      "node": "s9b",
+      "parameter": "offset",
+      "scale": 0.3649,
+      "axis": 0
+     },
+     {
+      "node": "s17a",
+      "parameter": "offset",
+      "scale": 0.1481,
+      "axis": 1
+     },
+     {
+      "node": "s17b",
+      "parameter": "offset",
+      "scale": 0.1926,
+      "axis": 1
+     },
+     {
+      "node": "s17a",
+      "parameter": "offset",
+      "scale": 0.3649,
+      "axis": 0
+     },
+     {
+      "node": "s17b",
+      "parameter": "offset",
+      "scale": 0.3649,
+      "axis": 0
+     },
+     {
+      "node": "s8a",
+      "parameter": "offset",
+      "scale": -0.1852,
+      "axis": 1
+     },
+     {
+      "node": "s8b",
+      "parameter": "offset",
+      "scale": -0.2407,
+      "axis": 1
+     },
+     {
+      "node": "s8a",
+      "parameter": "offset",
+      "scale": 0.3451,
+      "axis": 0
+     },
+     {
+      "node": "s8b",
+      "parameter": "offset",
+      "scale": 0.3451,
+      "axis": 0
+     },
+     {
+      "node": "s18a",
+      "parameter": "offset",
+      "scale": 0.1852,
+      "axis": 1
+     },
+     {
+      "node": "s18b",
+      "parameter": "offset",
+      "scale": 0.2407,
+      "axis": 1
+     },
+     {
+      "node": "s18a",
+      "parameter": "offset",
+      "scale": 0.3451,
+      "axis": 0
+     },
+     {
+      "node": "s18b",
+      "parameter": "offset",
+      "scale": 0.3451,
+      "axis": 0
+     },
+     {
+      "node": "s7a",
+      "parameter": "offset",
+      "scale": -0.2222,
+      "axis": 1
+     },
+     {
+      "node": "s7b",
+      "parameter": "offset",
+      "scale": -0.2889,
+      "axis": 1
+     },
+     {
+      "node": "s7a",
+      "parameter": "offset",
+      "scale": 0.321,
+      "axis": 0
+     },
+     {
+      "node": "s7b",
+      "parameter": "offset",
+      "scale": 0.321,
+      "axis": 0
+     },
+     {
+      "node": "s19a",
+      "parameter": "offset",
+      "scale": 0.2222,
+      "axis": 1
+     },
+     {
+      "node": "s19b",
+      "parameter": "offset",
+      "scale": 0.2889,
+      "axis": 1
+     },
+     {
+      "node": "s19a",
+      "parameter": "offset",
+      "scale": 0.321,
+      "axis": 0
+     },
+     {
+      "node": "s19b",
+      "parameter": "offset",
+      "scale": 0.321,
+      "axis": 0
+     },
+     {
+      "node": "s6a",
+      "parameter": "offset",
+      "scale": -0.2593,
+      "axis": 1
+     },
+     {
+      "node": "s6b",
+      "parameter": "offset",
+      "scale": -0.337,
+      "axis": 1
+     },
+     {
+      "node": "s6a",
+      "parameter": "offset",
+      "scale": 0.2925,
+      "axis": 0
+     },
+     {
+      "node": "s6b",
+      "parameter": "offset",
+      "scale": 0.2925,
+      "axis": 0
+     },
+     {
+      "node": "s20a",
+      "parameter": "offset",
+      "scale": 0.2593,
+      "axis": 1
+     },
+     {
+      "node": "s20b",
+      "parameter": "offset",
+      "scale": 0.337,
+      "axis": 1
+     },
+     {
+      "node": "s20a",
+      "parameter": "offset",
+      "scale": 0.2925,
+      "axis": 0
+     },
+     {
+      "node": "s20b",
+      "parameter": "offset",
+      "scale": 0.2925,
+      "axis": 0
+     },
+     {
+      "node": "s5a",
+      "parameter": "offset",
+      "scale": -0.2963,
+      "axis": 1
+     },
+     {
+      "node": "s5b",
+      "parameter": "offset",
+      "scale": -0.3852,
+      "axis": 1
+     },
+     {
+      "node": "s5a",
+      "parameter": "offset",
+      "scale": 0.2595,
+      "axis": 0
+     },
+     {
+      "node": "s5b",
+      "parameter": "offset",
+      "scale": 0.2595,
+      "axis": 0
+     },
+     {
+      "node": "s21a",
+      "parameter": "offset",
+      "scale": 0.2963,
+      "axis": 1
+     },
+     {
+      "node": "s21b",
+      "parameter": "offset",
+      "scale": 0.3852,
+      "axis": 1
+     },
+     {
+      "node": "s21a",
+      "parameter": "offset",
+      "scale": 0.2595,
+      "axis": 0
+     },
+     {
+      "node": "s21b",
+      "parameter": "offset",
+      "scale": 0.2595,
+      "axis": 0
+     },
+     {
+      "node": "s4a",
+      "parameter": "offset",
+      "scale": -0.3333,
+      "axis": 1
+     },
+     {
+      "node": "s4b",
+      "parameter": "offset",
+      "scale": -0.4333,
+      "axis": 1
+     },
+     {
+      "node": "s4a",
+      "parameter": "offset",
+      "scale": 0.2222,
+      "axis": 0
+     },
+     {
+      "node": "s4b",
+      "parameter": "offset",
+      "scale": 0.2222,
+      "axis": 0
+     },
+     {
+      "node": "s22a",
+      "parameter": "offset",
+      "scale": 0.3333,
+      "axis": 1
+     },
+     {
+      "node": "s22b",
+      "parameter": "offset",
+      "scale": 0.4333,
+      "axis": 1
+     },
+     {
+      "node": "s22a",
+      "parameter": "offset",
+      "scale": 0.2222,
+      "axis": 0
+     },
+     {
+      "node": "s22b",
+      "parameter": "offset",
+      "scale": 0.2222,
+      "axis": 0
+     },
+     {
+      "node": "s3a",
+      "parameter": "offset",
+      "scale": -0.3704,
+      "axis": 1
+     },
+     {
+      "node": "s3b",
+      "parameter": "offset",
+      "scale": -0.4815,
+      "axis": 1
+     },
+     {
+      "node": "s3a",
+      "parameter": "offset",
+      "scale": 0.1805,
+      "axis": 0
+     },
+     {
+      "node": "s3b",
+      "parameter": "offset",
+      "scale": 0.1805,
+      "axis": 0
+     },
+     {
+      "node": "s23a",
+      "parameter": "offset",
+      "scale": 0.3704,
+      "axis": 1
+     },
+     {
+      "node": "s23b",
+      "parameter": "offset",
+      "scale": 0.4815,
+      "axis": 1
+     },
+     {
+      "node": "s23a",
+      "parameter": "offset",
+      "scale": 0.1805,
+      "axis": 0
+     },
+     {
+      "node": "s23b",
+      "parameter": "offset",
+      "scale": 0.1805,
+      "axis": 0
+     },
+     {
+      "node": "s2a",
+      "parameter": "offset",
+      "scale": -0.4074,
+      "axis": 1
+     },
+     {
+      "node": "s2b",
+      "parameter": "offset",
+      "scale": -0.5296,
+      "axis": 1
+     },
+     {
+      "node": "s2a",
+      "parameter": "offset",
+      "scale": 0.1344,
+      "axis": 0
+     },
+     {
+      "node": "s2b",
+      "parameter": "offset",
+      "scale": 0.1344,
+      "axis": 0
+     },
+     {
+      "node": "s24a",
+      "parameter": "offset",
+      "scale": 0.4074,
+      "axis": 1
+     },
+     {
+      "node": "s24b",
+      "parameter": "offset",
+      "scale": 0.5296,
+      "axis": 1
+     },
+     {
+      "node": "s24a",
+      "parameter": "offset",
+      "scale": 0.1344,
+      "axis": 0
+     },
+     {
+      "node": "s24b",
+      "parameter": "offset",
+      "scale": 0.1344,
+      "axis": 0
+     },
+     {
+      "node": "s1a",
+      "parameter": "offset",
+      "scale": -0.4444,
+      "axis": 1
+     },
+     {
+      "node": "s1b",
+      "parameter": "offset",
+      "scale": -0.5778,
+      "axis": 1
+     },
+     {
+      "node": "s1a",
+      "parameter": "offset",
+      "scale": 0.084,
+      "axis": 0
+     },
+     {
+      "node": "s1b",
+      "parameter": "offset",
+      "scale": 0.084,
+      "axis": 0
+     },
+     {
+      "node": "s25a",
+      "parameter": "offset",
+      "scale": 0.4444,
+      "axis": 1
+     },
+     {
+      "node": "s25b",
+      "parameter": "offset",
+      "scale": 0.5778,
+      "axis": 1
+     },
+     {
+      "node": "s25a",
+      "parameter": "offset",
+      "scale": 0.084,
+      "axis": 0
+     },
+     {
+      "node": "s25b",
+      "parameter": "offset",
+      "scale": 0.084,
+      "axis": 0
+     },
+     {
+      "node": "s0a",
+      "parameter": "offset",
+      "scale": -0.4815,
+      "axis": 1
+     },
+     {
+      "node": "s0b",
+      "parameter": "offset",
+      "scale": -0.6259,
+      "axis": 1
+     },
+     {
+      "node": "s0a",
+      "parameter": "offset",
+      "scale": 0.0291,
+      "axis": 0
+     },
+     {
+      "node": "s0b",
+      "parameter": "offset",
+      "scale": 0.0291,
+      "axis": 0
+     },
+     {
+      "node": "s26a",
+      "parameter": "offset",
+      "scale": 0.4815,
+      "axis": 1
+     },
+     {
+      "node": "s26b",
+      "parameter": "offset",
+      "scale": 0.6259,
+      "axis": 1
+     },
+     {
+      "node": "s26a",
+      "parameter": "offset",
+      "scale": 0.0291,
+      "axis": 0
+     },
+     {
+      "node": "s26b",
+      "parameter": "offset",
+      "scale": 0.0291,
+      "axis": 0
+     }
+    ]
+   },
+   {
+    "id": "thickness",
+    "label": "Thickness (trail seconds)",
+    "value": 0.05,
+    "bindings": [
+     {
+      "node": "s13rim",
+      "parameter": "history"
+     },
+     {
+      "node": "s13halo",
+      "parameter": "history",
+      "scale": 1.5
+     },
+     {
+      "node": "s13core",
+      "parameter": "history",
+      "scale": 0.55
+     },
+     {
+      "node": "s12rim",
+      "parameter": "history",
+      "scale": 0.9959
+     },
+     {
+      "node": "s12halo",
+      "parameter": "history",
+      "scale": 1.4938
+     },
+     {
+      "node": "s12core",
+      "parameter": "history",
+      "scale": 0.5477
+     },
+     {
+      "node": "s14rim",
+      "parameter": "history",
+      "scale": 0.9959
+     },
+     {
+      "node": "s14halo",
+      "parameter": "history",
+      "scale": 1.4938
+     },
+     {
+      "node": "s14core",
+      "parameter": "history",
+      "scale": 0.5477
+     },
+     {
+      "node": "s11rim",
+      "parameter": "history",
+      "scale": 0.9835
+     },
+     {
+      "node": "s11halo",
+      "parameter": "history",
+      "scale": 1.4752
+     },
+     {
+      "node": "s11core",
+      "parameter": "history",
+      "scale": 0.5409
+     },
+     {
+      "node": "s15rim",
+      "parameter": "history",
+      "scale": 0.9835
+     },
+     {
+      "node": "s15halo",
+      "parameter": "history",
+      "scale": 1.4752
+     },
+     {
+      "node": "s15core",
+      "parameter": "history",
+      "scale": 0.5409
+     },
+     {
+      "node": "s10rim",
+      "parameter": "history",
+      "scale": 0.9627
+     },
+     {
+      "node": "s10halo",
+      "parameter": "history",
+      "scale": 1.4441
+     },
+     {
+      "node": "s10core",
+      "parameter": "history",
+      "scale": 0.5295
+     },
+     {
+      "node": "s16rim",
+      "parameter": "history",
+      "scale": 0.9627
+     },
+     {
+      "node": "s16halo",
+      "parameter": "history",
+      "scale": 1.4441
+     },
+     {
+      "node": "s16core",
+      "parameter": "history",
+      "scale": 0.5295
+     },
+     {
+      "node": "s9rim",
+      "parameter": "history",
+      "scale": 0.9334
+     },
+     {
+      "node": "s9halo",
+      "parameter": "history",
+      "scale": 1.4001
+     },
+     {
+      "node": "s9core",
+      "parameter": "history",
+      "scale": 0.5134
+     },
+     {
+      "node": "s17rim",
+      "parameter": "history",
+      "scale": 0.9334
+     },
+     {
+      "node": "s17halo",
+      "parameter": "history",
+      "scale": 1.4001
+     },
+     {
+      "node": "s17core",
+      "parameter": "history",
+      "scale": 0.5134
+     },
+     {
+      "node": "s8rim",
+      "parameter": "history",
+      "scale": 0.8952
+     },
+     {
+      "node": "s8halo",
+      "parameter": "history",
+      "scale": 1.3429
+     },
+     {
+      "node": "s8core",
+      "parameter": "history",
+      "scale": 0.4924
+     },
+     {
+      "node": "s18rim",
+      "parameter": "history",
+      "scale": 0.8952
+     },
+     {
+      "node": "s18halo",
+      "parameter": "history",
+      "scale": 1.3429
+     },
+     {
+      "node": "s18core",
+      "parameter": "history",
+      "scale": 0.4924
+     },
+     {
+      "node": "s7rim",
+      "parameter": "history",
+      "scale": 0.8479
+     },
+     {
+      "node": "s7halo",
+      "parameter": "history",
+      "scale": 1.2718
+     },
+     {
+      "node": "s7core",
+      "parameter": "history",
+      "scale": 0.4663
+     },
+     {
+      "node": "s19rim",
+      "parameter": "history",
+      "scale": 0.8479
+     },
+     {
+      "node": "s19halo",
+      "parameter": "history",
+      "scale": 1.2718
+     },
+     {
+      "node": "s19core",
+      "parameter": "history",
+      "scale": 0.4663
+     },
+     {
+      "node": "s6rim",
+      "parameter": "history",
+      "scale": 0.7907
+     },
+     {
+      "node": "s6halo",
+      "parameter": "history",
+      "scale": 1.186
+     },
+     {
+      "node": "s6core",
+      "parameter": "history",
+      "scale": 0.4349
+     },
+     {
+      "node": "s20rim",
+      "parameter": "history",
+      "scale": 0.7907
+     },
+     {
+      "node": "s20halo",
+      "parameter": "history",
+      "scale": 1.186
+     },
+     {
+      "node": "s20core",
+      "parameter": "history",
+      "scale": 0.4349
+     },
+     {
+      "node": "s5rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s5halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s5core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s21rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s21halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s21core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s4rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s4halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s4core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s22rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s22halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s22core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s3rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s3halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s3core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s23rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s23halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s23core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s2rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s2halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s2core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s24rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s24halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s24core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s1rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s1halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s1core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s25rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s25halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s25core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s0rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s0halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s0core",
+      "parameter": "history",
+      "scale": 0.4333
+     },
+     {
+      "node": "s26rim",
+      "parameter": "history",
+      "scale": 0.7879
+     },
+     {
+      "node": "s26halo",
+      "parameter": "history",
+      "scale": 1.1818
+     },
+     {
+      "node": "s26core",
+      "parameter": "history",
+      "scale": 0.4333
+     }
+    ]
+   },
+   {
+    "id": "travel",
+    "label": "Travel ticks",
+    "value": 36,
+    "bindings": [
+     {
+      "node": "s13head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s12head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s14head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s11head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s15head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s10head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s16head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s9head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s17head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s8head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s18head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s7head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s19head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s6head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s20head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s5head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s21head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s4head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s22head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s3head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s23head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s2head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s24head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s1head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s25head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s0head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "s26head",
+      "parameter": "durationTicks"
+     },
+     {
+      "node": "flight",
+      "parameter": "durationTicks",
+      "offset": 2
+     }
+    ]
+   },
+   {
+    "id": "angle",
+    "label": "Cut angle (0 vertical, 0.79 diagonal, 1.57 horizontal)",
+    "value": 0,
+    "bindings": [
+     {
+      "node": "s13a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s13b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s12a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s12b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s14a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s14b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s11a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s11b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s15a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s15b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s10a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s10b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s16a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s16b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s9a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s9b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s17a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s17b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s8a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s8b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s18a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s18b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s7a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s7b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s19a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s19b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s6a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s6b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s20a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s20b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s5a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s5b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s21a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s21b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s4a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s4b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s22a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s22b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s3a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s3b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s23a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s23b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s2a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s2b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s24a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s24b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s1a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s1b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s25a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s25b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s0a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s0b",
+      "parameter": "angle"
+     },
+     {
+      "node": "s26a",
+      "parameter": "angle"
+     },
+     {
+      "node": "s26b",
+      "parameter": "angle"
+     }
+    ]
+   },
+   {
+    "id": "glow",
+    "label": "Glow",
+    "value": 0.18,
+    "bindings": [
+     {
+      "node": "halomat",
+      "parameter": "opacity"
+     }
+    ]
+   },
+   {
+    "id": "trails",
+    "label": "Trail streaks",
+    "value": 0.35,
+    "bindings": [
+     {
+      "node": "streakmat",
+      "parameter": "opacity"
+     }
+    ]
+   }
+  ],
+  "layout": {
+   "source": [
+    -3,
+    1.2,
+    0
+   ],
+   "target": [
+    3,
+    1.2,
+    0
+   ]
+  }
+ },
+ {
   "id": "fireball-sim",
   "label": "Fireball: simulated",
   "description": "Fireball on simulated flipbooks (Unity Labs CC0): rolling fire body, flame trail, dark smoke trail, moving light, impact fire burst, sparks, flash and light.",

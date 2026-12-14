@@ -57,10 +57,13 @@ const COMPONENTS = [
   ['fireball', 'Fireball', 'Projectile along an arc: glowing core, flame trail, moving light, impact sparks, flash and light.', 'fireball'],
   ['arcane-lance', 'Arcane Lance', 'No-sprite showcase: gyroscope rings and inward streaks charge at Source, then a jagged magenta lance with braided cyan helix strands and forks hits Target with floor shockwaves, a ray burst, ribbon sparks, light, flash, shake and crackling residue.', 'arcane-lance'],
   ['force-lance', 'Force Lance', 'No-sprite thrown spear of force: charge rings at Source, then a spear-shaped lance with a tight helix flies to Target trailing a wake and shed sparks, plunges in tip first, and hits with floor shockwaves, a ray burst, sparks, light, flash, shake and crackling residue.', 'force-lance'],
+  ['slash-crescent', 'Slash crescent', 'Anime flying sword cut: a thin glowing crescent (white core, coloured rim, soft glow) launches from Source and flies to Target belly first, stretching and fading, with faint streaks behind it. Cut angle turns it from a vertical to a diagonal or horizontal cut.', 'slash-crescent'],
   ['fireball-sim', 'Fireball: simulated', 'Fireball on simulated flipbooks (Unity Labs CC0): rolling fire body, flame trail, dark smoke trail, moving light, impact fire burst, sparks, flash and light.', 'fireball-sim'],
 ];
 
 const KNOBS = {
+  // Generated with the recipe (one binding per strand): tools/make-slash-crescent-recipe.mjs.
+  'slash-crescent': JSON.parse(readFileSync('tools/slash-crescent-knobs.json', 'utf8')),
   'spark-burst': [['count', 'Sparks per burst', [['em', 'burst']]], ['speed', 'Speed', [['em', 'speedMax'], ['em', 'speedMin', 0.375]]], ['size', 'Spark size', [['ip', 'sizeMax'], ['ip', 'sizeMin', 0.55]]], ['trail', 'Trail length', [['trail', 'history']]], ['gravity-drag', 'Air drag', [['drag', 'coefficient']]]],
   'flame-jet': [['density', 'Density', [['em', 'rate']]], ['reach', 'Reach (speed)', [['em', 'speedMax'], ['em', 'speedMin', 0.78]]], ['spread', 'Spread', [['em', 'coneAngle']]], ['turbulence', 'Turbulence', [['turb', 'amplitude']]], ['size', 'Flame size', [['ip', 'sizeMax'], ['ip', 'sizeMin', 0.625]]], ['light', 'Floor light', [['glow', 'intensity']]]],
   'smoke-plume': [['amount', 'Amount', [['em', 'rate']]], ['swirl', 'Swirl', [['swirl', 'amplitude']]], ['size', 'Puff size', [['ip', 'sizeMax'], ['ip', 'sizeMin', 0.625]]], ['opacity', 'Opacity', [['mat', 'opacity']]], ['drag', 'Air drag', [['drag', 'coefficient']]]],

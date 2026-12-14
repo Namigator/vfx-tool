@@ -641,6 +641,20 @@ test('OffsetAnchor chains add offsets to the emitter source; disabled passes thr
   assert.deepEqual(src(false), [base[0], base[1] + 0.5, base[2] - 2]);
 });
 
+test('OffsetAnchor Angle turns the offset about Angle axis before applying it', () => {
+  const src = (params: NodeDefinition['params']) => plan(f01(d => {
+    const g = root(d);
+    g.edges = g.edges.filter(e => e.id !== 'edge-anchor');
+    g.nodes.push(node('node-off', 'OffsetAnchor', params));
+    g.edges.push(edge('e-o', 'node-source', 'out', 'node-off', 'anchor'), edge('e-oe', 'node-off', 'out', 'node-emitter', 'anchor'));
+  })).systems[0].descriptor.sourcePosition;
+  const base = plan(f01()).systems[0].descriptor.sourcePosition;
+  const close = (a: readonly number[], b: readonly number[]) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} vs ${b}`));
+  close(src({ offset: [0, 1, 0], angle: Math.PI / 2 }), [base[0] - 1, base[1], base[2]]);   // default axis z: +y turns to -x
+  close(src({ offset: [0, 1, 0], angle: Math.PI / 2, angleAxis: [0.5, 0, 0] }), [base[0], base[1], base[2] + 1]);
+  close(src({ offset: [0, 1, 0], angle: 0 }), [base[0], base[1] + 1, base[2]]);
+});
+
 test('ParticlePaths: anchor-to-particle lines to a stable selection of live particles, capped by maxCount', () => {
   const d = f01(dd => {
     root(dd).nodes.push(node('node-pp', 'ParticlePaths', { maxCount: 3, samples: 4 }));

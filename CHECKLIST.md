@@ -51,6 +51,11 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Force Lance preset (thrown spear, tight purple helix closed at the tip) · owner: "looks much better" + [SAW] stills · 2026-10-21
 - [ ] Arcane Lance preset (beam version) · [SAW] stills, owner not asked · 2026-10-21
 - [ ] Fireball: simulated preset · owner: better but not right yet · 2026-10-21
+- [x] Slash crescent component (anime flying sword cut: white core, blue rim, glow, streaks, belly first, stretches + fades; knobs length, thickness, travel, cut angle, glow, streaks, colour), default vertical cut · [SAW] work/at/slash/strip.png, clip work/at/slash/all.mp4 · owner not yet seen · 2026-12-14
+- [ ] BROKEN-ish Slash crescent at a diagonal/horizontal Cut angle: the half lying along the flight line overlaps itself and blows out white, the other half shows the strand comb · [SAW] work/at/slash/diag/strip.png · 2026-12-14
+- [ ] Slash crescent in engine exports (Roblox, Godot, Unreal, Unity) · untested · 2026-12-14
+- [x] OffsetAnchor Angle / Angle axis (turns the offset; one knob rotates a shape built from offset anchors) · [RAN] tests/v2-to-particles · 2026-12-14
+- [x] render-layer-clips spec "controls" (set knob values) · [SAW] diagonal clip work/at/slash/diag/all.mp4 · 2026-12-14
 - [x] Simulated sprites in the library (sim-fireball, sim-flame, sim-smoke-wispy, sim-explosion…) · [RAN] tests + listed in the Sprite dropdown · 2026-10-21
 - [x] Emitter Axis "follow motion" · [RAN] tests/v2-follow-motion · 2026-10-21
 - [x] MotionTrail Width over trail · [RAN] tests/v2-motion-trail-width · 2026-10-21

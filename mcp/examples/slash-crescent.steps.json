@@ -1,0 +1,10185 @@
+[
+ [
+  "vfx_new_document",
+  {
+   "template": "blank",
+   "id": "slash"
+  }
+ ],
+ [
+  "vfx_set_document",
+  {
+   "docId": "slash",
+   "durationTicks": 66,
+   "seed": 7
+  }
+ ],
+ [
+  "vfx_set_anchor",
+  {
+   "docId": "slash",
+   "anchorId": "source",
+   "position": [
+    -3,
+    1.2,
+    0
+   ]
+  }
+ ],
+ [
+  "vfx_set_anchor",
+  {
+   "docId": "slash",
+   "anchorId": "target",
+   "position": [
+    3,
+    1.2,
+    0
+   ]
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "Schedule",
+   "id": "flight",
+   "params": {
+    "startTicks": 6,
+    "durationTicks": 38,
+    "mode": "window"
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "Material",
+   "id": "halomat",
+   "params": {
+    "template": "RibbonUnlit",
+    "blend": "additive",
+    "tint": {
+     "srgb": "#2A6BFF",
+     "alpha": 1
+    },
+    "opacity": 0.18,
+    "emission": 0.3
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "Material",
+   "id": "rimmat",
+   "params": {
+    "template": "RibbonUnlit",
+    "blend": "additive",
+    "tint": {
+     "srgb": "#2F8CFF",
+     "alpha": 1
+    },
+    "opacity": 0.36,
+    "emission": 0.35
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "Material",
+   "id": "coremat",
+   "params": {
+    "template": "RibbonUnlit",
+    "blend": "additive",
+    "tint": {
+     "srgb": "#F4FAFF",
+     "alpha": 1
+    },
+    "opacity": 0.32,
+    "emission": 0.7
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "Material",
+   "id": "streakmat",
+   "params": {
+    "template": "RibbonUnlit",
+    "blend": "additive",
+    "tint": {
+     "srgb": "#2F8CFF",
+     "alpha": 1
+    },
+    "opacity": 0.35,
+    "emission": 0.5
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s0a",
+   "params": {
+    "offset": [
+     0.0582,
+     -0.963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s0b",
+   "params": {
+    "offset": [
+     0.0582,
+     -1.2519,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s0a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s0b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s0line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0a.out",
+   "to": "s0line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0b.out",
+   "to": "s0line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s0head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0line.paths",
+   "to": "s0head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s0head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s0halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.0789,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0head.anchor",
+   "to": "s0halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s0halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s0halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s0rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.0964,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0head.anchor",
+   "to": "s0rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s0rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s0rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s0core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0053,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0head.anchor",
+   "to": "s0core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s0core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s0core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s0core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s1a",
+   "params": {
+    "offset": [
+     0.1679,
+     -0.8889,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s1b",
+   "params": {
+    "offset": [
+     0.1679,
+     -1.1556,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s1a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s1b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s1line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1a.out",
+   "to": "s1line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1b.out",
+   "to": "s1line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s1head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1line.paths",
+   "to": "s1head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s1head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s1halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.0935,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1head.anchor",
+   "to": "s1halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s1halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s1halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s1rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1327,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1head.anchor",
+   "to": "s1rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s1rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s1rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s1core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0209,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1head.anchor",
+   "to": "s1core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s1core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s1core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s1core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s2a",
+   "params": {
+    "offset": [
+     0.2689,
+     -0.8148,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s2b",
+   "params": {
+    "offset": [
+     0.2689,
+     -1.0593,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s2a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s2b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s2line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2a.out",
+   "to": "s2line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2b.out",
+   "to": "s2line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s2head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2line.paths",
+   "to": "s2head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s2head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s2halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.107,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2head.anchor",
+   "to": "s2halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s2halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s2halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s2rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1561,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2head.anchor",
+   "to": "s2rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s2rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s2rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s2core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0393,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2head.anchor",
+   "to": "s2core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s2core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s2core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s2core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s3a",
+   "params": {
+    "offset": [
+     0.361,
+     -0.7407,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s3b",
+   "params": {
+    "offset": [
+     0.361,
+     -0.963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s3a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s3b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s3line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3a.out",
+   "to": "s3line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3b.out",
+   "to": "s3line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s3head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3line.paths",
+   "to": "s3head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s3head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s3halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.1193,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3head.anchor",
+   "to": "s3halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s3halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s3halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s3rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1738,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3head.anchor",
+   "to": "s3rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s3rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s3rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s3core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0588,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3head.anchor",
+   "to": "s3core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s3core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s3core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s3core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s4a",
+   "params": {
+    "offset": [
+     0.4444,
+     -0.6667,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s4b",
+   "params": {
+    "offset": [
+     0.4444,
+     -0.8667,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s4a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s4b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s4line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4a.out",
+   "to": "s4line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4b.out",
+   "to": "s4line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s4head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4line.paths",
+   "to": "s4head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s4head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s4halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.1304,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4head.anchor",
+   "to": "s4halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s4halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s4halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s4rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.188,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4head.anchor",
+   "to": "s4rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s4rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s4rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s4core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0783,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4head.anchor",
+   "to": "s4core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s4core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s4core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s4streak",
+   "params": {
+    "history": 0.15778,
+    "maxPoints": 12,
+    "width": 0.0259,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    },
+    "widthOverTrail": {
+     "domain": "normalized",
+     "interpolation": "linear",
+     "keys": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0.7,
+       "y": 0.6
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4head.anchor",
+   "to": "s4streak.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "streakmat.material",
+   "to": "s4streak.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s4streak.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s4streak.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s5a",
+   "params": {
+    "offset": [
+     0.5191,
+     -0.5926,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s5b",
+   "params": {
+    "offset": [
+     0.5191,
+     -0.7704,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s5a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s5b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s5line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5a.out",
+   "to": "s5line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5b.out",
+   "to": "s5line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s5head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5line.paths",
+   "to": "s5head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s5head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s5halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.1403,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5head.anchor",
+   "to": "s5halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s5halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s5halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s5rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1996,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5head.anchor",
+   "to": "s5rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s5rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s5rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s5core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0971,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5head.anchor",
+   "to": "s5core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s5core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s5core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s5core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s6a",
+   "params": {
+    "offset": [
+     0.5849,
+     -0.5185,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s6b",
+   "params": {
+    "offset": [
+     0.5849,
+     -0.6741,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s6a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s6b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s6line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6a.out",
+   "to": "s6line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6b.out",
+   "to": "s6line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s6head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6line.paths",
+   "to": "s6head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s6head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s6halo",
+   "params": {
+    "history": 0.0593,
+    "maxPoints": 12,
+    "width": 0.1491,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6head.anchor",
+   "to": "s6halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s6halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s6halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s6rim",
+   "params": {
+    "history": 0.03953,
+    "maxPoints": 12,
+    "width": 0.2091,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6head.anchor",
+   "to": "s6rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s6rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s6rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s6core",
+   "params": {
+    "history": 0.02174,
+    "maxPoints": 12,
+    "width": 0.1147,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6head.anchor",
+   "to": "s6core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s6core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s6core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s6core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s7a",
+   "params": {
+    "offset": [
+     0.642,
+     -0.4444,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s7b",
+   "params": {
+    "offset": [
+     0.642,
+     -0.5778,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s7a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s7b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s7line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7a.out",
+   "to": "s7line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7b.out",
+   "to": "s7line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s7head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7line.paths",
+   "to": "s7head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s7head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s7halo",
+   "params": {
+    "history": 0.06359,
+    "maxPoints": 12,
+    "width": 0.1567,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7head.anchor",
+   "to": "s7halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s7halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s7halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s7rim",
+   "params": {
+    "history": 0.04239,
+    "maxPoints": 12,
+    "width": 0.217,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7head.anchor",
+   "to": "s7rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s7rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s7rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s7core",
+   "params": {
+    "history": 0.02332,
+    "maxPoints": 12,
+    "width": 0.1306,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7head.anchor",
+   "to": "s7core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s7core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s7core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s7streak",
+   "params": {
+    "history": 0.17012,
+    "maxPoints": 12,
+    "width": 0.0259,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    },
+    "widthOverTrail": {
+     "domain": "normalized",
+     "interpolation": "linear",
+     "keys": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0.7,
+       "y": 0.6
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7head.anchor",
+   "to": "s7streak.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "streakmat.material",
+   "to": "s7streak.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s7streak.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s7streak.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s8a",
+   "params": {
+    "offset": [
+     0.6903,
+     -0.3704,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s8b",
+   "params": {
+    "offset": [
+     0.6903,
+     -0.4815,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s8a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s8b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s8line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8a.out",
+   "to": "s8line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8b.out",
+   "to": "s8line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s8head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8line.paths",
+   "to": "s8head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s8head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s8halo",
+   "params": {
+    "history": 0.06714,
+    "maxPoints": 12,
+    "width": 0.1631,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8head.anchor",
+   "to": "s8halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s8halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s8halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s8rim",
+   "params": {
+    "history": 0.04476,
+    "maxPoints": 12,
+    "width": 0.2233,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8head.anchor",
+   "to": "s8rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s8rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s8rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s8core",
+   "params": {
+    "history": 0.02462,
+    "maxPoints": 12,
+    "width": 0.1445,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8head.anchor",
+   "to": "s8core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s8core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s8core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s8core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s9a",
+   "params": {
+    "offset": [
+     0.7298,
+     -0.2963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s9b",
+   "params": {
+    "offset": [
+     0.7298,
+     -0.3852,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s9a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s9b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s9line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9a.out",
+   "to": "s9line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9b.out",
+   "to": "s9line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s9head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9line.paths",
+   "to": "s9head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s9head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s9halo",
+   "params": {
+    "history": 0.07001,
+    "maxPoints": 12,
+    "width": 0.1684,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9head.anchor",
+   "to": "s9halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s9halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s9halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s9rim",
+   "params": {
+    "history": 0.04667,
+    "maxPoints": 12,
+    "width": 0.2284,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9head.anchor",
+   "to": "s9rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s9rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s9rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s9core",
+   "params": {
+    "history": 0.02567,
+    "maxPoints": 12,
+    "width": 0.1563,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9head.anchor",
+   "to": "s9core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s9core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s9core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s9core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s10a",
+   "params": {
+    "offset": [
+     0.7605,
+     -0.2222,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s10b",
+   "params": {
+    "offset": [
+     0.7605,
+     -0.2889,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s10a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s10b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s10line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10a.out",
+   "to": "s10line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10b.out",
+   "to": "s10line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s10head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10line.paths",
+   "to": "s10head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s10head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s10halo",
+   "params": {
+    "history": 0.0722,
+    "maxPoints": 12,
+    "width": 0.1725,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10head.anchor",
+   "to": "s10halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s10halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s10halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s10rim",
+   "params": {
+    "history": 0.04814,
+    "maxPoints": 12,
+    "width": 0.2322,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10head.anchor",
+   "to": "s10rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s10rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s10rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s10core",
+   "params": {
+    "history": 0.02648,
+    "maxPoints": 12,
+    "width": 0.1656,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10head.anchor",
+   "to": "s10core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s10core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s10core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s10streak",
+   "params": {
+    "history": 0.17753,
+    "maxPoints": 12,
+    "width": 0.0259,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    },
+    "widthOverTrail": {
+     "domain": "normalized",
+     "interpolation": "linear",
+     "keys": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0.7,
+       "y": 0.6
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10head.anchor",
+   "to": "s10streak.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "streakmat.material",
+   "to": "s10streak.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s10streak.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s10streak.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s11a",
+   "params": {
+    "offset": [
+     0.7824,
+     -0.1481,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s11b",
+   "params": {
+    "offset": [
+     0.7824,
+     -0.1926,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s11a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s11b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s11line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11a.out",
+   "to": "s11line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11b.out",
+   "to": "s11line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s11head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11line.paths",
+   "to": "s11head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s11head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s11halo",
+   "params": {
+    "history": 0.07376,
+    "maxPoints": 12,
+    "width": 0.1754,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11head.anchor",
+   "to": "s11halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s11halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s11halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s11rim",
+   "params": {
+    "history": 0.04917,
+    "maxPoints": 12,
+    "width": 0.2349,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11head.anchor",
+   "to": "s11rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s11rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s11rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s11core",
+   "params": {
+    "history": 0.02705,
+    "maxPoints": 12,
+    "width": 0.1723,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11head.anchor",
+   "to": "s11core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s11core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s11core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s11core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s12a",
+   "params": {
+    "offset": [
+     0.7956,
+     -0.0741,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s12b",
+   "params": {
+    "offset": [
+     0.7956,
+     -0.0963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s12a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s12b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s12line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12a.out",
+   "to": "s12line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12b.out",
+   "to": "s12line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s12head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12line.paths",
+   "to": "s12head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s12head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s12halo",
+   "params": {
+    "history": 0.07469,
+    "maxPoints": 12,
+    "width": 0.1772,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12head.anchor",
+   "to": "s12halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s12halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s12halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s12rim",
+   "params": {
+    "history": 0.04979,
+    "maxPoints": 12,
+    "width": 0.2365,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12head.anchor",
+   "to": "s12rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s12rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s12rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s12core",
+   "params": {
+    "history": 0.02739,
+    "maxPoints": 12,
+    "width": 0.1764,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12head.anchor",
+   "to": "s12core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s12core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s12core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s12core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s13a",
+   "params": {
+    "offset": [
+     0.8,
+     0,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s13b",
+   "params": {
+    "offset": [
+     0.8,
+     0,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s13a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s13b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s13line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13a.out",
+   "to": "s13line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13b.out",
+   "to": "s13line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s13head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13line.paths",
+   "to": "s13head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s13head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s13halo",
+   "params": {
+    "history": 0.075,
+    "maxPoints": 12,
+    "width": 0.1778,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13head.anchor",
+   "to": "s13halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s13halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s13halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s13rim",
+   "params": {
+    "history": 0.05,
+    "maxPoints": 12,
+    "width": 0.237,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13head.anchor",
+   "to": "s13rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s13rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s13rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s13core",
+   "params": {
+    "history": 0.0275,
+    "maxPoints": 12,
+    "width": 0.1778,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13head.anchor",
+   "to": "s13core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s13core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s13core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s13streak",
+   "params": {
+    "history": 0.18,
+    "maxPoints": 12,
+    "width": 0.0259,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    },
+    "widthOverTrail": {
+     "domain": "normalized",
+     "interpolation": "linear",
+     "keys": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0.7,
+       "y": 0.6
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13head.anchor",
+   "to": "s13streak.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "streakmat.material",
+   "to": "s13streak.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s13streak.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s13streak.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s14a",
+   "params": {
+    "offset": [
+     0.7956,
+     0.0741,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s14b",
+   "params": {
+    "offset": [
+     0.7956,
+     0.0963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s14a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s14b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s14line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14a.out",
+   "to": "s14line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14b.out",
+   "to": "s14line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s14head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14line.paths",
+   "to": "s14head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s14head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s14halo",
+   "params": {
+    "history": 0.07469,
+    "maxPoints": 12,
+    "width": 0.1772,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14head.anchor",
+   "to": "s14halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s14halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s14halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s14rim",
+   "params": {
+    "history": 0.04979,
+    "maxPoints": 12,
+    "width": 0.2365,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14head.anchor",
+   "to": "s14rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s14rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s14rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s14core",
+   "params": {
+    "history": 0.02739,
+    "maxPoints": 12,
+    "width": 0.1764,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14head.anchor",
+   "to": "s14core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s14core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s14core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s14core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s15a",
+   "params": {
+    "offset": [
+     0.7824,
+     0.1481,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s15b",
+   "params": {
+    "offset": [
+     0.7824,
+     0.1926,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s15a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s15b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s15line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15a.out",
+   "to": "s15line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15b.out",
+   "to": "s15line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s15head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15line.paths",
+   "to": "s15head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s15head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s15halo",
+   "params": {
+    "history": 0.07376,
+    "maxPoints": 12,
+    "width": 0.1754,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15head.anchor",
+   "to": "s15halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s15halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s15halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s15rim",
+   "params": {
+    "history": 0.04917,
+    "maxPoints": 12,
+    "width": 0.2349,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15head.anchor",
+   "to": "s15rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s15rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s15rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s15core",
+   "params": {
+    "history": 0.02705,
+    "maxPoints": 12,
+    "width": 0.1723,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15head.anchor",
+   "to": "s15core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s15core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s15core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s15core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s16a",
+   "params": {
+    "offset": [
+     0.7605,
+     0.2222,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s16b",
+   "params": {
+    "offset": [
+     0.7605,
+     0.2889,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s16a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s16b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s16line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16a.out",
+   "to": "s16line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16b.out",
+   "to": "s16line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s16head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16line.paths",
+   "to": "s16head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s16head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s16halo",
+   "params": {
+    "history": 0.0722,
+    "maxPoints": 12,
+    "width": 0.1725,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16head.anchor",
+   "to": "s16halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s16halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s16halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s16rim",
+   "params": {
+    "history": 0.04814,
+    "maxPoints": 12,
+    "width": 0.2322,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16head.anchor",
+   "to": "s16rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s16rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s16rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s16core",
+   "params": {
+    "history": 0.02648,
+    "maxPoints": 12,
+    "width": 0.1656,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16head.anchor",
+   "to": "s16core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s16core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s16core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s16streak",
+   "params": {
+    "history": 0.17753,
+    "maxPoints": 12,
+    "width": 0.0259,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    },
+    "widthOverTrail": {
+     "domain": "normalized",
+     "interpolation": "linear",
+     "keys": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0.7,
+       "y": 0.6
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16head.anchor",
+   "to": "s16streak.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "streakmat.material",
+   "to": "s16streak.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s16streak.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s16streak.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s17a",
+   "params": {
+    "offset": [
+     0.7298,
+     0.2963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s17b",
+   "params": {
+    "offset": [
+     0.7298,
+     0.3852,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s17a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s17b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s17line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17a.out",
+   "to": "s17line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17b.out",
+   "to": "s17line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s17head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17line.paths",
+   "to": "s17head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s17head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s17halo",
+   "params": {
+    "history": 0.07001,
+    "maxPoints": 12,
+    "width": 0.1684,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17head.anchor",
+   "to": "s17halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s17halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s17halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s17rim",
+   "params": {
+    "history": 0.04667,
+    "maxPoints": 12,
+    "width": 0.2284,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17head.anchor",
+   "to": "s17rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s17rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s17rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s17core",
+   "params": {
+    "history": 0.02567,
+    "maxPoints": 12,
+    "width": 0.1563,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17head.anchor",
+   "to": "s17core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s17core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s17core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s17core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s18a",
+   "params": {
+    "offset": [
+     0.6903,
+     0.3704,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s18b",
+   "params": {
+    "offset": [
+     0.6903,
+     0.4815,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s18a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s18b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s18line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18a.out",
+   "to": "s18line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18b.out",
+   "to": "s18line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s18head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18line.paths",
+   "to": "s18head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s18head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s18halo",
+   "params": {
+    "history": 0.06714,
+    "maxPoints": 12,
+    "width": 0.1631,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18head.anchor",
+   "to": "s18halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s18halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s18halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s18rim",
+   "params": {
+    "history": 0.04476,
+    "maxPoints": 12,
+    "width": 0.2233,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18head.anchor",
+   "to": "s18rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s18rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s18rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s18core",
+   "params": {
+    "history": 0.02462,
+    "maxPoints": 12,
+    "width": 0.1445,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18head.anchor",
+   "to": "s18core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s18core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s18core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s18core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s19a",
+   "params": {
+    "offset": [
+     0.642,
+     0.4444,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s19b",
+   "params": {
+    "offset": [
+     0.642,
+     0.5778,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s19a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s19b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s19line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19a.out",
+   "to": "s19line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19b.out",
+   "to": "s19line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s19head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19line.paths",
+   "to": "s19head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s19head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s19halo",
+   "params": {
+    "history": 0.06359,
+    "maxPoints": 12,
+    "width": 0.1567,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19head.anchor",
+   "to": "s19halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s19halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s19halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s19rim",
+   "params": {
+    "history": 0.04239,
+    "maxPoints": 12,
+    "width": 0.217,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19head.anchor",
+   "to": "s19rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s19rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s19rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s19core",
+   "params": {
+    "history": 0.02332,
+    "maxPoints": 12,
+    "width": 0.1306,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19head.anchor",
+   "to": "s19core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s19core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s19core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s19streak",
+   "params": {
+    "history": 0.17012,
+    "maxPoints": 12,
+    "width": 0.0259,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    },
+    "widthOverTrail": {
+     "domain": "normalized",
+     "interpolation": "linear",
+     "keys": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0.7,
+       "y": 0.6
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19head.anchor",
+   "to": "s19streak.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "streakmat.material",
+   "to": "s19streak.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s19streak.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s19streak.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s20a",
+   "params": {
+    "offset": [
+     0.5849,
+     0.5185,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s20b",
+   "params": {
+    "offset": [
+     0.5849,
+     0.6741,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s20a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s20b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s20line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20a.out",
+   "to": "s20line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20b.out",
+   "to": "s20line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s20head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20line.paths",
+   "to": "s20head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s20head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s20halo",
+   "params": {
+    "history": 0.0593,
+    "maxPoints": 12,
+    "width": 0.1491,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20head.anchor",
+   "to": "s20halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s20halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s20halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s20rim",
+   "params": {
+    "history": 0.03953,
+    "maxPoints": 12,
+    "width": 0.2091,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20head.anchor",
+   "to": "s20rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s20rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s20rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s20core",
+   "params": {
+    "history": 0.02174,
+    "maxPoints": 12,
+    "width": 0.1147,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20head.anchor",
+   "to": "s20core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s20core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s20core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s20core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s21a",
+   "params": {
+    "offset": [
+     0.5191,
+     0.5926,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s21b",
+   "params": {
+    "offset": [
+     0.5191,
+     0.7704,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s21a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s21b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s21line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21a.out",
+   "to": "s21line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21b.out",
+   "to": "s21line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s21head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21line.paths",
+   "to": "s21head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s21head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s21halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.1403,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21head.anchor",
+   "to": "s21halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s21halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s21halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s21rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1996,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21head.anchor",
+   "to": "s21rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s21rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s21rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s21core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0971,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21head.anchor",
+   "to": "s21core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s21core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s21core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s21core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s22a",
+   "params": {
+    "offset": [
+     0.4444,
+     0.6667,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s22b",
+   "params": {
+    "offset": [
+     0.4444,
+     0.8667,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s22a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s22b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s22line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22a.out",
+   "to": "s22line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22b.out",
+   "to": "s22line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s22head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22line.paths",
+   "to": "s22head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s22head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s22halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.1304,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22head.anchor",
+   "to": "s22halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s22halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s22halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s22rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.188,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22head.anchor",
+   "to": "s22rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s22rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s22rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s22core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0783,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22head.anchor",
+   "to": "s22core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s22core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s22core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s22streak",
+   "params": {
+    "history": 0.15778,
+    "maxPoints": 12,
+    "width": 0.0259,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    },
+    "widthOverTrail": {
+     "domain": "normalized",
+     "interpolation": "linear",
+     "keys": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0.7,
+       "y": 0.6
+      },
+      {
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22head.anchor",
+   "to": "s22streak.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "streakmat.material",
+   "to": "s22streak.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s22streak.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s22streak.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s23a",
+   "params": {
+    "offset": [
+     0.361,
+     0.7407,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s23b",
+   "params": {
+    "offset": [
+     0.361,
+     0.963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s23a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s23b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s23line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23a.out",
+   "to": "s23line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23b.out",
+   "to": "s23line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s23head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23line.paths",
+   "to": "s23head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s23head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s23halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.1193,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23head.anchor",
+   "to": "s23halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s23halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s23halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s23rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1738,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23head.anchor",
+   "to": "s23rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s23rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s23rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s23core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0588,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23head.anchor",
+   "to": "s23core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s23core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s23core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s23core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s24a",
+   "params": {
+    "offset": [
+     0.2689,
+     0.8148,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s24b",
+   "params": {
+    "offset": [
+     0.2689,
+     1.0593,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s24a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s24b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s24line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24a.out",
+   "to": "s24line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24b.out",
+   "to": "s24line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s24head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24line.paths",
+   "to": "s24head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s24head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s24halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.107,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24head.anchor",
+   "to": "s24halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s24halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s24halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s24rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1561,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24head.anchor",
+   "to": "s24rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s24rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s24rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s24core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0393,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24head.anchor",
+   "to": "s24core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s24core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s24core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s24core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s25a",
+   "params": {
+    "offset": [
+     0.1679,
+     0.8889,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s25b",
+   "params": {
+    "offset": [
+     0.1679,
+     1.1556,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s25a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s25b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s25line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25a.out",
+   "to": "s25line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25b.out",
+   "to": "s25line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s25head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25line.paths",
+   "to": "s25head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s25head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s25halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.0935,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25head.anchor",
+   "to": "s25halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s25halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s25halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s25rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.1327,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25head.anchor",
+   "to": "s25rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s25rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s25rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s25core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0209,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25head.anchor",
+   "to": "s25core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s25core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s25core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s25core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s26a",
+   "params": {
+    "offset": [
+     0.0582,
+     0.963,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "OffsetAnchor",
+   "id": "s26b",
+   "params": {
+    "offset": [
+     0.0582,
+     1.2519,
+     0
+    ],
+    "angle": 0,
+    "angleAxis": [
+     0,
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s26a.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
+   "to": "s26b.anchor"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "LinePath",
+   "id": "s26line",
+   "params": {
+    "samples": 2
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26a.out",
+   "to": "s26line.start"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26b.out",
+   "to": "s26line.end"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "PathFollower",
+   "id": "s26head",
+   "params": {
+    "durationTicks": 36,
+    "easing": "easeOut"
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26line.paths",
+   "to": "s26head.paths"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s26head.window"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s26halo",
+   "params": {
+    "history": 0.05909,
+    "maxPoints": 12,
+    "width": 0.0789,
+    "endFade": 0.5,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26head.anchor",
+   "to": "s26halo.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "halomat.material",
+   "to": "s26halo.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s26halo.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26halo.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s26rim",
+   "params": {
+    "history": 0.03939,
+    "maxPoints": 12,
+    "width": 0.0964,
+    "endFade": 0.45,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26head.anchor",
+   "to": "s26rim.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "rimmat.material",
+   "to": "s26rim.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s26rim.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26rim.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_add_node",
+  {
+   "docId": "slash",
+   "type": "MotionTrail",
+   "id": "s26core",
+   "params": {
+    "history": 0.02167,
+    "maxPoints": 12,
+    "width": 0.0053,
+    "endFade": 0.3,
+    "colorOverWindow": {
+     "stops": [
+      {
+       "position": 0,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.45,
+       "color": {
+        "srgb": "#FFFFFF",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 0.8,
+       "color": {
+        "srgb": "#707070",
+        "alpha": 1
+       }
+      },
+      {
+       "position": 1,
+       "color": {
+        "srgb": "#000000",
+        "alpha": 1
+       }
+      }
+     ]
+    }
+   }
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26head.anchor",
+   "to": "s26core.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "coremat.material",
+   "to": "s26core.material"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "flight.window",
+   "to": "s26core.window"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "s26core.visual",
+   "to": "node-output.visual"
+  }
+ ],
+ [
+  "vfx_compile",
+  {
+   "docId": "slash"
+  }
+ ],
+ [
+  "vfx_render_frames",
+  {
+   "docId": "slash",
+   "ticks": [
+    12,
+    20,
+    30,
+    40
+   ]
+  }
+ ]
+]

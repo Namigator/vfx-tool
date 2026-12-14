@@ -43,7 +43,7 @@ import { dataTextureFile, isTexturedTemplate, materialSheet, MATERIAL_TEMPLATE_I
 import { lifeCurveError, OPACITY_OVER_LIFE_BOUNDS, SIZE_OVER_LIFE_BOUNDS } from '../render/billboardLife.ts';
 import { BUILTIN_SPRITES } from '../assets/builtinSprites.generated.ts';
 import { compilePathPreview, probePathLength, probePathLengths } from './toPaths.ts';
-import { ease, pointAtArcFraction, type Easing } from '../runtime/paths.ts';
+import { ease, pointAtArcFraction, turnOffset, type Easing } from '../runtime/paths.ts';
 import type { FlipbookMode, SpriteSheet } from '../assets/spriteLibrary.ts';
 
 import { EFFECT_TIME_NODES } from './effectTime.ts';
@@ -487,7 +487,7 @@ function compileStatic(input: unknown, options: ParticlePreviewOptions = {}): Va
     const b = u ? staticAnchor(u, depth + 1) : undefined;
     if (!b || !n.effectiveEnabled) return b;
     noDrivenParams(n, ['anchor']);
-    const o = param(n, 'offset') as Vec3;
+    const o = turnOffset(param(n, 'offset') as Vec3, param(n, 'angleAxis') as Vec3 | undefined, (param(n, 'angle') as number | undefined) ?? 0);
     // Drop to ground: keep the anchor's horizontal position, height = offset.y above the ground (y = 0).
     return [b[0] + o[0], param(n, 'dropToGround') === true ? o[1] : b[1] + o[1], b[2] + o[2]];
   };

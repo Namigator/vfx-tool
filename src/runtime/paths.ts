@@ -275,6 +275,17 @@ export function helixPath(id: string, start: Vec3, end: Vec3, o: HelixOptions): 
   return { id, points: pts, widthScale: 1, opacityScale: 1 };
 }
 
+/** OffsetAnchor Angle: the offset turned by `angle` (radians, right-handed) about `axis`; a zero axis leaves it as is. */
+export function turnOffset(o: Vec3, axis: Vec3 | undefined, angle: number): Vec3 {
+  if (!angle || !axis) return o;
+  const l = Math.hypot(axis[0], axis[1], axis[2]);
+  if (l < 1e-9) return o;
+  const k: Vec3 = [axis[0] / l, axis[1] / l, axis[2] / l], c = Math.cos(angle), s = Math.sin(angle);
+  const d = k[0] * o[0] + k[1] * o[1] + k[2] * o[2];
+  const x: Vec3 = [k[1] * o[2] - k[2] * o[1], k[2] * o[0] - k[0] * o[2], k[0] * o[1] - k[1] * o[0]];
+  return [o[0] * c + x[0] * s + k[0] * d * (1 - c), o[1] * c + x[1] * s + k[1] * d * (1 - c), o[2] * c + x[2] * s + k[2] * d * (1 - c)];
+}
+
 /** 05 PathTransform: each path rotated (quaternion xyzw) and scaled about its first point, then offset. */
 export function transformPath(p: PathData, offset: Vec3, q: [number, number, number, number], scale: number): PathData {
   const o = p.points[0] ?? [0, 0, 0], [qx, qy, qz, qw] = q;

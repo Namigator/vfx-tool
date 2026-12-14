@@ -31,7 +31,7 @@ import type { SpriteSheet } from '../assets/spriteLibrary.ts';
 import type { ColorValue, CurveValue, Diagnostic, ErrorCode, ParameterValue, Quaternion, Transform, ValidationResult, Vec3 } from '../model/types.ts';
 import { TICKS_PER_SECOND } from '../model/types.ts';
 import { registryKey } from '../model/controls.ts';
-import { bezierPath, jaggedPath, linePath, revealPath, type PathData, helixPath, joinPaths, transformPath, type HelixTaper } from '../runtime/paths.ts';
+import { bezierPath, jaggedPath, linePath, revealPath, type PathData, helixPath, joinPaths, transformPath, turnOffset, type HelixTaper } from '../runtime/paths.ts';
 import { branchPaths, type BranchCountMode } from '../runtime/branches.ts';
 import { radialPaths, type RadialMode } from '../runtime/radial.ts';
 import { ringPath } from '../runtime/ring.ts';
@@ -321,7 +321,7 @@ export function compilePathPreview(input: unknown, effectTick: number, options: 
     const b = u ? staticAnchor(u, depth + 1) : undefined;
     if (!b || !n.effectiveEnabled) return b;
     noDrivenParams(n, ['anchor']);
-    const o = param(n, 'offset') as Vec3;
+    const o = turnOffset(param(n, 'offset') as Vec3, param(n, 'angleAxis') as Vec3 | undefined, (param(n, 'angle') as number | undefined) ?? 0);
     // Drop to ground: keep the anchor's horizontal position, height = offset.y above the ground (y = 0).
     return [b[0] + o[0], param(n, 'dropToGround') === true ? o[1] : b[1] + o[1], b[2] + o[2]];
   };

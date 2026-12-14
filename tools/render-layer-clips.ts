@@ -3,7 +3,7 @@
 // (capture-media.html, the same path as vfx_export_media). For breakdown videos; one job: spec → MP4/PNG files.
 //   node --experimental-strip-types tools/render-layer-clips.ts <spec.json>
 // Spec: { component, anchors?: {source, target}, outDir, width, height, fps?, glow?, camera?, orbit?, startTick?, endTick?,
-//         format?: 'mp4' | 'spritesheet', layers: { <group>: [nodeId, ...] }, clips: [{ name, groups: [<group>...] | 'all' }] }
+//         format?: 'mp4' | 'spritesheet', params?, controls?: { <knobId>: value }, layers: { <group>: [nodeId, ...] }, clips: [{ name, groups: [<group>...] | 'all' }] }
 // Node ids are the component's own ids (without the "<component>-" prefix). Needs the vite dev server (VFX_EDITOR_URL).
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +21,8 @@ type Spec = {
   lockCamera?: boolean;
   /** Parameter overrides per node id (component ids, no prefix), e.g. smaller shockwaves for a vertical frame. */
   params?: Record<string, Record<string, unknown>>;
+  /** Knob values by knob id (e.g. { angle: 0.79 }). A knob-bound parameter ignores params, so set the knob here. */
+  controls?: Record<string, unknown>;
   layers: Record<string, string[]>; clips: { name: string; groups: string[] | 'all' }[];
 };
 type Pose = { position: Vec3; target: Vec3; fov?: number };
@@ -40,6 +42,11 @@ for (const id of [...allLayers, ...Object.keys(spec.params ?? {})]) if (!known.h
 for (const g of base.graphs) for (const n of g.nodes) {
   const o = spec.params?.[n.id.slice(prefix.length)];
   if (o && n.id.startsWith(prefix)) n.params = { ...(n.params ?? {}), ...structuredClone(o) } as typeof n.params;
+}
+for (const [kid, v] of Object.entries(spec.controls ?? {})) {
+  const c = base.controls.find(c => c.id === `ctl-${spec.component}-${kid}`);
+  if (!c) throw new Error(`knob "${kid}" is not in component ${spec.component}`);
+  c.value = structuredClone(v) as typeof c.value;
 }
 
 mkdirSync(spec.outDir, { recursive: true });
