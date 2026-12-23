@@ -57,7 +57,8 @@ export function followerArrivals(ctx: TimingContext, followerId: string, startTi
  */
 export function followerTravels(ctx: TimingContext, followerId: string, startTick: number): number[] {
   const speed = ctx.raw(followerId, 'speed');
-  if (!(speed > 0)) return [ctx.raw(followerId, 'durationTicks')];
+  // A connected value node can give 0, which no follower can travel in.
+  if (!(speed > 0)) return [Math.max(1, ctx.raw(followerId, 'durationTicks'))];
   const p = ctx.source(followerId, 'paths');
   if (!p || !(ctx.pathLengths || ctx.pathLength)) throw new TimingError(`PathFollower "${followerId}" needs a connected path to travel at a speed.`, followerId);
   const lens = ctx.pathLengths ? ctx.pathLengths(p.nodeId, p.port, startTick) : [ctx.pathLength!(p.nodeId, p.port, startTick)];

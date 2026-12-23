@@ -1,6 +1,7 @@
 // One particle layer -> one Roblox ParticleEmitter (types.ts RbxEmitter), and its glow companions.
 import { TICKS_PER_SECOND, type ColorValue } from '../../model/types.ts';
-import { multiplyColors, type ParticlePreviewLayer } from '../../graph/toParticles.ts';
+import type { ParticlePreviewLayer } from '../../graph/particlePlan.ts';
+import { multiplyColors } from '../../graph/recolor.ts';
 import type { ParticleEmitterDescriptor } from '../../runtime/particles.ts';
 import { compileLifeCurve, compileLifeGradient, sampleLifeCurve, sampleLifeGradient } from '../../render/billboardLife.ts';
 import { applyGrade, greyTextured, hueRotate, sheetGrey } from '../../graph/recolor.ts';

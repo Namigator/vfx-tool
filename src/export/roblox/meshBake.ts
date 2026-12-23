@@ -4,7 +4,8 @@
 // A built-in kind uploaded to Roblox (assets.ts ROBLOX_MESH_IDS) is a MeshPart with the editor's own geometry; others
 // (and imported GLB models) are approximated by a primitive Part (see KINDS).
 import type { ColorValue } from '../../model/types.ts';
-import { multiplyColors, type MeshLayer } from '../../graph/toParticles.ts';
+import type { MeshLayer } from '../../graph/particlePlan.ts';
+import { multiplyColors } from '../../graph/recolor.ts';
 import { colorTrackValue, trackValue } from '../../graph/keyframes.ts';
 import { ParticleSimulation, PARTICLE_DT, type ParticleEmitterDescriptor, type ParticleState } from '../../runtime/particles.ts';
 import { fnv1a32Utf8 } from '../../runtime/random.ts';

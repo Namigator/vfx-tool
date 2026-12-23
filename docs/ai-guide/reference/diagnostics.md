@@ -44,14 +44,19 @@ Emitted from 6 site(s) in 3 file(s):
 
 A node type that is not registered (typo, removed node) or not supported in that position (for example, an audio input fed by a wrong node type).
 
-Emitted from 21 site(s) in 7 file(s):
+Emitted from 21 site(s) in 12 file(s):
 
 | file | sites | representative message |
 |---|---|---|
+| `src/graph/compile/chain.ts` | 1 | Node "…" (…) is not supported in a particle chain by the point preview. |
+| `src/graph/compile/events.ts` | 1 | Emitter "…" … source "…" (…) is not supported; use a Schedule. |
+| `src/graph/compile/pathNodes.ts` | 3 | Output "…" of "…" is not a path output. |
+| `src/graph/compile/presentation.ts` | 2 | Presentation source "…" (…) is not supported; use ScreenFlash or CameraImpulse. |
+| `src/graph/compile/sinks/ribbon.ts` | 1 | RibbonRenderer "…" window source "…" (…) is not supported; use a Schedule. |
 | `src/graph/signature.ts` | 2 | Node type "…" does not match registry entry "…". |
 | `src/graph/toAudio.ts` | 5 | Input "…" of "…" is fed by ….… ("…"); only ….… is supported by the audio compiler. |
-| `src/graph/toParticles.ts` | 5 | Node "…" (…) is not supported in a particle chain by the point preview. |
-| `src/graph/toPaths.ts` | 6 | Output "…" of "…" is not a path output. |
+| `src/graph/toParticles.ts` | 1 | Visual source "…" (…) is not supported by the point preview. |
+| `src/graph/toPaths.ts` | 2 | Visual source "…" (…) is not supported by the path preview. |
 | `src/model/controls.ts` | 1 | Node type "…" version … is not registered. |
 | `src/model/document.ts` | 1 | Unknown node type …; kept read-only for recovery. |
 | `src/model/values.ts` | 1 | Expected a "…" record. |
@@ -60,16 +65,27 @@ Emitted from 21 site(s) in 7 file(s):
 
 A parameter or field value is malformed or out of range (min > max, zero direction, wrong type, bad id, disabled protected node). Message names the field path.
 
-Emitted from 236 site(s) in 13 file(s):
+Emitted from 221 site(s) in 24 file(s):
 
 | file | sites | representative message |
 |---|---|---|
 | `src/graph/analyze.ts` | 5 | Range check … <= … on node "…" is deferred: a range end is driven by a connection. |
+| `src/graph/compile/emitter.ts` | 9 | Axis "follow motion" needs a shaped emitter (cone/sphere/disc/box or a speed range), not a point or path. |
+| `src/graph/compile/followers.ts` | 1 | PathFollower "…" has … arrivals at different ticks; the triggered schedule "…" starts at the first (tick …). |
+| `src/graph/compile/forces.ts` | 2 | Vortex axis must be nonzero. |
+| `src/graph/compile/graphContext.ts` | 5 | Input "…" of "…" receives a literal group default; only node connections are supported here. |
+| `src/graph/compile/materials.ts` | 1 | Material template "…" is not supported. |
+| `src/graph/compile/pathContext.ts` | 2 | EffectTimeCurve "…" value … is outside 0..1. |
+| `src/graph/compile/pathNodes.ts` | 2 | RadialPath "…" window input is not supported by the path preview yet; gate visibility with the RibbonRenderer window. |
+| `src/graph/compile/sinks/billboard.ts` | 3 | Billboard worldAxis must be nonzero. |
+| `src/graph/compile/sinks/ribbon.ts` | 2 | Material "…" refraction is an enhancement previewed on lit meshes only; this ribbon is drawn without it. |
+| `src/graph/compile/sinks/shared.ts` | 1 | … "…" …: … |
+| `src/graph/compile/sinks/trail.ts` | 1 | ParticleTrail draws untextured ribbons in the preview; use a SpriteUnlit material. |
+| `src/graph/compile/valueNodes.ts` | 2 | Value chain through "…" is too deep. |
 | `src/graph/keyframes.ts` | 1 | Keyframed knob(s) … change the effect's structure or timing over time (……), which cannot be animated. Remove the keys from knobs that set counts, start times or lengths. |
 | `src/graph/signature.ts` | 4 | "…" nodes cannot be disabled; enable this node. |
-| `src/graph/toAudio.ts` | 19 | Input "…" of "…" receives a literal group default; only node connections are supported here. |
-| `src/graph/toParticles.ts` | 29 | Value chain through "…" is too deep. |
-| `src/graph/toPaths.ts` | 13 | effectTick must be a nonnegative integer; got …. |
+| `src/graph/toAudio.ts` | 14 | … "…" is disabled; disabled nodes in the audio chain are not supported yet. Enable it or disconnect it. |
+| `src/graph/toPaths.ts` | 1 | effectTick must be a nonnegative integer; got …. |
 | `src/model/controls.ts` | 9 | Control ID "…" is reserved for the Group graph reference. |
 | `src/model/document.ts` | 62 | Unknown field(s) in …: …. |
 | `src/model/values.ts` | 1 | — |
@@ -86,8 +102,8 @@ Emitted from 11 site(s) in 5 file(s):
 
 | file | sites | representative message |
 |---|---|---|
+| `src/graph/compile/bursts.ts` | 1 | Schedule "…" event at tick … reaches Emitter "…" more than once; distinct event IDs are not implemented yet. |
 | `src/graph/signature.ts` | 1 | Port "…" is ambiguous: … collides with another port of this node. |
-| `src/graph/toParticles.ts` | 1 | Schedule "…" event at tick … reaches Emitter "…" more than once; distinct event IDs are not implemented yet. |
 | `src/model/controls.ts` | 3 | Graph ID "…" is used more than once. |
 | `src/model/document.ts` | 4 | ID … is already used at …; object IDs must be unique in the document. |
 | `src/runtime/particles.ts` | 2 | Two tracks animate "…". |
@@ -96,16 +112,29 @@ Emitted from 11 site(s) in 5 file(s):
 
 Something refers to a thing that does not exist or is not connected: an edge to a missing port/node, a missing anchor, an Emitter with no trigger/window, a required group input/output that is unconnected.
 
-Emitted from 106 site(s) in 9 file(s):
+Emitted from 86 site(s) in 22 file(s):
 
 | file | sites | representative message |
 |---|---|---|
 | `src/graph/analyze.ts` | 8 | Node "…" has no output port "…". |
+| `src/graph/compile/emitter.ts` | 4 | Emitter needs an enabled Anchor (or OffsetAnchor) referencing an existing document anchor on its anchor input (Schedule events carry no position; particle events do when Use event position is on). |
+| `src/graph/compile/events.ts` | 1 | … "…" needs a Schedule window. |
+| `src/graph/compile/followers.ts` | 2 | PathFollower "…" needs one connected path source. |
+| `src/graph/compile/forces.ts` | 2 | … "…" needs an enabled Anchor referencing an existing document anchor. |
+| `src/graph/compile/graphContext.ts` | 3 | Source node "…" of "….…" is not in the expanded graph. |
+| `src/graph/compile/materials.ts` | 3 | Required input "material" of "…" needs an enabled Material (a disabled Material acts absent). |
+| `src/graph/compile/pathContext.ts` | 2 | Required input "…" of "…" needs an enabled Anchor or OffsetAnchor (a disabled Anchor acts absent). |
+| `src/graph/compile/pathNodes.ts` | 1 | ParticlePaths "…" needs exactly one particle source. |
+| `src/graph/compile/sinks/billboard.ts` | 1 | SpriteRenderer "…" needs an enabled Anchor (or PathFollower) referencing an existing document anchor. |
+| `src/graph/compile/sinks/light.ts` | 1 | PointLight "…" needs an enabled Anchor (or PathFollower) referencing an existing document anchor. |
+| `src/graph/compile/sinks/mesh.ts` | 2 | PropMesh "…" needs an enabled Anchor referencing an existing document anchor. |
+| `src/graph/compile/sinks/trail.ts` | 1 | MotionTrail "…" needs an enabled Anchor or PathFollower. |
+| `src/graph/compile/valueNodes.ts` | 1 | PublicParameter "…" reads no numeric control. |
 | `src/graph/expand.ts` | 13 | Graph "…" does not exist. |
 | `src/graph/signature.ts` | 8 | Graph "…" does not exist. |
-| `src/graph/toAudio.ts` | 8 | Node "…" is not in the expanded graph. |
-| `src/graph/toParticles.ts` | 34 | Node "…" is not in the expanded graph. |
-| `src/graph/toPaths.ts` | 9 | Node "…" is not in the expanded graph. |
+| `src/graph/toAudio.ts` | 5 | Input "…" of "…" needs exactly one ….… connection; none is connected. |
+| `src/graph/toParticles.ts` | 1 | Probe node "…" is not in the expanded graph. |
+| `src/graph/toPaths.ts` | 1 | Probe node "…" is not in the expanded graph. |
 | `src/model/controls.ts` | 9 | Control scope graph "…" does not exist. |
 | `src/model/document.ts` | 15 | Root graph … does not exist. |
 | `src/PreviewV2.tsx` | 2 | Sound library could not load: … |
@@ -137,30 +166,32 @@ Emitted from 42 site(s) in 4 file(s):
 
 A signal source varies in a way the target does not allow (e.g. an animated source into an integer or constant-only parameter), or signal ports lack evaluation domains.
 
-Emitted from 12 site(s) in 6 file(s):
+Emitted from 10 site(s) in 6 file(s):
 
 | file | sites | representative message |
 |---|---|---|
 | `src/graph/analyze.ts` | 1 | Integer parameter "…" accepts only constant sources; "….…" may vary. |
+| `src/graph/compile/forces.ts` | 1 | EffectTimeCurve "…" curve must use domain "effectSeconds". |
+| `src/graph/compile/graphContext.ts` | 1 | Input "…" of "…" is driven by a connection; connected/animated parameters are not supported by the … yet. Disconnect it and set a literal. |
+| `src/graph/compile/pathContext.ts` | 2 | Input "…" of "…" is driven by "…" (…); the path preview accepts time signals (EffectTimeCurve, Oscillator, Time, ScalarMath on them). |
 | `src/graph/signature.ts` | 4 | Signal ports "…" and "…" must both declare evaluation domains. |
-| `src/graph/toAudio.ts` | 1 | Input "…" of "…" is driven by a connection; connected/animated parameters are not supported by the audio compiler yet. Disconnect it and set a literal. |
-| `src/graph/toParticles.ts` | 2 | Input "…" of "…" is driven by a connection; connected/animated parameters are not supported by the point preview yet. Disconnect it and set a literal. |
-| `src/graph/toPaths.ts` | 3 | Input "…" of "…" is driven by a connection; connected/animated parameters are not supported by the path preview yet. Disconnect it and set a literal. |
 | `src/model/values.ts` | 1 | Curve interpolation must be "linear" or "hold". |
 
 ## MULTIPLE_DRIVERS
 
 An input that accepts one connection has several. Keep one link.
 
-Emitted from 15 site(s) in 7 file(s):
+Emitted from 14 site(s) in 9 file(s):
 
 | file | sites | representative message |
 |---|---|---|
 | `src/graph/analyze.ts` | 1 | Input "…" of node "…" accepts one connection but has … (…). |
+| `src/graph/compile/bursts.ts` | 1 | ParticleEvents "…" resolves to … particle sources. |
+| `src/graph/compile/chain.ts` | 2 | BillboardRenderer "…" resolves to … particle sources; connect one. |
+| `src/graph/compile/pathContext.ts` | 1 | Input "…" of "…" has … drivers; connect one. |
+| `src/graph/compile/pathNodes.ts` | 1 | Input "…" of "…" resolves to … path sources; connect one. |
 | `src/graph/expand.ts` | 3 | Exposed output "…" of graph "…" has … GroupOutput bridges (…); keep one. |
 | `src/graph/toAudio.ts` | 1 | Input "…" of "…" resolves to … sources; the audio compiler supports exactly one …. |
-| `src/graph/toParticles.ts` | 4 | BillboardRenderer "…" resolves to … particle sources; connect one. |
-| `src/graph/toPaths.ts` | 2 | Input "…" of "…" has … drivers; connect one. |
 | `src/model/controls.ts` | 3 | Parameter has multiple control owners (…). |
 | `src/model/document.ts` | 1 | Parameter … of node … is already bound at …; a target has one control owner. |
 
@@ -168,15 +199,17 @@ Emitted from 15 site(s) in 7 file(s):
 
 The graph feeds itself in a loop. Remove one of the listed connections.
 
-Emitted from 8 site(s) in 5 file(s):
+Emitted from 8 site(s) in 7 file(s):
 
 | file | sites | representative message |
 |---|---|---|
 | `src/graph/analyze.ts` | 1 | Graph "…" has a cycle: …. Remove one of these connections. |
+| `src/graph/compile/bursts.ts` | 1 | Particle event chain into "…" is nested deeper than 4 levels. |
+| `src/graph/compile/chain.ts` | 1 | Particle chain of "…" does not terminate at an Emitter. |
+| `src/graph/compile/events.ts` | 1 | Event routing into "…" is nested deeper than 16 levels. |
+| `src/graph/compile/pathNodes.ts` | 1 | ParticlePaths "…" feeds the motion of its own particle source. |
 | `src/graph/expand.ts` | 1 | Expansion revisits edge "…": …. |
 | `src/graph/toAudio.ts` | 2 | Event routing into "…" is nested deeper than 16 levels. |
-| `src/graph/toParticles.ts` | 3 | Particle chain of "…" does not terminate at an Emitter. |
-| `src/graph/toPaths.ts` | 1 | ParticlePaths "…" feeds the motion of its own particle source. |
 
 ## GROUP_RECURSION
 
@@ -194,14 +227,17 @@ Emitted from 5 site(s) in 3 file(s):
 
 A hard budget was exceeded (expanded nodes/edges, particles, paths, bytes...). See limits.md.
 
-Emitted from 25 site(s) in 9 file(s):
+Emitted from 25 site(s) in 12 file(s):
 
 | file | sites | representative message |
 |---|---|---|
+| `src/graph/compile/budget.ts` | 2 | Preview would birth up to … particles in total; the limit is …. Reduce burst, rate or repeats. |
+| `src/graph/compile/bursts.ts` | 1 | GroundCollision "…" produces … collision events; the limit is …. Route them through ParticleEvents-style thinning (lower rate or kill mode) — nothing is silently dropped. |
+| `src/graph/compile/pathNodes.ts` | 3 | Path preview would evaluate … paths; the limit is …. Reduce branch counts. |
+| `src/graph/compile/sinks/ribbon.ts` | 1 | Path preview would emit … world-space path points across ribbons; the limit is …. Reduce ribbons sharing a path output, samples or branch counts. |
 | `src/graph/expand.ts` | 2 | Expansion exceeds … nodes. |
 | `src/graph/toAudio.ts` | 5 | Voice start tick … (cue … + offsetTicks) exceeds the offset limit …. Reduce the cue tick or offsetTicks. |
-| `src/graph/toParticles.ts` | 4 | GroundCollision "…" produces … collision events; the limit is …. Route them through ParticleEvents-style thinning (lower rate or kill mode) — nothing is silently dropped. |
-| `src/graph/toPaths.ts` | 4 | Path preview would evaluate … paths; the limit is …. Reduce branch counts. |
+| `src/graph/toParticles.ts` | 1 | — |
 | `src/graph/truncation.ts` | 1 | The effect ends at tick … but parts are still visible until tick … (… s); they are cut off. Lengthen the effect to … ticks to keep its tail. |
 | `src/model/controls.ts` | 1 | Group nesting exceeds depth …. |
 | `src/model/document.ts` | 1 | Group nesting exceeds depth …. |

@@ -75,14 +75,17 @@ The ones that matter most when building effects.
 | constant | value | meaning | defined in |
 |---|---|---|---|
 | `MAX_ANCHOR_CHAIN` | 16 | Longest chain of OffsetAnchors hung on one another. | src/graph/anchorResolve.ts |
+| `MAX_CHILD_DEPTH` | 4 | Deepest emitter-triggers-emitter nesting. | src/graph/compile/bursts.ts |
+| `MAX_ROUTE_DEPTH` | 16 | Deepest EventDelay/MergeEvents nesting. | src/graph/compile/events.ts |
+| `MAX_VALUE_CHAIN` | 32 | Longest chain of ScalarMath nodes feeding one parameter. | src/graph/compile/valueNodes.ts |
 | `MAX_EVENT_OCCURRENCES` | 1024 | Most occurrences of one event a triggered Schedule re-fires on (repeating cues, several arrivals). | src/graph/eventTiming.ts |
 | `MAX_TRAVEL_TICKS` | 600 | Longest PathFollower travel (600 ticks). | src/graph/eventTiming.ts |
 | `MAX_TRACKS_PER_ITEM` | 64 | Most values one keyframed item may animate at once. | src/graph/keyframes.ts |
+| `MAX_ACTIVE_LIGHTS` | 8 | Most PointLights active at once in the preview (a light on a PathFollower counts once per path); more is a compile error, never silently dropped. | src/graph/particlePlan.ts |
 | `MAX_PATH_LABELS` | 64 | Most labels drawn (the rest of a huge set stays unnumbered). | src/graph/pathLabels.ts |
+| `MAX_PREVIEW_PATHS` | 256 | Most individual paths evaluated per tick (hard limit). | src/graph/pathPlan.ts |
+| `MAX_PREVIEW_POINTS` | 262144 | Most path vertices per preview frame. | src/graph/pathPlan.ts |
 | `MAX_BRANCH_COUNT` | 64 | Most branches BranchPath grows. | src/graph/registry.ts |
-| `MAX_ACTIVE_LIGHTS` | 8 | Most PointLights active at once in the preview (a light on a PathFollower counts once per path); more is a compile error, never silently dropped. | src/graph/toParticles.ts |
-| `MAX_PREVIEW_PATHS` | 256 | Most individual paths evaluated per tick (hard limit). | src/graph/toPaths.ts |
-| `MAX_PREVIEW_POINTS` | 262144 | Most path vertices per preview frame. | src/graph/toPaths.ts |
 | `MIN_PLAYBACK_SPEED` | 0.25 | Slowest preview playback speed multiplier. | src/runtime/clock.ts |
 | `MAX_PLAYBACK_SPEED` | 4 | Fastest preview playback speed multiplier. | src/runtime/clock.ts |
 | `DEFAULT_MAX_LIVE_PARTICLES` | 65536 | Runtime ceiling. The saved root EffectOutput.particleBudget sets the effect-wide limit: 30000 default, configurable 1–65536 in Controls → Effect settings. | src/runtime/particles.ts |

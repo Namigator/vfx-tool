@@ -7,7 +7,8 @@
 // about Niagara carry only: 'unreal'. Keyframed emitter values other than the rate are exported at tick 0 (reported).
 import type { ColorValue, EffectDocumentV2 } from '../../model/types.ts';
 import { TICKS_PER_SECOND } from '../../model/types.ts';
-import { compileParticlePreview, multiplyColors, type ParticlePreviewLayer, type PointLightLayer } from '../../graph/toParticles.ts';
+import { multiplyColors } from '../../graph/recolor.ts';
+import { compileParticlePreview, type ParticlePreviewLayer, type PointLightLayer } from '../../graph/toParticles.ts';
 import { compilePathPreview, type PathPreviewLayer } from '../../graph/toPaths.ts';
 import type { ParticleEmitterDescriptor } from '../../runtime/particles.ts';
 import { bakeTrailFrames, trailNeedsBake } from '../trailBake.ts';

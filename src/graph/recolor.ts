@@ -12,6 +12,15 @@ export type ColorGrade = { hue: number; setHue: boolean; sGain: number; sAdd: nu
 const rgbOf = (c: ColorValue): [number, number, number] => [0, 1, 2].map(i => parseInt(c.srgb.slice(1 + 2 * i, 3 + 2 * i), 16) / 255) as [number, number, number];
 const hexOf = (rgb: readonly number[]) => `#${rgb.map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).toUpperCase().padStart(2, '0')).join('')}`;
 
+const toLinear = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+const toSrgb = (x: number) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055);
+
+/** Two colours multiplied in linear light, as the shaders do; alphas multiply. */
+export const multiplyColors = (a: ColorValue, b: ColorValue): ColorValue => {
+  const m = rgbOf(b);
+  return { srgb: hexOf(rgbOf(a).map((x, i) => toSrgb(toLinear(x) * toLinear(m[i])))), alpha: a.alpha * b.alpha };
+};
+
 /** h in degrees [0, 360), s and v in [0, 1] (v may exceed 1 for over-bright input). */
 export function rgbToHsv([r, g, b]: readonly number[]): [number, number, number] {
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -48,10 +57,8 @@ export function gradeOf(from: ColorValue, to: ColorValue, grey = GREY): ColorGra
 export function gradeOfRendered(from: ColorValue, to: ColorValue, meanColor?: string): ColorGrade | undefined {
   const g = gradeOf(from, to);
   if (!g || !meanColor || !/^#[0-9a-f]{6}$/i.test(meanColor)) return g;
-  const lin = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-  const enc = (x: number) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055);
   const m = rgbOf({ srgb: meanColor, alpha: 1 }), f = rgbOf(from);
-  const rendered = { srgb: hexOf(f.map((x, i) => enc(lin(x) * lin(m[i])))), alpha: from.alpha };
+  const rendered = { srgb: hexOf(f.map((x, i) => toSrgb(toLinear(x) * toLinear(m[i])))), alpha: from.alpha };
   // A texture's pixels spread around the average hue; a weakly coloured average would fan them out over several hues
   // when rotated, so below RENDERED_GREY the grade sets the hue instead (as for grey swatches).
   const r = gradeOf(rendered, to, RENDERED_GREY);
@@ -79,10 +86,8 @@ export function greyTextured(sheet: { meanColor?: string; greyFile?: string }, g
 /** A coloured sheet's grey variant and hue (see greyTextured), whether or not the part is graded; undefined = none. */
 export function sheetGrey(sheet: { meanColor?: string; greyFile?: string }): { file: string; hue: ColorValue } | undefined {
   if (!sheet.greyFile || !sheet.meanColor || !/^#[0-9a-f]{6}$/i.test(sheet.meanColor)) return undefined;
-  const lin = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
-  const enc = (x: number) => (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055);
-  const m = rgbOf({ srgb: sheet.meanColor, alpha: 1 }).map(lin), top = Math.max(...m);
-  return top > 0 ? { file: sheet.greyFile, hue: { srgb: hexOf(m.map(x => enc(x / top))), alpha: 1 } } : undefined;
+  const m = rgbOf({ srgb: sheet.meanColor, alpha: 1 }).map(toLinear), top = Math.max(...m);
+  return top > 0 ? { file: sheet.greyFile, hue: { srgb: hexOf(m.map(x => toSrgb(x / top))), alpha: 1 } } : undefined;
 }
 
 export const gradeGradient = (gr: GradientValue, g: ColorGrade | undefined): GradientValue =>

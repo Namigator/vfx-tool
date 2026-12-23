@@ -3,7 +3,9 @@ import { waveAt } from '../src/graph/effectTime.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Diagnostic, EffectDocumentV2, NodeDefinition, ValidationResult } from '../src/model/types.ts';
-import { compileParticlePreview, multiplyColors, type ParticlePreviewPlan } from '../src/graph/toParticles.ts';
+import { compileParticlePreview, type ParticlePreviewPlan } from '../src/graph/toParticles.ts';
+import { followerTravels } from '../src/graph/eventTiming.ts';
+import { multiplyColors } from '../src/graph/recolor.ts';
 import { createF01Document } from '../src/graph/fixtures.ts';
 import { sampleParticlesAtTick } from '../src/runtime/particles.ts';
 import { scheduleEventRandomKey } from '../src/runtime/random.ts';
@@ -794,4 +796,19 @@ test('a Schedule triggered by a repeating cue re-fires on every occurrence (not 
   }));
   assert.deepEqual(p.systems[0].descriptor.bursts.map(b => b.tick), [7, 37, 67]);
   assert.equal(new Set(p.systems[0].descriptor.bursts.map(b => b.eventRandomKey)).size, 3, 'distinct random keys per occurrence');
+});
+
+test('a PathFollower nothing uses yet, still missing its window, does not stop the effect', () => {
+  const r = compileParticlePreview(f01(d => {
+    root(d).nodes.push(node('node-line', 'LinePath'), node('node-loose', 'PathFollower'));
+    root(d).edges.push(edge('e-l0', 'node-source', 'out', 'node-line', 'start'), edge('e-l1', 'node-source', 'out', 'node-line', 'end'), edge('e-l2', 'node-line', 'paths', 'node-loose', 'paths'));
+  }));
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal(r.value.followers.length, 0);
+  assert.equal(r.value.layers.length, plan(f01()).layers.length);
+});
+
+test('a value node giving a PathFollower 0 travel ticks makes it travel in 1', () => {
+  const ctx = { type: () => 'PathFollower', raw: () => 0, source: () => undefined };
+  assert.deepEqual(followerTravels(ctx, 'f', 0), [1]);
 });

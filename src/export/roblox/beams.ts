@@ -1,7 +1,7 @@
 // Path layers (lightning, streams, rings) -> Roblox Beam layers: geometry baked per tick, then simplified.
 import { drawOrder } from '../drawOrder.ts';
 import type { EffectDocumentV2 } from '../../model/types.ts';
-import { multiplyColors } from '../../graph/toParticles.ts';
+import { multiplyColors } from '../../graph/recolor.ts';
 import { compilePathPreview, type PathPreviewLayer } from '../../graph/toPaths.ts';
 import { compileLifeCurve, sampleLifeCurve } from '../../render/billboardLife.ts';
 import { applyGrade, greyTextured, hueRotate, type ColorGrade } from '../../graph/recolor.ts';

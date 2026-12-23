@@ -214,7 +214,7 @@ test('a slower fireball (Travel ticks 120) keeps flying to the target, impacts o
 });
 
 test('Colour: every component gets one knob that rotates all its material and light colours, shown as a picker of its swatch', async () => {
-  const { hueRotate } = await import('../src/graph/toParticles.ts');
+  const { hueRotate } = await import('../src/graph/recolor.ts');
   assert.deepEqual(hueRotate({ srgb: '#FF8000', alpha: 1 }, 0), { srgb: '#FF8000', alpha: 1 });
   const blue = hueRotate({ srgb: '#FF8000', alpha: 0.5 }, 180);
   assert.ok(parseInt(blue.srgb.slice(5, 7), 16) > parseInt(blue.srgb.slice(1, 3), 16) && blue.alpha === 0.5, `orange turned bluish: ${blue.srgb}`);

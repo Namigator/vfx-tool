@@ -7,6 +7,7 @@
 // - The loop is closed by an exact copy of the first point, so a path has samples + 1 points.
 // - Actual radius = max(minRadius, radius * radiusScale). A zero radius collapses to the center (finite).
 // - No randomness: the output depends only on the arguments. One path, ID "p0".
+import { rotate } from './rotate.ts';
 import type { Quaternion, Vec3 } from '../model/types.ts';
 import type { PathData } from './paths.ts';
 
@@ -31,19 +32,6 @@ export const RING_DEFAULTS = {
 
 function finite(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
-}
-
-function rotate(q: Quaternion, v: Vec3): Vec3 {
-  const n = Math.hypot(q[0], q[1], q[2], q[3]);
-  const qx = q[0] / n, qy = q[1] / n, qz = q[2] / n, qw = q[3] / n;
-  const tx = 2 * (qy * v[2] - qz * v[1]);
-  const ty = 2 * (qz * v[0] - qx * v[2]);
-  const tz = 2 * (qx * v[1] - qy * v[0]);
-  return [
-    v[0] + qw * tx + (qy * tz - qz * ty),
-    v[1] + qw * ty + (qz * tx - qx * tz),
-    v[2] + qw * tz + (qx * ty - qy * tx),
-  ];
 }
 
 /** Actual radius in meters. */

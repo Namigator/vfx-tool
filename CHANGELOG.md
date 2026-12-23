@@ -26,6 +26,7 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
   Godot, Unity) and your own imported textures (Unreal, Godot, Unity).
 - Effects keep their shape whichever way the Target is, and still play when Target sits on Source. Components already in a saved
   effect keep the old behaviour; insert them again to get this.
+- Adding a Path Follower no longer stops the effect while it is not connected yet.
 - Moving the Target farther at a set speed lengthens the effect; extra anchors can be removed.
 - Unreal: heavy effects (lightning, lances, slash crescent, water, wind) stay within 50 Niagara emitters, and `-Replace` imports
   a newer export over an older one.

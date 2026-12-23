@@ -9,6 +9,7 @@
 // - Length is uniform in [lengthMin, lengthMax]; lengthMin > lengthMax is rejected, not swapped.
 // - Random key: entityOrdinal = path index, sampleOrdinal 0, eventRandomKey ''. Path IDs are "p<index>",
 //   so changing count keeps earlier paths identical.
+import { rotate } from './rotate.ts';
 import type { Quaternion, Vec3 } from '../model/types.ts';
 import { assertStoredId, assertUint32, sampleUnit } from './random.ts';
 import type { PathData } from './paths.ts';
@@ -40,19 +41,6 @@ function assertLength(v: unknown, name: string): asserts v is number {
   if (typeof v !== 'number' || !Number.isFinite(v) || v < MIN_RADIAL_LENGTH || v > MAX_RADIAL_LENGTH) {
     throw new RangeError(`${name} must be a finite number in [${MIN_RADIAL_LENGTH},${MAX_RADIAL_LENGTH}].`);
   }
-}
-
-function rotate(q: Quaternion, v: Vec3): Vec3 {
-  const n = Math.hypot(q[0], q[1], q[2], q[3]);
-  const qx = q[0] / n, qy = q[1] / n, qz = q[2] / n, qw = q[3] / n;
-  const tx = 2 * (qy * v[2] - qz * v[1]);
-  const ty = 2 * (qz * v[0] - qx * v[2]);
-  const tz = 2 * (qx * v[1] - qy * v[0]);
-  return [
-    v[0] + qw * tx + (qy * tz - qz * ty),
-    v[1] + qw * ty + (qz * tx - qx * tz),
-    v[2] + qw * tz + (qx * ty - qy * tx),
-  ];
 }
 
 /** Unit direction in the local frame for path `index`. */

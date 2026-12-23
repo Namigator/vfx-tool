@@ -1,5 +1,5 @@
 // Graph-to-audio compiler, first slice (WP04 audio core, claude-model). Pure compiler:
-// prepareDocument (registry → analyzeGraph → expandGroups, shared) → one renderVoice() → mixStereo(). No DOM, React, Three,
+// openGraph (compile/graphContext.ts, shared with the visual compilers) → one renderVoice() → mixStereo(). No DOM, React, Three,
 // Web Audio device or live playback. The input is never mutated (analysis works on a clone).
 //
 // Scope is deliberately narrow: exactly one enabled root-level Schedule.start → AudioSource.trigger →
@@ -26,18 +26,15 @@
 // any renderVoice allocation. Nested mixes, Group-connected audio and disabled sources are rejected; a disabled
 // AudioMix contributes nothing (0 frames).
 import { AUDIO_MIX_INPUT_PORT, AUDIO_MIX_NODE_TYPE, DEFAULT_EDGE_MIX } from '../model/types.ts';
-import type { Diagnostic, EdgeDefinition, ErrorCode, ParameterValue, ValidationResult } from '../model/types.ts';
-import { registryKey } from '../model/controls.ts';
+import type { Diagnostic, EdgeDefinition, ValidationResult } from '../model/types.ts';
 import { scheduleEventRandomKey } from '../runtime/random.ts';
 import {
   assertVoiceBudget, MAX_OFFSET_TICKS, MAX_TOTAL_VOICE_SAMPLES, renderVoice, SAMPLES_PER_TICK,
   type ChirpSweep, type NoiseColor, type OscillatorWaveform, type SynthSource, type VoiceSpec,
 } from '../audio/synthesis.ts';
 import { assertMixBudget, MAX_MIX_FRAMES, MAX_MIX_INPUTS, mixStereo, type MixResult } from '../audio/mix.ts';
-import { prepareDocument } from './prepare.ts';
-import { type ExpandedConnection, type ExpandedGraph, type ExpandedNode, type ExpandedSource } from './expand.ts';
-import { scheduleStart, scheduleStarts, TimingError, type TimingContext } from './eventTiming.ts';
-import { probePathLength, probePathLengths } from './toPaths.ts';
+import { Fail, openGraph } from './compile/graphContext.ts';
+import type { ExpandedNode } from './expand.ts';
 
 type PreparedVoice = {
   sourceNodeId: string; scheduleNodeId: string; cueTick: number; startTick: number; startSample: number;
@@ -76,7 +73,6 @@ const SOURCE_PORTS = ['trigger', 'window'];
 const AUDIO_TYPES = ['AudioSource', 'AudioEnvelope', 'AudioFilter', 'AudioOutput', AUDIO_MIX_NODE_TYPE];
 const AUDIO_MODIFIERS = ['AudioEnvelope', 'AudioFilter'];
 
-class Fail extends Error {}
 
 /** Decoded library sounds (48 kHz mono) for `sample` AudioSources, by sound id: load soundsUsed(doc) first
  *  (src/audio/sampleLoader.ts in the browser, loadSoundsNode in Node). */
@@ -97,75 +93,9 @@ export function soundsUsed(input: unknown): string[] {
 }
 
 export function compileAudio(input: unknown, options: AudioCompileOptions = {}): ValidationResult<AudioCompilePlan> {
-  const { registry, analysis, expansion } = prepareDocument(input); // shared with the visual compilers
-  if (!analysis.ok) return analysis;
-  if (!expansion?.ok) return expansion!;
-  const warnings = [...analysis.warnings, ...expansion.warnings];
-  const doc = analysis.value.document;
-  const x: ExpandedGraph = expansion.value;
-
-  const errors: Diagnostic[] = [];
-  const nodePath = new Map<string, string>();
-  doc.graphs.forEach((g, gi) => g.nodes.forEach((n, ni) => nodePath.set(n.id, `graphs[${gi}].nodes[${ni}]`)));
-  const report = (code: ErrorCode, message: string, nodeId?: string, param?: string) => {
-    const d: Diagnostic = { code, message, severity: 'error' };
-    if (nodeId !== undefined) {
-      d.nodeId = nodeId;
-      const p = nodePath.get(nodeId);
-      if (p !== undefined) d.fieldPath = param === undefined ? p : `${p}.params.${param}`;
-    }
-    errors.push(d);
-  };
-  const fail = (code: ErrorCode, message: string, nodeId?: string, param?: string): never => {
-    report(code, message, nodeId, param);
-    throw new Fail(message);
-  };
-
-  const nodes = new Map<string, ExpandedNode>(x.nodes.map(n => [n.node.id, n]));
-  const params = new Map<string, ParameterValue>(x.parameters.map(p => [`${p.nodeId}\u0000${p.parameter}`, p.value]));
-  const into = (nodeId: string, port: string): ExpandedConnection[] =>
-    x.connections.filter(c => c.target.nodeId === nodeId && c.target.port === port && c.source.kind !== 'empty');
-  /** Event-relative Schedules (eventTiming.ts): startTicks includes the trigger event's tick. */
-  const param = (n: ExpandedNode, id: string): ParameterValue => {
-    if (n.node.type === 'Schedule' && id === 'startTicks' && into(n.node.id, 'trigger').length) {
-      try { return scheduleStart(timing, n.node.id); } catch (e) {
-        if (e instanceof TimingError) return fail('INVALID_VALUE', e.message, e.nodeId);
-        throw e;
-      }
-    }
-    return rawParam(n, id);
-  };
-  const timing: TimingContext = {
-    type: id => nodes.get(id)?.node.type,
-    raw: (id, p) => { const x = nodes.get(id); return x ? rawParam(x, p) as number : fail('MISSING_REFERENCE', `Node "${id}" is not in the expanded graph.`, id); },
-    source: (nodeId, port) => { const c = into(nodeId, port)[0]; return c && c.source.kind === 'node' ? { nodeId: c.source.nodeId, port: c.source.port } : undefined; },
-    pathLength: (nodeId, port, tick) => probePathLength(input, nodeId, port, tick),
-    pathLengths: (nodeId, port, tick) => probePathLengths(input, nodeId, port, tick),
-    mode: id => { const x = nodes.get(id); return x ? String(rawParam(x, 'mode')) : ''; },
-  };
-  const rawParam = (n: ExpandedNode, id: string): ParameterValue => {
-    const v = params.get(`${n.node.id}\u0000${id}`);
-    if (v !== undefined) return v;
-    const spec = registry.get(registryKey(n.node.type, n.node.definitionVersion))?.parameters.find(p => p.id === id);
-    if (!spec) return fail('MISSING_REFERENCE', `Parameter "${id}" of "${n.node.id}" is not registered.`, n.node.id, id);
-    return spec.default;
-  };
-  const num = (n: ExpandedNode, id: string) => param(n, id) as number;
-  const noDrivenParams = (n: ExpandedNode, structural: string[]) => {
-    const before = errors.length;
-    for (const c of x.connections) {
-      if (c.target.nodeId !== n.node.id || structural.includes(c.target.port) || c.source.kind === 'empty') continue;
-      if (n.node.type === 'Schedule' && c.target.port === 'trigger') continue; // Resolved by scheduleStart.
-      report('DOMAIN_MISMATCH', `Input "${c.target.port}" of "${n.node.id}" is driven by a connection; connected/animated parameters are not supported by the audio compiler yet. Disconnect it and set a literal.`, n.node.id, c.target.port);
-    }
-    if (errors.length !== before) throw new Fail('driven parameter');
-  };
-  const sourceNode = (s: ExpandedSource, consumer: string, port: string): ExpandedNode => {
-    if (s.kind !== 'node') return fail('INVALID_VALUE', `Input "${port}" of "${consumer}" receives a literal group default; only node connections are supported here.`, consumer);
-    const n = nodes.get(s.nodeId);
-    if (!n) return fail('MISSING_REFERENCE', `Source node "${s.nodeId}" of "${consumer}.${port}" is not in the expanded graph.`, consumer);
-    return n;
-  };
+  const opened = openGraph(input, { name: 'audio compiler', shapeNodes: false, valueNodes: false, stopOnDriven: true });
+  if (!opened.ok) return opened;
+  const { doc, graph: x, nodes, errors, warnings, fieldPath, fail, into, sourceNode, param, num, noDrivenParams, guard, startsOf } = opened.value;
   /** Exactly one enabled, root-level source node of the expected type on consumer.port (output port `out`). */
   const single = (consumer: string, port: string, type: string, out: string): ExpandedNode => {
     const cs = into(consumer, port);
@@ -181,19 +111,6 @@ export function compileAudio(input: unknown, options: AudioCompileOptions = {}):
     if (n.groupPath.length && type !== 'Schedule') return fail('INVALID_VALUE', `${type} "${n.node.id}" is inside a group; grouped audio chains are not supported by the audio compiler yet.`, n.node.id);
     return n;
   };
-  /** Runs a pure audio core and turns its argument errors into an addressed diagnostic. */
-  const guard = <T>(nodeId: string, run: () => T): T => {
-    try {
-      return run();
-    } catch (e) {
-      if (e instanceof RangeError || e instanceof TypeError) return fail('INVALID_VALUE', `${e.message}`, nodeId);
-      throw e;
-    }
-  };
-
-  for (const d of x.controlDrivers) {
-    report('INVALID_VALUE', `Exposed control "${d.controlId}" of Group "${d.groupNodeId}" is driven by a connection; control expressions are not supported by the audio compiler yet.`, d.groupNodeId);
-  }
   // Abort before any chain walk, renderVoice or mixStereo allocation.
   if (errors.length) return { ok: false, errors };
   /** One cue: repeat `k` of a Schedule.start (k = 0 for once/window), shifted by any EventDelay on the way. */
@@ -230,11 +147,7 @@ export function compileAudio(input: unknown, options: AudioCompileOptions = {}):
     noDrivenParams(sched, []);
     const repeat = param(sched, 'mode') === 'repeat', interval = num(sched, 'repeatIntervalTicks');
     // A triggered Schedule re-fires for every occurrence of its trigger event (k counts across all of them).
-    let starts: number[];
-    try { starts = into(sched.node.id, 'trigger').length ? scheduleStarts(timing, sched.node.id) : [num(sched, 'startTicks')]; } catch (e) {
-      if (e instanceof TimingError) return fail('INVALID_VALUE', e.message, e.nodeId);
-      throw e;
-    }
+    const starts = startsOf(sched);
     const out: Cue[] = [];
     let k = 0;
     for (const firstCue of starts) {
@@ -396,7 +309,7 @@ export function compileAudio(input: unknown, options: AudioCompileOptions = {}):
       if (!AUDIO_TYPES.includes(n.node.type) || !n.effectiveEnabled || chain.has(n.node.id)) continue;
       const d: Diagnostic = { code: 'MISSING_REFERENCE', severity: 'warning', nodeId: n.node.id,
         message: `${n.node.type} "${n.node.id}" has no path to EffectOutput.audio; it is a draft and is not rendered.` };
-      const p = nodePath.get(n.node.id);
+      const p = fieldPath(n.node.id);
       if (p !== undefined) d.fieldPath = p;
       warnings.push(d);
     }

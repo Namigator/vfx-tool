@@ -133,6 +133,8 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Target on top of Source: fire jets, gusts and the flamethrower still play (they used to fail) · [SAW] flamethrower · [RAN] all 53 components · 2026-12-23
 - [x] Moving Target farther at a set speed lengthens the effect so the hit is not cut off (editor and AI tools; undo works) · [RAN] clicked through, 120 to 182 ticks · 2026-12-23
 - [x] Remove an extra anchor (x in the Anchors list; refused while in use) + AI tools vfx_remove_anchor, vfx_set_component_anchor · [RAN] clicked through + tool run · 2026-12-23
+- [x] Path Follower added but not connected yet: the effect keeps playing (the compile used to crash) · [SAW] added one in the editor · [RAN] test · 2026-12-23
+- [x] Graph compilers split into small files: same output as before · [RAN] every component and example, all 4 exporters, 1,618 test effects, thousands of random ones; render smoke · 2026-12-23
 - [ ] Source/Target fixes seen in an exported effect · [PROXY] exports use the same compiled effect, not opened in an engine · 2026-12-23
 - [ ] BACKLOG Aim at a moving target in game: only the Roblox player can; Unity, Unreal and Godot play the direction they were exported with · 2026-12-23
 - [ ] Roblox: draw order, inherited speed, trail fade, camera shake, no leftover ScreenGui after a flash · [PROXY] tests only, not opened in Studio · 2026-12-23
