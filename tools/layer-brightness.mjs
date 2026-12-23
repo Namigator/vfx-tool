@@ -50,7 +50,8 @@ const uePkg = engine === 'unreal' ? JSON.parse(readFileSync(join(resolve(opt('ue
 const renderers = uePkg
   ? [...uePkg.emitters.map(e => [e.name, [e.name]]), ...(uePkg.trails ?? []).map(t => [t.name, [`${t.name}_Trail`]]),
     ...(uePkg.ribbons ?? []).map(r => [r.name, [0, 1, 2, 3, 4, 5].map(k => `${r.name}_s${k}`)]), ...(uePkg.lights ?? []).map(l => [l.name, [l.name]])]
-  : [...ir.value.emitters.map(e => [e.name, [e.name]]), ...(ir.value.trails ?? []).map(t => [t.name, [`${t.name}_Trail`]])];
+  // A trail behind one moving source is part of the Ribbons node, which this tool does not split into layers.
+  : [...ir.value.emitters.map(e => [e.name, [e.name]]), ...(ir.value.trails ?? []).filter(t => !(t.emitter.sourceTrack?.length > 1)).map(t => [t.name, [`${t.name}_Trail`]])];
 for (const [irName, names] of renderers) {
   const id = idOf(irName.replace(/_path\d+$/, ''));
   if (id) byNode.set(id, [...(byNode.get(id) ?? []), ...names]);
@@ -75,7 +76,8 @@ function godotShot(keep, glow, png) {
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   // Movie Maker needs an ABSOLUTE path; frame N is tick N.
   const r = spawnSync(GODOT, ['--path', project, '--write-movie', join(dir, 'f.png'), '--fixed-fps', '60', '--quit-after', String(tick + 2), '--', name, keep, glow === 1 ? '' : 'noglow'], { encoding: 'utf8', timeout: 180_000 });
-  const frame = join(dir, `f${String(tick).padStart(8, '0')}.png`);
+  // The movie's first frame already shows tick 1: the animation advances before the first draw.
+  const frame = join(dir, `f${String(Math.max(0, tick - 1)).padStart(8, '0')}.png`);
   if (!existsSync(frame)) throw new Error(`godot frame ${tick} missing (${keep}): ${(r.stderr || r.stdout || '').slice(-600)}`);
   const s = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', frame, png]);
   if (s.status !== 0) throw new Error('ffmpeg copy failed');

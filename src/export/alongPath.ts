@@ -18,6 +18,8 @@ export function alongPath(d: ParticleEmitterDescriptor): ParticleEmitterDescript
     ...d, sourcePosition: pointAt((i + 0.5) / K), sourceTrack: undefined, extraSourceTracks: undefined,
     emission: { ...em, shape: 'cone' as const, radius: total / K / 2, paths: undefined },
     rate: d.rate ? { ...d.rate, perSecond: d.rate.perSecond / K } : undefined,
-    bursts: d.bursts.map(b => ({ ...b, count: Math.max(1, Math.round(b.count / K)) })),
+    ...(d.animation ? { animation: d.animation.map(t => (t.path.join('.') === 'rate.perSecond' ? { ...t, keys: t.keys.map(([k, v]) => [k, v / K] as const) } : t)) } : {}),
+    // The remainder goes to the first emitters: rounding each share up turned a burst of 1 into K particles.
+    bursts: d.bursts.map(b => ({ ...b, count: Math.floor(b.count / K) + (i < b.count % K ? 1 : 0) })).filter(b => b.count > 0),
   }));
 }

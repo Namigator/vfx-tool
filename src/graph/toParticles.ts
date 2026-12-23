@@ -30,20 +30,18 @@ import { TICKS_PER_SECOND } from '../model/types.ts';
 import { registryKey } from '../model/controls.ts';
 import { particleEventRandomKey, sampleUnit, scheduleEventRandomKey } from '../runtime/random.ts';
 import {
-  DEFAULT_MAX_BURST_EVENTS, DEFAULT_MAX_LIVE_PARTICLES, DEFAULT_MAX_TOTAL_BIRTHS, collectParticleEvents, validateParticleDescriptor,
+  DEFAULT_MAX_BURST_EVENTS, DEFAULT_MAX_TOTAL_BIRTHS, collectParticleEvents, validateParticleDescriptor,
   type ParticleBurst, type ParticleEmitterDescriptor, type ParticleOperator, type ParticleRate,
 } from '../runtime/particles.ts';
 import type { DescriptorTrack } from '../runtime/particles.ts';
-import { analyzeGraph } from './analyze.ts';
-import { expandGroups, type ExpandedConnection, type ExpandedGraph, type ExpandedNode, type ExpandedSource } from './expand.ts';
-import { createRegistry } from './registry.ts';
+import { anchorResolver } from './anchorResolve.ts';
+import { type ExpandedConnection, type ExpandedGraph, type ExpandedNode, type ExpandedSource } from './expand.ts';
 import { followerDelays, followerTravels, scheduleStart, scheduleStarts, TimingError, type TimingContext } from './eventTiming.ts';
 import { pathColors, type PathColorMode, type PathTint } from './pathColor.ts';
 import { dataTextureFile, isTexturedTemplate, materialSheet, MATERIAL_TEMPLATE_IDS, templateLitsMeshes, templateParam } from './materialSprite.ts';
 import { lifeCurveError, OPACITY_OVER_LIFE_BOUNDS, SIZE_OVER_LIFE_BOUNDS } from '../render/billboardLife.ts';
-import { BUILTIN_SPRITES } from '../assets/builtinSprites.generated.ts';
 import { compilePathPreview, probePathLength, probePathLengths } from './toPaths.ts';
-import { ease, pointAtArcFraction, turnOffset, type Easing } from '../runtime/paths.ts';
+import { aimOffset, ease, pointAtArcFraction, type Easing } from '../runtime/paths.ts';
 import type { FlipbookMode, SpriteSheet } from '../assets/spriteLibrary.ts';
 
 import { EFFECT_TIME_NODES } from './effectTime.ts';
@@ -473,24 +471,7 @@ function compileStatic(input: unknown, options: ParticlePreviewOptions = {}): Va
     return c.keys.every(k => k.y === 1) ? {} : { spinOverLife: structuredClone(c) };
   };
   const transform: Transform = doc.rootTransform;
-  const anchorPos = new Map(doc.anchors.map(a => [a.id, a.position]));
-  /** 05 Anchor / OffsetAnchor chain → document-space position; undefined when it does not resolve (disabled Anchor, missing document anchor). */
-  const staticAnchor = (n: ExpandedNode, depth = 0): Vec3 | undefined => {
-    if (n.node.type === 'Anchor') {
-      if (!n.effectiveEnabled) return undefined;
-      const p = anchorPos.get(param(n, 'anchorId') as string);
-      return p ? [p[0], p[1], p[2]] : undefined;
-    }
-    if (n.node.type !== 'OffsetAnchor' || depth > 16) return undefined;
-    const up = into(n.node.id, 'anchor');
-    const u = up.length === 1 && up[0].source.kind === 'node' ? nodes.get(up[0].source.nodeId) : undefined;
-    const b = u ? staticAnchor(u, depth + 1) : undefined;
-    if (!b || !n.effectiveEnabled) return b;
-    noDrivenParams(n, ['anchor']);
-    const o = turnOffset(param(n, 'offset') as Vec3, param(n, 'angleAxis') as Vec3 | undefined, (param(n, 'angle') as number | undefined) ?? 0);
-    // Drop to ground: keep the anchor's horizontal position, height = offset.y above the ground (y = 0).
-    return [b[0] + o[0], param(n, 'dropToGround') === true ? o[1] : b[1] + o[1], b[2] + o[2]];
-  };
+  const staticAnchor = anchorResolver({ anchors: doc.anchors, nodes, into, param, noDrivenParams });
   /** 05 EventDelay / MergeEvents: follows a trigger connection back to its producers, summing delays. */
   type RoutedEvent = { c: ExpandedConnection; delay: number; consumer: string };
   const routeEvents = (c: ExpandedConnection, consumer: string, port: string, delay = 0, depth = 0): RoutedEvent[] => {
@@ -767,7 +748,7 @@ function compileStatic(input: unknown, options: ParticlePreviewOptions = {}): Va
       return op;
     });
     function forceOperator(f: ExpandedNode): ParticleOperator {
-      noDrivenParams(f, [...IP_PORTS, 'anchor', 'strength']);
+      noDrivenParams(f, [...IP_PORTS, 'anchor', 'aim', 'strength']);
       if (f.node.type === 'Drag') return { kind: 'drag', coefficient: num(f, 'coefficient') };
       if (f.node.type === 'Attract' || f.node.type === 'Vortex') {
         const an = into(f.node.id, 'anchor'), anode = an.length === 1 ? sourceNode(an[0].source, f.node.id, 'anchor') : undefined;
@@ -776,7 +757,9 @@ function compileStatic(input: unknown, options: ParticlePreviewOptions = {}): Va
         const q = rotate(transform.rotation, [ap[0] * scale, ap[1] * scale, ap[2] * scale]);
         const center: Vec3 = [q[0] + transform.position[0], q[1] + transform.position[1], q[2] + transform.position[2]];
         if (f.node.type === 'Attract') return { kind: 'attract', center, acceleration: num(f, 'acceleration') * scale, softRadius: num(f, 'softRadius') * scale, killRadius: num(f, 'killRadius') * scale };
-        const ax = param(f, 'axis') as Vec3, al = Math.hypot(ax[0], ax[1], ax[2]);
+        const toward = into(f.node.id, 'aim'), aimed = toward.length === 1 ? staticAnchor(sourceNode(toward[0].source, f.node.id, 'aim')) : undefined;
+        if (toward.length && !aimed) { report('MISSING_REFERENCE', `Vortex "${f.node.id}" aim needs an enabled Anchor referencing an existing document anchor.`, f.node.id); return { kind: 'drag', coefficient: 0 }; }
+        const written = param(f, 'axis') as Vec3, ax = aimed ? aimOffset(written, ap, aimed, true) : written, al = Math.hypot(ax[0], ax[1], ax[2]);
         if (!(al > 1e-9)) { report('INVALID_VALUE', 'Vortex axis must be nonzero.', f.node.id, 'axis'); return { kind: 'drag', coefficient: 0 }; }
         return { kind: 'vortex', center, axis: rotate(transform.rotation, [ax[0] / al, ax[1] / al, ax[2] / al]), tangential: num(f, 'tangential') * scale, inward: num(f, 'inward') * scale, falloff: num(f, 'falloff') * scale };
       }
@@ -802,7 +785,7 @@ function compileStatic(input: unknown, options: ParticlePreviewOptions = {}): Va
       if (!ap) report('MISSING_REFERENCE', 'Emitter aim needs an enabled Anchor referencing an existing document anchor.', id);
       else {
         const t = worldOf(ap), v: Vec3 = [t[0] - source[0], t[1] - source[1], t[2] - source[2]], l = Math.hypot(v[0], v[1], v[2]);
-        if (l < 1e-9) report('INVALID_VALUE', 'Emitter aim anchor coincides with the emitter position; direction is undefined.', id);
+        if (l < 1e-9) warnings.push({ code: 'INVALID_VALUE', severity: 'warning', nodeId: id, message: 'The aim anchor sits on the emitter, so there is no direction to aim in: it uses its own Direction. Move Target away from Source.' });
         else { axis = [v[0] / l, v[1] / l, v[2] / l]; velocity = [axis[0] * speedMin * scale, axis[1] * speedMin * scale, axis[2] * speedMin * scale]; }
       }
     }

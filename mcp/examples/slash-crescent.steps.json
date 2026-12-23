@@ -178,7 +178,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s0a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s0b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s0b.from"
   }
  ],
  [
@@ -525,7 +541,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s1a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s1b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s1b.from"
   }
  ],
  [
@@ -872,7 +904,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s2a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s2b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s2b.from"
   }
  ],
  [
@@ -1219,7 +1267,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s3a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s3b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s3b.from"
   }
  ],
  [
@@ -1566,7 +1630,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s4a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s4b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s4b.from"
   }
  ],
  [
@@ -2009,7 +2089,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s5a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s5b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s5b.from"
   }
  ],
  [
@@ -2356,7 +2452,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s6a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s6b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s6b.from"
   }
  ],
  [
@@ -2703,7 +2815,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s7a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s7b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s7b.from"
   }
  ],
  [
@@ -3146,7 +3274,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s8a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s8b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s8b.from"
   }
  ],
  [
@@ -3493,7 +3637,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s9a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s9b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s9b.from"
   }
  ],
  [
@@ -3840,7 +4000,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s10a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s10b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s10b.from"
   }
  ],
  [
@@ -4283,7 +4459,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s11a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s11b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s11b.from"
   }
  ],
  [
@@ -4630,7 +4822,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s12a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s12b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s12b.from"
   }
  ],
  [
@@ -4977,7 +5185,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s13a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s13b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s13b.from"
   }
  ],
  [
@@ -5420,7 +5644,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s14a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s14b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s14b.from"
   }
  ],
  [
@@ -5767,7 +6007,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s15a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s15b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s15b.from"
   }
  ],
  [
@@ -6114,7 +6370,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s16a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s16b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s16b.from"
   }
  ],
  [
@@ -6557,7 +6829,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s17a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s17b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s17b.from"
   }
  ],
  [
@@ -6904,7 +7192,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s18a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s18b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s18b.from"
   }
  ],
  [
@@ -7251,7 +7555,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s19a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s19b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s19b.from"
   }
  ],
  [
@@ -7694,7 +8014,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s20a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s20b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s20b.from"
   }
  ],
  [
@@ -8041,7 +8377,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s21a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s21b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s21b.from"
   }
  ],
  [
@@ -8388,7 +8740,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s22a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s22b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s22b.from"
   }
  ],
  [
@@ -8831,7 +9199,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s23a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s23b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s23b.from"
   }
  ],
  [
@@ -9178,7 +9562,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s24a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s24b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s24b.from"
   }
  ],
  [
@@ -9525,7 +9925,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s25a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s25b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s25b.from"
   }
  ],
  [
@@ -9872,7 +10288,23 @@
   {
    "docId": "slash",
    "from": "node-target.out",
+   "to": "s26a.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-target.out",
    "to": "s26b.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "slash",
+   "from": "node-source.out",
+   "to": "s26b.from"
   }
  ],
  [

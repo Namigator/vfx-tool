@@ -66,7 +66,10 @@ export type RbxEmitter = {
   /** degrees and degrees/s */
   rotation: [number, number];
   rotSpeed: [number, number];
+  /** Studs toward the camera: later layers of the editor's draw order sit slightly in front. */
   zOffset: number;
+  /** Place in the draw order while converting (src/export/drawOrder.ts); it ends up in zOffset. */
+  order?: number;
   lockedToPart: boolean;
   /** Particles per second over time (0 = off). Starts at 0 unless the first entry says otherwise. */
   rate: RbxStepTrack;
@@ -99,7 +102,10 @@ export type RbxBeamLayer = {
   textureLength: number;
   /** Beam.TextureSpeed (scroll). */
   textureSpeed: number;
+  /** Studs toward the camera: later layers of the editor's draw order sit slightly in front. */
   zOffset: number;
+  /** Place in the draw order while converting (src/export/drawOrder.ts); it ends up in zOffset. */
+  order?: number;
   /**
    * Frames where the geometry changed: each path is a list of [x,y,z,width] points (studs); [] = hidden.
    * A frame with `widthScale` instead of `paths` keeps the previous full frame's points and alphas, with every width
@@ -150,6 +156,8 @@ export type RbxTrail = {
   widthScale: RbxNumberKey[];
   lightEmission: number;
   brightness: number;
+  /** Multiplies `brightness` from each tick on (absent = 1): the trail's fade over the effect. */
+  gain?: [tick: number, gain: number][];
   /** Soft cross-section ("@beam-soft-N.png", like untextured beams); absent = a solid band. */
   textureKey?: string;
 };
@@ -207,6 +215,8 @@ export type RobloxEffect = {
   meshes: RbxMeshLayer[];
   /** Screen flashes: [tick, durationTicks, r, g, b (sRGB 0..1), alpha]; the player fades the strongest one linearly. */
   flashes?: [number, number, number, number, number, number][];
+  /** Camera shake: from `tick`, one [x, y, z offset (studs), roll (radians)] per tick. */
+  shake?: { tick: number; frames: [number, number, number, number][] }[];
   /**
    * Retargeting (user 2026-09-30 "fix the targeting"): the authored Source and Target points (origin-relative studs).
    * The player maps the effect onto a runtime source → target: positions stretch along the Source→Target line and

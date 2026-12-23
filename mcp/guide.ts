@@ -31,7 +31,7 @@ export const GUIDE: Record<string, string> = {
 - Hot core: cone 3 deg (0.052), rate ~130/s, speed 10-13, life 0.23-0.43 s, size 0.15-0.18, additive, opacity ~0.13, tint #FFF6E0, stretchRatio ~1.9.
 - Smoke and embers are born WHERE TONGUES DIE: ParticleEvents(death) on each tongue chain -> Emitter with Burst 1, useEventPosition, inheritVelocity 0.35-0.45. Smoke probability ~0.08 (smoke-puff, normal, #6A625A, opacity peak ~0.32, size 0.35-0.5 growing x2.4, Gravity up 1.6, life 1-1.9 s). Event-born particles INHERIT the jet speed: always add Drag (~1.2-1.6) to smoke and embers or they fly out of frame; check with vfx_sample_particles if something seems missing. Embers probability ~0.1 (spark-streak additive + a SpriteUnlit ParticleTrail, Gravity down ~3.5, life 0.5-1.2 s).
 - Glow: the default EffectOutput glow works with these values (core opacity ~0.13, accent ~0.05); only touch glow settings if vfx_render_frames warns about flooding.
-- Light: two PointLights along the jet (OffsetAnchor 1.2 m and 3 m from Source, 0.3 m up), #FF7A28, intensity ~16, range ~3.5, flicker 0.25.
+- Light: two PointLights along the jet (OffsetAnchor 1.2 m and 3 m from Source, 0.3 m up, aim connected to node-target.out, tilt true), #FF7A28, intensity ~16, range ~3.5, flicker 0.25.
 - Ignition: SpriteRenderer soft-glow variant 1 at the muzzle (11 ticks) + CameraImpulse (translation 0.03). Nozzle: PropMesh cylinder at Source aimed at Target (pivot end), leg PropMesh Direction [0,-1,0] pivot start; a dark lit Material (#3A2E26, roughness ~0.55, metalness ~0.4) so it reads as metal, not a bright grey bar.
 - Decay / billows elsewhere: sprite fire-puff (a fire blob that cools and tears apart).`,
 
@@ -62,6 +62,7 @@ export const GUIDE: Record<string, string> = {
 
   props: `PROPS AND MESHES
 - PropMesh: one static mesh (cylinder, box, cone, orb, shard, rock-*, crystal*, or an imported GLB) at an anchor, pointing at Aim (another anchor) or along Direction. Width = size, Length = along the pointing direction. pivot start: the mesh begins at the anchor and extends along the pointing direction (legs, posts); pivot end: it ends at the anchor, body behind (nozzles, barrels); center: centred.
+- A forward or sideways offset must turn with the shot: write it for a shot along +X and connect OffsetAnchor.aim to node-target.out (tilt true = also up/down). The same for Vortex.aim, and turnWithTarget true on BezierPath.
 - OffsetAnchor moves an anchor by a fixed offset (a floor point under the target, a point above a hand...).
 - Lit meshes need light: a PointLight near them; Material roughness/metalness shape the look; rim adds an edge glow.
 - MeshRenderer mesh "plane" is a flat 1 m card (+Y forward) for decals and flakes; set Material faceMode "double" to see both sides.`,

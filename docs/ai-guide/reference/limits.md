@@ -43,6 +43,8 @@ The ones that matter most when building effects.
 | `MIN_LAYOUT_ZOOM` | 0.1 | Graph canvas: furthest zoom-out. | src/model/document.ts |
 | `MAX_LAYOUT_ZOOM` | 4 | Graph canvas: furthest zoom-in. | src/model/document.ts |
 | `MAX_QUOTED_CODE_POINTS` | 48 | Maximum code points of user text quoted in a message; fieldPath keeps the full location. | src/model/document.ts |
+| `MAX_ID_LENGTH` | 64 | Longest stored ID (the model's ID_PATTERN): nodes, connections, graphs and knobs. | src/model/ids.ts |
+| `MAX_NODE_ID_LENGTH` | 61 | Node IDs stay 3 shorter: their random stream is stored as `rs-<node id>`, which has to be a valid ID as well. | src/model/ids.ts |
 | `MAX_JSON_DEPTH` | 32 | Deepest JSON nesting accepted in a document. | src/model/types.ts |
 | `MAX_JSON_BYTES` | 5242880 | Largest document JSON accepted (5 MiB); larger files are rejected before parsing. | src/model/types.ts |
 | `MAX_EXPANDED_NODES` | 512 | Most nodes after groups are expanded (BUDGET_EXCEEDED beyond). | src/model/types.ts |
@@ -72,6 +74,7 @@ The ones that matter most when building effects.
 
 | constant | value | meaning | defined in |
 |---|---|---|---|
+| `MAX_ANCHOR_CHAIN` | 16 | Longest chain of OffsetAnchors hung on one another. | src/graph/anchorResolve.ts |
 | `MAX_EVENT_OCCURRENCES` | 1024 | Most occurrences of one event a triggered Schedule re-fires on (repeating cues, several arrivals). | src/graph/eventTiming.ts |
 | `MAX_TRAVEL_TICKS` | 600 | Longest PathFollower travel (600 ticks). | src/graph/eventTiming.ts |
 | `MAX_TRACKS_PER_ITEM` | 64 | Most values one keyframed item may animate at once. | src/graph/keyframes.ts |
@@ -156,18 +159,19 @@ The ones that matter most when building effects.
 
 | constant | value | meaning | defined in |
 |---|---|---|---|
-| `MAX_PLACED_BURSTS` | 16 | Above this many positioned bursts an emitter stays one node (a steady stream from its origin) to bound the scene size. | src/export/godot/scene.ts |
+| `MAX_BURST_NODES` | 16 | A Godot node fires one burst; an emitter with more bursts than this becomes one stream instead, to bound the scene size. | src/export/godot/scene.ts |
 | `MAX_SHEET_SIDE` | 16384 | Longest side of an exported sprite sheet in pixels (above this common engines cannot use it as a texture). | src/export/media/layout.ts |
 | `MAX_SHEET_PIXELS` | 67108864 | Most pixels (64 M) in one exported sprite sheet: keeps the PNG encode within browser memory. | src/export/media/layout.ts |
 | `MAX_FRAME_SIDE` | 4096 | Largest frame width or height in pixels for exported media. | src/export/media/layout.ts |
 | `MAX_FRAMES` | 1200 | Most frames one media export may contain (lower the fps or the tick range to fit). | src/export/media/layout.ts |
 | `MAX_BUFFERED_BYTES` | 1200000000 | RGBA bytes kept in memory at once (GIF keeps every frame for its shared palette). | src/export/media/layout.ts |
-| `MIN_BEAM_POINTS` | 5 | Paths with fewer points than this are straight rays: no end fade (it would zero every point). | src/export/roblox/fromPlan.ts |
-| `MIN_VISIBLE_OPACITY` | 0.04 | Path alpha x layer opacity (x brightness above 1) below this draws nothing visible on Roblox. | src/export/roblox/fromPlan.ts |
+| `MIN_BEAM_POINTS` | 5 | Paths with fewer points than this are straight rays: no end fade (it would zero every point). | src/export/roblox/beams.ts |
+| `MIN_VISIBLE_OPACITY` | 0.04 | Path alpha x layer opacity (x brightness above 1) below this draws nothing visible on Roblox. | src/export/roblox/beams.ts |
 | `MAX_MESH_PIECES` | 300 | Roblox export: most Parts one export may animate. | src/export/roblox/meshBake.ts |
 | `MAX_SEQUENCE_KEYS` | 20 | Roblox export: NumberSequence/ColorSequence keypoint limit. | src/export/roblox/types.ts |
 | `MIN_FADE_POINTS` | 17 | Unity export: beam paths with an end fade and fewer points are resampled to this many (LineRenderer fades only at vertices). | src/export/unity/fromUnreal.ts |
-| `MAX_UE_BURSTS` | 32 | Most bursts one Unreal-exported emitter keeps as separate bursts; more (or bursts at their own positions) become a steady rate. | src/export/unreal/fromPlan.ts |
+| `MIN_SLICES` | 4 | Fewer held shapes than this no longer read as movement; a layer keeps them even when that passes the budget. | src/export/unreal/emitterBudget.ts |
+| `MAX_UE_BURSTS` | 32 | Most bursts one Unreal emitter plays at its own position; more become a stream with the same total. | src/export/unreal/forUnreal.ts |
 
 ## Editor and storage
 

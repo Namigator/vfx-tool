@@ -15,7 +15,7 @@ import { chromeEval } from './chromeEval.ts';
 import { MEDIA_FORMATS, mediaExtension, resolveMediaOptions, type MediaFormat } from '../src/export/media/layout.ts';
 import { compositeChecker } from '../src/export/media/matte.ts';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Diagnostic, EffectDocumentV2, NodeDefinition, ParameterValue, Vec3 } from '../src/model/types.ts';
 import { validateDocument } from '../src/model/document.ts';
 import { createRegistry } from '../src/graph/registry.ts';
@@ -24,6 +24,7 @@ import { COMPONENT_TEMPLATES, eventSources, insertComponent, startComponentOnEve
 import { assetComponent } from '../src/graph/assetComponent.ts';
 import { groupSelection } from '../src/graph/groupSelection.ts';
 import { insertUserComponent, saveGroupAsComponent, type UserComponent } from '../src/graph/userComponents.ts';
+import { componentAnchorSlots, removeAnchor, setComponentAnchor } from '../src/graph/componentAnchors.ts';
 import { grownDuration, truncationWarning } from '../src/graph/truncation.ts';
 import { describeFrameStats, pngFrameStats } from './frameStats.ts';
 import { guideText } from './guide.ts';
@@ -38,8 +39,10 @@ import { robloxEffectFrom } from '../src/export/roblox/fromPlan.ts';
 import { writeRbxmx } from '../src/export/roblox/rbxmx.ts';
 import { effectPlayerSource } from '../src/export/roblox/playerSource.node.ts';
 import { reportMarkdown } from '../src/export/roblox/report.ts';
+import { ROBLOX_TEXTURE_IDS } from '../src/export/roblox/assets.ts';
 import { unrealEffectFrom } from '../src/export/unreal/fromPlan.ts';
 import { buildUnrealPackage } from '../src/export/unreal/package.ts';
+import { forUnreal } from '../src/export/unreal/forUnreal.ts';
 import { godotReadme, godotReportMarkdown, godotSceneFrom } from '../src/export/godot/scene.ts';
 import { unityEffectFrom, unityReadme, unityReportMarkdown } from '../src/export/unity/fromUnreal.ts';
 import { timelineInfo, timelineLanes } from '../src/render/timeline.ts';
@@ -108,6 +111,12 @@ export function createVfxServer(options: VfxServerOptions = {}): McpServer {
   const docs = new Map<string, EffectDocumentV2>();
   const server = new McpServer({ name: 'vfx-studio', version: '0.1.0' });
 
+  /** Resolves a tool's path argument; anything outside the project folder is refused. */
+  const safeProjectPath = (p: string) => {
+    const abs = resolve(root, p), rel = relative(root, abs);
+    if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`Path "${p}" is outside the project.`);
+    return abs;
+  };
   const mirrorPath = (id: string) => join(root, 'work', 'mcp', `${id}.json`);
   const persist = (d: EffectDocumentV2) => { mkdirSync(dirname(mirrorPath(d.id)), { recursive: true }); writeFileSync(mirrorPath(d.id), JSON.stringify(d, null, 2)); };
   const getDoc = (id: string) => {
@@ -138,6 +147,16 @@ export function createVfxServer(options: VfxServerOptions = {}): McpServer {
     docs.set(id, v.value); persist(v.value);
     return ok(msg);
   };
+  /** Puts a whole document in memory. One already open under that id becomes an undo step instead of being lost. */
+  const openDoc = (d: EffectDocumentV2) => {
+    let before: EffectDocumentV2 | undefined;
+    try { before = getDoc(d.id); } catch { /* the id is free */ }
+    const replaced = !!before && JSON.stringify(before) !== JSON.stringify(d);
+    if (replaced) { undo.set(d.id, [...(undo.get(d.id) ?? []), before!].slice(-100)); redo.delete(d.id); }
+    docs.set(d.id, d); persist(d);
+    return replaced ? `\nIt replaced another version of "${d.id}"; vfx_undo brings that back.` : '';
+  };
+  const freeDocId = (base: string) => { let n = 1; while (docs.has(`${base}-${n}`) || existsSync(mirrorPath(`${base}-${n}`))) n++; return `${base}-${n}`; };
   const undo = new Map<string, EffectDocumentV2[]>(), redo = new Map<string, EffectDocumentV2[]>();
   const tool = <S extends z.ZodRawShape>(name: string, description: string, shape: S, fn: (a: z.infer<z.ZodObject<S>>) => Result | Promise<Result>) =>
     server.registerTool(name, { description, inputSchema: shape }, (async (a: z.infer<z.ZodObject<S>>) => {
@@ -184,8 +203,8 @@ ${feedbackLink(kind, message)}`);
     const v = validateDocument(doc, { registry });
     if (!v.ok) return bad(`Conversion produced an invalid document:
 ${fmtErrors(v.errors)}`);
-    docs.set(v.value.id, v.value); persist(v.value);
-    return ok(`Created "${v.value.id}". Mirror: work/mcp/${v.value.id}.json
+    const note = openDoc(v.value);
+    return ok(`Created "${v.value.id}". Mirror: work/mcp/${v.value.id}.json${note}
 ${formatMigrationReport(report)}`);
   });
 
@@ -194,22 +213,22 @@ ${formatMigrationReport(report)}`);
     { template: z.enum(TEMPLATES), id: z.string().regex(ID).optional(), name: z.string().optional(), component: z.string().optional() }, ({ template, id, name, component }) => {
       let fresh = template === 'blank' ? createBlankDocument('doc', 'Blank') : template === 'f01' ? createF01Document() : template === 'forces' ? createForcesDemoDocument()
         : template === 'lightning' ? createL01Document() : createL01AudioDocument();
-      fresh.id = id ?? `doc-${template}-${docs.size + 1}`;
+      fresh.id = id ?? freeDocId(`doc-${template}`);
       if (component) { try { fresh = { ...insertComponent(fresh, component, undefined, { group: true }).doc, id: fresh.id }; } catch (e) { return bad(e instanceof Error ? e.message : String(e)); } }
       if (name) fresh.name = name; else if (template === 'blank') fresh.name = fresh.id;
       const v = validateDocument(fresh, { registry });
       if (!v.ok) return bad(fmtErrors(v.errors));
-      docs.set(fresh.id, v.value); persist(v.value);
-      return ok(`Created "${fresh.id}" from ${template}. Mirror: work/mcp/${fresh.id}.json`);
+      const note = openDoc(v.value);
+      return ok(`Created "${fresh.id}" from ${template}. Mirror: work/mcp/${fresh.id}.json${note}`);
     });
   tool('vfx_open_document', 'Open a document JSON file (path relative to the project root) into memory.', { path: z.string() }, ({ path }) => {
-    const v = validateDocument(JSON.parse(readFileSync(resolve(root, path), 'utf8')), { registry });
+    const v = validateDocument(JSON.parse(readFileSync(safeProjectPath(path), 'utf8')), { registry });
     if (!v.ok) return bad(fmtErrors(v.errors));
-    docs.set(v.value.id, v.value); persist(v.value);
-    return ok(`Opened "${v.value.id}".`);
+    const note = openDoc(v.value);
+    return ok(`Opened "${v.value.id}".${note}`);
   });
   tool('vfx_save_document', 'Write a document to a JSON file (path relative to the project root; default presets/<id>.vfx.json).', { docId: z.string(), path: z.string().optional() }, ({ docId, path }) => {
-    const p = resolve(root, path ?? join('presets', `${docId}.vfx.json`));
+    const p = safeProjectPath(path ?? join('presets', `${docId}.vfx.json`));
     mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(getDoc(docId), null, 2));
     const warn = jsonExportWarning(getDoc(docId));
     return ok(`Saved ${p}${warn ? `\nWarning: ${warn}` : ''}`);
@@ -227,11 +246,26 @@ ${formatMigrationReport(report)}`);
   });
   tool('vfx_set_document', 'Set document duration (ticks, 60/s), seed or name.', { docId: z.string(), durationTicks: z.number().int().optional(), seed: z.number().int().optional(), name: z.string().optional() }, a =>
     mutate(a.docId, d => { if (a.durationTicks !== undefined) d.durationTicks = a.durationTicks; if (a.seed !== undefined) d.seed = a.seed; if (a.name !== undefined) d.name = a.name; return 'Updated document settings.'; }));
+  // Like the editor: moving a Target farther at a set speed lengthens the effect (never shortens).
+  const fitDuration = (before: EffectDocumentV2, d: EffectDocumentV2): string => {
+    const grow = grownDuration(before, d);
+    if (grow === undefined) return '';
+    d.durationTicks = grow;
+    return ` (effect lengthened to ${grow} ticks so nothing is cut off)`;
+  };
   tool('vfx_set_anchor', 'Create or move a document anchor (world meters).', { docId: z.string(), anchorId: z.string().regex(ID), position: z.tuple([z.number(), z.number(), z.number()]), name: z.string().optional() }, a =>
     mutate(a.docId, d => {
       const ex = d.anchors.find(x => x.id === a.anchorId);
-      if (ex) { ex.position = a.position as Vec3; if (a.name) ex.name = a.name; return `Moved anchor ${a.anchorId}.`; }
+      if (ex) { const before = structuredClone(d); ex.position = a.position as Vec3; if (a.name) ex.name = a.name; return `Moved anchor ${a.anchorId}.${fitDuration(before, d)}`; }
       d.anchors.push({ id: a.anchorId, name: a.name ?? a.anchorId, position: a.position as Vec3 }); return `Added anchor ${a.anchorId}.`;
+    }));
+  tool('vfx_remove_anchor', 'Remove an extra anchor and its unused Anchor nodes, like the × in the editor\'s Anchors list. Refused while something is still connected to it; Source and Target stay.', { docId: z.string(), anchorId: z.string() }, a =>
+    mutate(a.docId, d => { const r = removeAnchor(d, a.anchorId); if (!r.ok) throw new Error(r.message); Object.assign(d, r.doc); return `Removed anchor ${a.anchorId}.`; }));
+  tool('vfx_set_component_anchor', 'Choose which anchor an inserted component (Group node) starts from (role "source") or aims at (role "target"), like the From / To pickers in the editor.', { docId: z.string(), groupNodeId: z.string(), role: z.enum(['source', 'target']), anchorId: z.string() }, a =>
+    mutate(a.docId, d => {
+      if (!componentAnchorSlots(d, a.groupNodeId).some(s => s.role === a.role)) throw new Error(`"${a.groupNodeId}" is not a component with a ${a.role} anchor.`);
+      const before = structuredClone(d); Object.assign(d, setComponentAnchor(d, a.groupNodeId, a.role, a.anchorId));
+      return `${a.groupNodeId} ${a.role === 'source' ? 'starts from' : 'aims at'} ${a.anchorId}.${fitDuration(before, d)}`;
     }));
 
   tool('vfx_undo', 'Undo the last change to a document (like the editor Undo).', { docId: z.string() }, ({ docId }) => {
@@ -453,7 +487,7 @@ ${formatMigrationReport(report)}`);
   tool('vfx_render_audio', 'Render the root audio mix to a 48 kHz stereo WAV (default work/mcp/<id>.wav) and report peak/limiting.', { docId: z.string(), path: z.string().optional() }, ({ docId, path }) => {
     const a = compileAudio(getDoc(docId), { samples: loadSoundsNode(soundsUsed(getDoc(docId))) });
     if (!a.ok) return bad(fmtErrors(a.errors));
-    const m = a.value.mix, p = resolve(root, path ?? join('work', 'mcp', `${docId}.wav`));
+    const m = a.value.mix, p = safeProjectPath(path ?? join('work', 'mcp', `${docId}.wav`));
     mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, encodeWavPcm16Stereo(m.left, m.right, m.sampleRate));
     return ok(`Wrote ${p}: ${(m.left.length / m.sampleRate).toFixed(2)} s, pre-peak ${m.prePeak.toFixed(3)}, post-peak ${m.postPeak.toFixed(3)}, limited ${(m.limitedFraction * 100).toFixed(1)}%${m.severeLimiting ? ' SEVERE' : ''}.`);
   });
@@ -461,7 +495,12 @@ ${formatMigrationReport(report)}`);
   // Imported bytes live beside the mirrored documents (work/mcp/assets/<sha256>.<ext>), which is where the
   // capture page and the editor's ?doc= loader look for a document's bundle assets.
   const assetDir = join(root, 'work', 'mcp', 'assets');
-  const safeProjectPath = (p: string) => { const abs = resolve(root, p); if (!abs.startsWith(root)) throw new Error(`Path "${p}" is outside the project.`); return abs; };
+  /** Where an engine export's texture lies on disk: the included library, or the user's own image (WebP has no converter here). */
+  const textureOnDisk = (d: EffectDocumentV2, file: string, imported: Record<string, string> = {}): string | undefined => {
+    const a = imported[file] ? d.assets.find(x => x.sha256 === imported[file]) : undefined;
+    const f = !imported[file] ? join(root, 'assets', 'sprites', file) : a?.source.kind === 'bundle' && a.mime !== 'image/webp' ? join(root, 'work', 'mcp', a.source.path) : '';
+    return f && existsSync(f) ? f : undefined;
+  };
   tool('vfx_import_texture', 'Import a PNG/static WebP/JPEG (path relative to the project) as a document texture or flipbook asset (≤16 MiB, ≤4096 px; grid 1..16). Optionally set it on a Material: color/mask → template SpriteTextured + textureAsset; normal → normalAsset (lit meshes); noise → noiseAsset (dissolve pattern). Returns the asset id. vfx_add_asset_component then inserts a ready-made component using it.', {
     docId: z.string(), path: z.string(), role: z.enum(['color', 'mask', 'normal', 'noise']).optional(), rows: z.number().int().min(1).max(16).optional(), columns: z.number().int().min(1).max(16).optional(), materialId: z.string().optional(),
   }, async ({ docId, path, role, rows, columns, materialId }) => {
@@ -541,9 +580,9 @@ ${formatMigrationReport(report)}`);
       return ok(`Relinked ${asset.provenance.originalFilename}: the file is the original.`);
     }
     if (!replace) return bad(`${path} is not the original ${asset.provenance.originalFilename} (different content). Pass replace=true to use it as a new asset.`);
-    const fb = asset.interpretation.flipbook, name = path.split(/[\/]/).pop() ?? path;
+    const fb = asset.interpretation.flipbook, name = path.split(/[\\/]/).pop() ?? path;
     const r = asset.kind === 'mesh' ? await createMeshAsset(bytes, name, asset.interpretation.mesh?.importScale ?? 1)
-      : await createTextureAsset(bytes, { filename: name, role: asset.colorSpace === 'mask' ? 'mask' : 'color', ...(fb ? { flipbook: { rows: fb.rows, columns: fb.columns, frameCount: fb.frameCount, ...(fb.cells ? { cells: fb.cells } : {}) } } : {}) });
+      : await createTextureAsset(bytes, { filename: name, role: (['mask', 'normal', 'noise'] as const).find(x => x === asset.colorSpace) ?? 'color', ...(fb ? { flipbook: { rows: fb.rows, columns: fb.columns, frameCount: fb.frameCount, ...(fb.cells ? { cells: fb.cells } : {}) } } : {}) });
     if (!r.ok) return bad(r.message);
     writeFileSync(join(root, 'work', 'mcp', r.value.path), bytes);
     const uses = assetReferences(d, assetId).length;
@@ -589,7 +628,7 @@ ${formatMigrationReport(report)}`);
     return { ok: true as const, read: r.value, doc: pinned.doc, pinned: pinned.pinned, summary };
   };
 
-  tool('vfx_export_roblox', 'Export the effect for Roblox: a .rbxmx model (ParticleEmitters, Beams, PointLights + an EffectPlayer script that replays the timeline) and a conversion report (.md) listing what was approximated or left out. Textures use rbxassetid ids from work/roblox/asset-ids.json (sheet file -> id) when present; missing ids fall back to the fire/smoke/sparkles textures (flipbook off). The report (.md, next to the model) lists every approximation and missing texture. In game, aim it with EffectPlayer.play(model, nil, {source, target, speed|travelTime, scale}); the returned handle has setTarget(pos) (follow a moving target) and hit(pos) (jump to the impact now). See the guide chapter export. Default path work/roblox/<docId>.rbxmx.', {
+  tool('vfx_export_roblox', 'Export the effect for Roblox: a .rbxmx model (ParticleEmitters, Beams, PointLights + an EffectPlayer script that replays the timeline) and a conversion report (.md) listing what was approximated or left out. Textures use rbxassetid ids from work/roblox/asset-ids.json (sheet file -> id) when present, then the ids shipped for the included sprites; missing ids fall back to the fire/smoke/sparkles textures (flipbook off). The report (.md, next to the model) lists every approximation and missing texture. In game, aim it with EffectPlayer.play(model, nil, {source, target, speed|travelTime, scale}); the returned handle has setTarget(pos) (follow a moving target) and hit(pos) (jump to the impact now). See the guide chapter export. Default path work/roblox/<docId>.rbxmx.', {
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
@@ -603,11 +642,11 @@ ${formatMigrationReport(report)}`);
     const md = reportMarkdown(r.value, assetIds);
     writeFileSync(out.replace(/\.rbxmx$/i, '') + '.report.md', md);
     const e = r.value, dropped = e.report.filter(x => x.level === 'dropped').length, approx = e.report.filter(x => x.level === 'approximated').length;
-    return ok(`Wrote ${out} (${e.emitters.length} emitters, ${e.beams.length} beam layers, ${e.lights.length} lights; ${approx} approximations, ${dropped} left out; textures ${e.textures.filter(t => assetIds[t]).length}/${e.textures.length} uploaded) and its .report.md.
+    return ok(`Wrote ${out} (${e.emitters.length} emitters, ${e.beams.length} beam layers, ${e.lights.length} lights; ${approx} approximations, ${dropped} left out; textures ${e.textures.filter(t => assetIds[t] ?? ROBLOX_TEXTURE_IDS[t]).length}/${e.textures.length} uploaded) and its .report.md.
 
 ${md}`);
   });
-  tool('vfx_export_godot', 'Export the effect for Godot 4: a folder (default work/godot/<docId>/) with <name>.tscn (GPUParticles3D emitters + an autoplaying AnimationPlayer for timing, bursts, moving sources and light intensity; size/colour/alpha over life as exact Godot curves), Textures/*.png, README.md and report.md. Copy the folder to res://vfx_studio/<name>/ in a Godot project and instance the scene at the caster (its origin is the Source anchor). Beams/ribbons, meshes, attraction, vortex and collision are not exported yet (listed in report.md).', {
+  tool('vfx_export_godot', 'Export the effect for Godot 4: a folder (default work/godot/<docId>/) with <name>.tscn (GPUParticles3D emitters + an autoplaying AnimationPlayer for timing, bursts, moving sources and light intensity; size/colour/alpha over life as exact Godot curves), Textures/*.png, README.md and report.md. Copy the folder to res://vfx_studio/<name>/ in a Godot project and instance the scene at the caster (its origin is the Source anchor). Beams/ribbons, trails, meshes, attraction, vortex, ground collision and screen flashes are included; report.md lists what was approximated or left out.', {
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
@@ -622,14 +661,14 @@ ${md}`);
     for (const f of g.files) writeFileSync(join(outDir, f.path), f.text);
     const missing: string[] = [];
     for (const t of g.textures) {
-      const f = join(root, 'assets', 'sprites', t);
-      if (existsSync(f)) writeFileSync(join(outDir, 'Textures', t), readFileSync(f)); else missing.push(t);
+      const f = textureOnDisk(d, t, r.value.importedTextures);
+      if (f) writeFileSync(join(outDir, 'Textures', t), readFileSync(f)); else missing.push(t);
     }
     const counts = (lvl: string) => g.report.filter(x => x.level === lvl).length;
     return ok(`Wrote ${outDir}/ (${g.name}.tscn, README.md, report.md, ${g.textures.length - missing.length} texture(s)). ${r.value.emitters.length} emitters, ${r.value.lights.length} lights; ${counts('approximated')} approximations, ${counts('dropped')} left out.${missing.length ? ` Missing textures: ${missing.join(', ')}.` : ''}`);
   });
 
-  tool('vfx_export_unity', 'Export the effect for Unity 6: a folder (default work/unity/<docId>/) with effect.unity.json, Textures/*.png, README.md and report.md. Import with integrations/unity/VfxStudio (copy to Assets/VfxStudio, then Tools > VFX Studio > Import Effect... or the ImportCli batch method); it builds a prefab of Particle Systems + Lights + a VfxStudioEffect player (timing, bursts, moving sources, beams via LineRenderers). Metres, +Y up, Z mirrored (Unity is left-handed); light intensity = preview x 0.1. See report.md for what is approximated or left out.', {
+  tool('vfx_export_unity', 'Export the effect for Unity 6: a folder (default work/unity/<docId>/) with effect.unity.json, Textures/*.png, README.md and report.md. Import with integrations/unity/VfxStudio (copy to Assets/VfxStudio, then Tools > VFX Studio > Import Effect... or the ImportCli batch method); it builds a prefab of Particle Systems + Lights + a VfxStudioEffect player (timing, bursts, moving sources, beams via LineRenderers). Metres, +Y up, Z mirrored (Unity is left-handed); light intensity = preview x 0.15. See report.md for what is approximated or left out.', {
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
@@ -644,14 +683,14 @@ ${md}`);
     for (const f of extra) { mkdirSync(join(outDir, f.path, '..'), { recursive: true }); writeFileSync(join(outDir, f.path), f.text); }
     const missing: string[] = [];
     for (const t of effect.textures) {
-      const f = join(root, 'assets', 'sprites', t);
-      if (existsSync(f)) writeFileSync(join(outDir, 'Textures', t), readFileSync(f)); else missing.push(t);
+      const f = textureOnDisk(d, t, r.value.importedTextures);
+      if (f) writeFileSync(join(outDir, 'Textures', t), readFileSync(f)); else missing.push(t);
     }
     const counts = (lvl: string) => report.filter(x => x.level === lvl).length;
     return ok(`Wrote ${outDir}/ (effect.unity.json, README.md, report.md, ${effect.textures.length - missing.length} texture(s)). ${effect.emitters.length} emitters, ${effect.lights.length} lights, ${effect.ribbons.length} ribbons; ${counts('approximated')} approximations, ${counts('dropped')} left out.${missing.length ? ` Missing textures: ${missing.join(', ')}.` : ''}`);
   });
 
-  tool('vfx_export_unreal', 'Export the effect for Unreal Engine (Niagara): a folder package (default work/unreal/<docId>/) with effect.json (engine-neutral IR: emitters, ribbons, lights, curves — units cm, +Z up; see effect.json report.scale for the axis mapping), Textures/*.png (library sheets used), README.md (import steps) and report.md (every approximation or drop versus the VFX Studio preview). Today the importer applies rates, bursts, lifetime, speed/direction, gravity, drag, exact opacity over life, life-average size and colour, first flipbook frame and velocity alignment; curl noise, attraction, vortex, collision, ribbons and lights stay in effect.json only (report.md lists everything). Import with the VfxStudioImporter plugin in integrations/unreal/VfxStudioImporter (copy into <Project>/Plugins, then run the VfxStudioImport commandlet or the Python import_package call — see README.md). See the guide chapter export.', {
+  tool('vfx_export_unreal', 'Export the effect for Unreal Engine (Niagara): a folder package (default work/unreal/<docId>/) with effect.json (engine-neutral IR: emitters, ribbons, lights, curves — units cm, +Z up; see effect.json report.scale for the axis mapping), Textures/*.png (library sheets used), README.md (import steps) and report.md (every approximation or drop versus the VFX Studio preview). The importer builds emitters (bursts, forces, collision, curves over life), ribbons and beams (baked meshes), mesh particles, lights and screen flashes; report.md lists what is approximated or left out. Import with the VfxStudioImporter plugin in integrations/unreal/VfxStudioImporter (copy into <Project>/Plugins, then run the VfxStudioImport commandlet or the Python import_package call — see README.md). See the guide chapter export.', {
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
@@ -662,8 +701,8 @@ ${md}`);
     mkdirSync(outDir, { recursive: true });
     const textureBytes = new Map<string, Uint8Array>();
     for (const t of e.textures) {
-      const f = join(root, 'assets', 'sprites', t);
-      if (existsSync(f)) textureBytes.set(t, new Uint8Array(readFileSync(f)));
+      const f = textureOnDisk(d, t, e.importedTextures);
+      if (f) textureBytes.set(t, new Uint8Array(readFileSync(f)));
     }
     const files = buildUnrealPackage(e, textureBytes);
     for (const f of files) {
@@ -671,7 +710,7 @@ ${md}`);
       mkdirSync(dirname(dest), { recursive: true });
       writeFileSync(dest, f.bytes as string | Uint8Array);
     }
-    const dropped = e.report.filter(x => x.level === 'dropped').length, approx = e.report.filter(x => x.level === 'approximated').length;
+    const report = forUnreal(e).report, dropped = report.filter(x => x.level === 'dropped').length, approx = report.filter(x => x.level === 'approximated').length;
     const missingTex = e.textures.filter(t => !textureBytes.has(t));
     return ok(`Wrote ${outDir}/ (effect.json, README.md, report.md, ${files.length - 3} texture file(s)). ${e.emitters.length} emitters, ${e.ribbons.length} ribbon layers, ${e.lights.length} lights; ${approx} approximations, ${dropped} left out.${missingTex.length ? ` Missing texture bytes (not in assets/sprites): ${missingTex.join(', ')}.` : ''}`);
   });
@@ -707,8 +746,8 @@ ${md}`);
     mkdirSync(assetDir, { recursive: true });
     for (const a of staged.read.assets) { const ref = d.assets.find(x => x.sha256 === a.sha256); if (ref && ref.source.kind === 'bundle') writeFileSync(join(root, 'work', 'mcp', ref.source.path), a.bytes); }
     for (const p of staged.pinned) writeFileSync(join(root, 'work', 'mcp', p.path), p.bytes);
-    docs.set(d.id, d); persist(d);
-    return ok(`Opened "${d.id}".\n${staged.summary.join('\n')}`);
+    const note = openDoc(d);
+    return ok(`Opened "${d.id}".${note}\n${staged.summary.join('\n')}`);
   });
 
   tool('vfx_inspect_pack', 'Check a .vfxpack without opening it (like the editor\'s preview before Import): name, contents, included sprites that changed since it was packed, sound mix, required capabilities, warnings and licences.', { path: z.string() }, async ({ path }) => {
@@ -735,7 +774,7 @@ ${md}`);
       const url = new URL(`capture.html?doc=/work/mcp/${encodeURIComponent(docId)}.json&tick=${tick}&label=1${glow === false ? '&glow=0' : ''}${background === 'light' ? '&bg=light' : ''}${solo?.length ? `&solo=${solo.map(encodeURIComponent).join(',')}` : ''}${orbit && !camera ? `&orbit=${orbit.yaw},${orbit.pitch},${orbit.distance ?? 1}` : ''}${camera ? `&cam=${camera.position.join(',')}&look=${camera.target.join(',')}${camera.fov ? `&fov=${camera.fov}` : ''}` : ''}`, editorUrl).href;
       const run = await runChrome(chrome, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
         `--user-data-dir=${profile}`, `--window-size=${width ?? 960},${height ?? 540}`, '--virtual-time-budget=6000', `--screenshot=${out}`, `${url}&run=${nonce}`], RENDER_TIMEOUT_MS);
-      try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome may still hold files briefly */ }
+      try { rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }); } catch { /* Chrome still holds it */ }
       let raw: string | undefined;
       try { if (existsSync(statusPath)) raw = readFileSync(statusPath, 'utf8'); }
       finally { rmSync(statusPath, { force: true }); }

@@ -53,14 +53,15 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] Fireball: simulated preset · owner: better but not right yet · 2026-10-21
 - [x] Slash crescent component (anime flying sword cut: white core, blue rim, glow, streaks, belly first, stretches + fades; knobs length, thickness, travel, cut angle, glow, streaks, colour), default vertical cut · [SAW] work/at/slash/strip.png, clip work/at/slash/all.mp4 · owner not yet seen · 2026-12-14
 - [ ] BROKEN-ish Slash crescent at a diagonal/horizontal Cut angle: the half lying along the flight line overlaps itself and blows out white, the other half shows the strand comb · [SAW] work/at/slash/diag/strip.png · 2026-12-14
-- [ ] Slash crescent in engine exports (Roblox, Godot, Unreal, Unity) · untested · 2026-12-14
+- [x] Slash crescent in Godot and Unity exports (was 7 thin lines: the crescent exported black) · [SAW] work/audit/compare/before-after.png · 2026-12-23
+- [ ] Slash crescent in the Roblox export (same fix; not opened in Studio) · untested · 2026-12-23
 - [x] OffsetAnchor Angle / Angle axis (turns the offset; one knob rotates a shape built from offset anchors) · [RAN] tests/v2-to-particles · 2026-12-14
 - [x] render-layer-clips spec "controls" (set knob values) · [SAW] diagonal clip work/at/slash/diag/all.mp4 · 2026-12-14
 - [x] Simulated sprites in the library (sim-fireball, sim-flame, sim-smoke-wispy, sim-explosion…) · [RAN] tests + listed in the Sprite dropdown · 2026-10-21
 - [x] Emitter Axis "follow motion" · [RAN] tests/v2-follow-motion · 2026-10-21
 - [x] MotionTrail Width over trail · [RAN] tests/v2-motion-trail-width · 2026-10-21
 - [x] MotionTrail Spiral · [RAN] tests/v2-trail-spiral + [SAW] Force Lance close-up · 2026-10-21
-- [ ] Engine exports of follow motion / trail width / spiral (Roblox, Godot, Unreal, Unity) · not built (gap) · 2026-10-21
+- [x] Engine exports of follow motion / trail width / spiral (Roblox, Godot, Unreal, Unity) · built 2026-10-30, see H-01b · Godot/Unity trails re-checked [SAW] grid motion-trail* · 2026-12-23
 - [x] Layer clips for breakdown videos (tools/render-layer-clips.ts) · [SAW] 7 clips · 2026-10-21
 - [x] Godot export of the 10 Arcane effects matches the tool (Helix/Arc pink, Summon riders + trails) · [SAW] work/compare/cmp3-*.png · 2026-10-28
 - [ ] Unreal export of the 10 Arcane effects: all 10 render with head/impact glows (Bolt, Needle, Orb), Blessing halo, Nova node glows; close by eye: Bolt/Needle/Orb/Blessing/Pulse/Helix/Arc/Summon (owner not asked); still off: glow halos smaller/dimmer than tool, floor light pools too strong, Charge sparks sparse, Arc side sparks missing, Nova haze faint · [SAW] work/compare/fix4-vs-tool.png · 2026-10-29
@@ -93,7 +94,7 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] BACKLOG Unity: Arcane Charge sparks a little tighter than the editor after the attract calibration (Unity force law is not a constant pull) · [SAW] unity-attract-ba.png · 2026-10-30
 - [ ] BACKLOG Unity (grid): light a little yellower than the editor; flat rings a little dimmer · [SAW] grid · 2026-10-29
 - [x] Godot flat sprite cell (UV cut), positioned bursts, attract, collision, noise, drag, screen flash · [SAW] grid · 2026-10-30
-- [ ] Godot: random-cell flat quads now draw one cell (cell 0) instead of the whole sheet, reported as approximated · [PROXY] scene output checked, not rendered · 2026-10-30
+- [x] Godot: flat and velocity-stretched sprites from a sheet show one cell each (each particle picks its own) · [SAW] grid sprite-flat, world-axis, velocity-stretch · 2026-12-23
 - [x] Unreal: shape primitives, point cone, static ribbons, sRGB ribbon colour, flat sprites, light scale, positioned bursts, mesh particles · [SAW] grid unreal · 2026-10-30
 - [x] Unreal mesh particles: random size, random orientation (axis-angle), ambient fill in the lit material · [SAW] work/compare/ue-mesh-zoom.png · 2026-10-30
 - [ ] BACKLOG Unreal (grid): mesh rocks paler (cream vs tan) than the editor · [SAW] ue-mesh-zoom · 2026-10-30
@@ -112,3 +113,29 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] BROKEN Unreal attract motes barely move toward the orb (pull near zero; stopped after 4 tries, see STATE) · [SAW] pu-v2 · 2026-11-02
 - [x] Roblox side-by-side video of the 10 Arcane effects · [RAN] work/video/roblox-vs-editor.mp4, all 10 synced · 2026-11-02
 - [ ] BACKLOG Roblox Charge motes spread 2x wider (no attraction force in Roblox), Bolt/Orb white sparkles around the head · [SAW] rb-mid · 2026-11-02
+
+## Audit 2026-12-23 (editor, exports, code cleanup)
+- [x] Flamethrower and shadow puff in Godot look like the editor (each particle showed the whole sprite sheet) · [SAW] work/audit/compare/before-after.png · 2026-12-23
+- [x] Exports keep the editor's draw order: the flamethrower's white-hot core is back in Godot and Unity · [SAW] same sheet · 2026-12-23
+- [x] Particles born from other particles keep the parent's speed in Godot and Unity (Spark aftershock pops, flamethrower smoke) · [SAW] same sheet · 2026-12-23
+- [x] Godot: opening bursts and repeated bursts all fire · [SAW] shadow-puff, rain-splash side by side · 2026-12-23
+- [x] Godot: beams land on the same frame as their flash and impact; a screen flash snaps on instead of fading in from the start · beams [SAW] lightning-strike ticks 23-27, flash [RAN] tests/v2-godot-export · 2026-12-23
+- [x] Unity: the changed C# scripts compile and all 52 grid cases + 13 effects render · [RAN] render-unity.mjs, exit 0 · 2026-12-23
+- [x] Unreal: the changed importer compiles and draws the flamethrower with its bright core · [SAW] work/unreal/audit_flamethrower.png · 2026-12-23
+- [x] Editor after the code split: drag an anchor (saved to the millimetre), undo, play, save a pack and open it again · [RAN] clicked through in the browser · 2026-12-23
+- [x] First-time-user check: new effect, add a component, all four engine exports download, no page errors · [RAN] tools/first-user-check.mjs on the local editor · 2026-12-23
+- [x] Unreal: heavy effects import at all (lightning asked for 237 Niagara emitters, Arcane lance 519, slash crescent 207: the PC ran out of memory; now 50 at most, about 1 minute and 6 GB) · [RAN] slash crescent, lightning strike, wind whirl, Arcane lance · 2026-12-23
+- [x] Unreal: those four look like the editor, each strip in its own colour, the bolt on the same tick as its sparks · [SAW] work/audit/compare/unreal.png · 2026-12-23
+- [x] Unreal: importing a newer export over an older one replaces it (`-Replace`); it used to keep the old beams and then fail · [RAN] crescent once, lightning twice · 2026-12-23
+- [x] Unity: a stream plus a burst in one emitter both show in captured frames (Play mode was already right) · [SAW] shadow puff, earth upheaval · 2026-12-23
+- [ ] Unreal: water, wind gust/cut, shadow tendril/collapse, light pulse/cone/blessing, force lance after the emitter limit · [PROXY] counts tested, not opened in Unreal · 2026-12-23
+- [x] Source/Target: every shot keeps its shape whichever way Target is (energy bolts, water, fireball, lightning no longer bend sideways or start backwards; slash crescent no longer flies back to front; flamethrower lights, flash and stand turn; whirl faces Target) · [SAW] bolt, water, crescent, flamethrower: work/audit/compare/source-target.png · [RAN] all 53 components, tests/v2-source-target · 2026-12-23
+- [x] Target on top of Source: fire jets, gusts and the flamethrower still play (they used to fail) · [SAW] flamethrower · [RAN] all 53 components · 2026-12-23
+- [x] Moving Target farther at a set speed lengthens the effect so the hit is not cut off (editor and AI tools; undo works) · [RAN] clicked through, 120 to 182 ticks · 2026-12-23
+- [x] Remove an extra anchor (x in the Anchors list; refused while in use) + AI tools vfx_remove_anchor, vfx_set_component_anchor · [RAN] clicked through + tool run · 2026-12-23
+- [ ] Source/Target fixes seen in an exported effect · [PROXY] exports use the same compiled effect, not opened in an engine · 2026-12-23
+- [ ] BACKLOG Aim at a moving target in game: only the Roblox player can; Unity, Unreal and Godot play the direction they were exported with · 2026-12-23
+- [ ] Roblox: draw order, inherited speed, trail fade, camera shake, no leftover ScreenGui after a flash · [PROXY] tests only, not opened in Studio · 2026-12-23
+- [ ] Camera shake in exports (Godot, Unity, Roblox) · [PROXY] tests only, not seen in motion · 2026-12-23
+- [ ] Your own imported textures arrive in Unity, Unreal and Godot exports · [PROXY] package contents tested, not opened in an engine · 2026-12-23
+- [ ] BACKLOG Slash crescent cannot be duplicated in one effect (1034 connections, the limit is 1024) · 2026-12-23

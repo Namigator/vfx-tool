@@ -65,7 +65,7 @@ vfx_new_document { template: "blank", id: "proj" }
 vfx_set_document { docId: "proj", durationTicks: 150 }
 
 # Arc Source -> Target, and the moving anchor that follows it
-vfx_add_node { docId: "proj", type: "BezierPath", id: "arc", params: { startHandle: [2.6, 0.53, 0], endHandle: [-2.6, 0.53, 0], samples: 64 } }
+vfx_add_node { docId: "proj", type: "BezierPath", id: "arc", params: { startHandle: [2.6, 0.53, 0], endHandle: [-2.6, 0.53, 0], samples: 64, turnWithTarget: true } }
 vfx_connect { docId: "proj", from: "node-source.out", to: "arc.start" }
 vfx_connect { docId: "proj", from: "node-target.out", to: "arc.end" }
 vfx_add_node { docId: "proj", type: "Schedule", id: "flight", params: { startTicks: 0, durationTicks: 60, mode: "window" } }

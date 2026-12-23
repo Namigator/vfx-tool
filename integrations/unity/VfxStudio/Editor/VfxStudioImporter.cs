@@ -120,6 +120,8 @@ namespace VfxStudio.EditorTools
             {
                 var fx = root.AddComponent<VfxStudioEffect>();
                 fx.effectJson = json;
+                // The group keeps the layers' order among themselves; the effect as a whole still sorts by distance in the world.
+                if (d.emitters.Any(e => e.order > 0) || d.ribbons.Any(b => b.order > 0)) root.AddComponent<SortingGroup>();
                 var systems = new List<ParticleSystem>();
                 foreach (var e in d.emitters)
                 {
@@ -311,6 +313,15 @@ namespace VfxStudio.EditorTools
 
         static ParticleSystem.MinMaxCurve Range(float a, float b) => Mathf.Approximately(a, b) ? new ParticleSystem.MinMaxCurve(a) : new ParticleSystem.MinMaxCurve(Mathf.Min(a, b), Mathf.Max(a, b));
 
+        /// <summary>Spin speed (rad/s) per particle, following the editor's spin-over-life curve when there is one.</summary>
+        static ParticleSystem.MinMaxCurve Spin(VfxEmitterData e)
+        {
+            float a = e.angularVelocityMinDeg * Mathf.Deg2Rad, b = e.angularVelocityMaxDeg * Mathf.Deg2Rad;
+            if (e.spinKeysT == null || e.spinKeysT.Length == 0) return Range(a, b);
+            float peak = Mathf.Max(1e-4f, Mathf.Max(Mathf.Abs(a), Mathf.Abs(b)) * e.spinKeysV.Max(v => Mathf.Abs(v)));
+            return new ParticleSystem.MinMaxCurve(peak, Linear(e.spinKeysT, e.spinKeysV, a / peak), Linear(e.spinKeysT, e.spinKeysV, b / peak));
+        }
+
         static AnimationCurve Linear(float[] t, float[] v, float scale)
         {
             var keys = new Keyframe[t.Length];
@@ -413,8 +424,7 @@ namespace VfxStudio.EditorTools
             }
             if (e.hasNoise)
             {
-                // Our curl noise is an acceleration (m/s²); the Noise module offsets velocity: strength ~ amplitude x 0.15.
-                var n = ps.noise; n.enabled = true; n.strength = e.noiseAmplitude * 0.15f; n.frequency = Mathf.Max(0.05f, e.noiseFrequency);
+                var n = ps.noise; n.enabled = true; n.strength = e.noiseAmplitude * VfxStudioEffect.NoiseStrength; n.frequency = Mathf.Max(0.05f, e.noiseFrequency);
                 n.scrollSpeed = 0.5f; n.damping = true; n.octaveCount = 2; n.quality = ParticleSystemNoiseQuality.Medium;
             }
             // Packages with exact force data get attraction and swirl from VfxStudioEffect.ApplyFields (the editor's
@@ -448,7 +458,7 @@ namespace VfxStudio.EditorTools
             var col = ps.colorOverLifetime; col.enabled = true; col.color = new ParticleSystem.MinMaxGradient(ColorOverLife(e));
             if (!velocity && (e.angularVelocityMinDeg != 0f || e.angularVelocityMaxDeg != 0f))
             {
-                var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = Range(e.angularVelocityMinDeg * Mathf.Deg2Rad, e.angularVelocityMaxDeg * Mathf.Deg2Rad);
+                var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = Spin(e);
             }
             int frames = Mathf.Max(1, e.flipColumns) * Mathf.Max(1, e.flipRows);
             if (frames > 1)
@@ -470,7 +480,7 @@ namespace VfxStudio.EditorTools
             }
 
             var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterial = mat;
+            r.sharedMaterial = mat; r.sortingOrder = e.order;
             r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
             r.minParticleSize = 0f; r.maxParticleSize = 5f;
             r.alignment = ParticleSystemRenderSpace.View;
@@ -565,7 +575,7 @@ namespace VfxStudio.EditorTools
                     if (e.angularVelocityMinDeg != 0f || e.angularVelocityMaxDeg != 0f)
                     {
                         var rot = ps.rotationOverLifetime; rot.enabled = true; rot.separateAxes = true;
-                        var w = Range(e.angularVelocityMinDeg * Mathf.Deg2Rad, e.angularVelocityMaxDeg * Mathf.Deg2Rad);
+                        var w = Spin(e);
                         rot.x = w; rot.y = w; rot.z = w;
                     }
                     break;

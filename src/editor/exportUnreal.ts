@@ -2,7 +2,7 @@
 // package (fflate, already a project dependency) and returns it ready to download. Kept out of PreviewV2.tsx (only
 // a one-line button calls this) so the editor layout file stays uncluttered.
 import type { EffectDocumentV2 } from '../model/types.ts';
-import { spriteUrl } from '../assets/spriteUrl.ts';
+import { exportTextures } from './exportTextures.ts';
 
 export type UnrealExportResult = {
   blob: Blob;
@@ -22,24 +22,20 @@ function baseName(doc: EffectDocumentV2): string {
  * Roblox export in PreviewV2.tsx.
  */
 export async function exportUnrealZip(doc: EffectDocumentV2): Promise<UnrealExportResult> {
-  const [{ unrealEffectFrom }, { buildUnrealPackage }, { zipSync }] = await Promise.all([
-    import('../export/unreal/fromPlan.ts'), import('../export/unreal/package.ts'), import('fflate'),
+  const [{ unrealEffectFrom }, { forUnreal }, { buildUnrealPackage }, { zipSync }] = await Promise.all([
+    import('../export/unreal/fromPlan.ts'), import('../export/unreal/forUnreal.ts'), import('../export/unreal/package.ts'), import('fflate'),
   ]);
   const r = unrealEffectFrom(doc);
   if (!r.ok) throw new Error(`Unreal export failed: ${r.message}`);
   const e = r.value;
-  const textureBytes = new Map<string, Uint8Array>();
-  for (const t of e.textures) {
-    const res = await fetch(spriteUrl(t)).catch(() => null);
-    if (res?.ok) textureBytes.set(t, new Uint8Array(await res.arrayBuffer()));
-  }
-  const files = buildUnrealPackage(e, textureBytes);
+  const textureBytes = await exportTextures(e.textures, e.importedTextures);
+  const files = buildUnrealPackage(e, textureBytes), report = forUnreal(e).report;
   const base = baseName(doc);
   const zipInput: Record<string, Uint8Array> = {};
   for (const f of files) zipInput[`${base}/${f.path}`] = typeof f.bytes === 'string' ? new TextEncoder().encode(f.bytes) : f.bytes;
   const zipped = zipSync(zipInput, { level: 6 });
   const blob = new Blob([zipped as Uint8Array<ArrayBuffer>], { type: 'application/zip' });
-  const dropped = e.report.filter(x => x.level === 'dropped').length, approx = e.report.filter(x => x.level === 'approximated').length;
+  const dropped = report.filter(x => x.level === 'dropped').length, approx = report.filter(x => x.level === 'approximated').length;
   const missingTex = e.textures.filter(t => !textureBytes.has(t));
   const summary = `Unreal export: ${e.emitters.length} emitters, ${e.ribbons.length} ribbon layers, ${e.lights.length} lights. ${approx} approximated, ${dropped} left out${missingTex.length ? `, ${missingTex.length} texture(s) missing` : ''} - see report.md in the zip.`;
   return { blob, fileName: `${base}.unreal.zip`, summary };

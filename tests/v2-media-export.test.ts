@@ -1,7 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -12,6 +10,7 @@ import { frameTicks, mediaExtension, resolveMediaOptions, sequenceNames, sheetLa
 import { acesSrgb, blitFrame, compositeOver, matteFrame, meanAbsDifference, opaqueFrame } from '../src/export/media/matte.ts';
 import { downscaleRgba, encodePngRgba } from '../src/export/media/png.ts';
 import { encodeGif, encodePngSequenceZip, gifDelaysMs, packSheet } from '../src/export/media/encoders.ts';
+import { tempDir } from './tempDir.ts';
 
 // ---------- sheet packing / tick sampling ----------
 test('frame ticks sample every 60/fps ticks across the whole effect (end exclusive)', () => {
@@ -253,7 +252,7 @@ test('transparent GIF marks one palette entry transparent', () => {
 
 // ---------- MCP tool ----------
 async function connect() {
-  const root = mkdtempSync(join(tmpdir(), 'vfx-media-'));
+  const root = tempDir('vfx-media-');
   const [a, b] = InMemoryTransport.createLinkedPair();
   const server = createVfxServer({ root, chromePath: join(root, 'no-such-chrome.exe') });
   const client = new Client({ name: 'test', version: '0' });

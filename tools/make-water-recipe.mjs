@@ -30,7 +30,7 @@ for (const [file, V] of Object.entries(VARIANTS)) {
   wire('node-target.out', 'pool.anchor');
 
   // ---- Liquid body: arched Bezier revealed over the travel time, stops at 84 and fades by 108 ----
-  add('BezierPath', 'arc', { startHandle: [1.2, V.arch, 0], endHandle: [-0.6, V.arch * 0.9, 0], samples: 64 });
+  add('BezierPath', 'arc', { startHandle: [1.2, V.arch, 0], endHandle: [-0.6, V.arch * 0.9, 0], samples: 64, turnWithTarget: true });
   wire('node-source.out', 'arc.start'); wire('node-target.out', 'arc.end');
   add('RevealPath', 'reveal');
   // The body reveals with the head's travel progress, so the Travel time knob keeps them in step.

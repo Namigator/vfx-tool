@@ -5,12 +5,13 @@ import type { AiConnection, AiRequest, AiReply } from '../ai/types.ts';
 import { AI_EDIT_FIELDS, runAiSession, type AiSessionResult } from '../ai/session.ts';
 import { renderAiFrames } from '../ai/render.ts';
 import { requestAiDirect } from '../ai/direct.ts';
+import { MODEL_TIMEOUT_MS } from '../ai/provider.ts';
 
 type Props = { document: EffectDocumentV2; onEdit: (label: string, patches: Patch[]) => void };
 /** Gemini model ID verified working from the published site (2026-10-01); docs/ai-guide/assistant.md. */
 const GEMINI_DEFAULT_MODEL = 'gemini-3-flash-preview';
 /** Model ID filled in when a provider is picked (the user can type any other). */
-const DEFAULT_MODELS: Record<string, string> = { gemini: GEMINI_DEFAULT_MODEL, anthropic: 'claude-sonnet-5-5' };
+const DEFAULT_MODELS: Record<string, string> = { gemini: GEMINI_DEFAULT_MODEL, anthropic: 'claude-sonnet-5-6' };
 /** Where to get a key (shown next to the key box). */
 const KEY_LINKS: Record<string, string> = { openai: 'https://platform.openai.com/api-keys', gemini: 'https://aistudio.google.com/apikey', anthropic: 'https://console.anthropic.com/settings/keys' };
 const roots = { openai: 'https://api.openai.com/v1', anthropic: 'https://api.anthropic.com/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta', custom: 'http://127.0.0.1:11434/v1' };
@@ -71,7 +72,8 @@ function AiPanel({ document: doc, onEdit }: Props) {
   };
   const request = async (input: AiRequest, signal?: AbortSignal): Promise<AiReply> => {
     if (!viaCompanion) return requestAiDirect(input, signal);
-    const r = await fetch(`${root()}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token.trim()}` }, body: JSON.stringify(input), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(70_000)]) : AbortSignal.timeout(70_000) });
+    const timeout = AbortSignal.timeout(MODEL_TIMEOUT_MS + 10_000); // The companion gives up first and says why.
+    const r = await fetch(`${root()}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token.trim()}` }, body: JSON.stringify(input), signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
     const body = await r.json(); if (!r.ok) throw new Error(body.error || `Companion returned HTTP ${r.status}.`); return body;
   };
   const start = async (test: boolean) => {

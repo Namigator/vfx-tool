@@ -984,6 +984,14 @@
   "vfx_connect",
   {
    "docId": "wind",
+   "from": "node-target.out",
+   "to": "swirl.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "wind",
    "from": "swirl.particles",
    "to": "wispdrag.particles"
   }

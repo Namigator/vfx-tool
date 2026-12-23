@@ -13,13 +13,15 @@ export function captureStatusHandler(root: string) {
   return async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     if (req.url?.split('?')[0] !== '/__vfx/capture-status') { next(); return; }
     if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
-    let body = '';
+    const chunks: Buffer[] = [];
+    let size = 0;
     try {
       for await (const chunk of req) {
-        body += chunk.toString();
-        if (Buffer.byteLength(body) > 64 * 1024) { res.statusCode = 413; res.end(); return; }
+        chunks.push(Buffer.from(chunk)); size += chunk.length;
+        if (size > 64 * 1024) { res.statusCode = 413; res.end(); return; }
       }
     } catch { res.statusCode = 400; res.end(); return; }
+    const body = Buffer.concat(chunks).toString('utf8');
     let status: ReturnType<typeof parseCaptureStatus>;
     try { status = parseCaptureStatus(body); } catch { res.statusCode = 400; res.end(); return; }
     try {

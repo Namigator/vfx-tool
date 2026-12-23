@@ -56,6 +56,7 @@ for (let k = 0; k < N; k++) {
   add('OffsetAnchor', `s${k}a`, { offset: [r(lead), r(u * HALF), 0], angle: 0, angleAxis: [0, 0, 1] });
   add('OffsetAnchor', `s${k}b`, { offset: [r(lead), r(u * HALF * STRETCH), 0], angle: 0, angleAxis: [0, 0, 1] });
   wire('node-source.out', `s${k}a.anchor`); wire('node-target.out', `s${k}b.anchor`);
+  wire('node-target.out', `s${k}a.aim`); wire('node-source.out', `s${k}b.from`); // the blade faces the shot
   add('LinePath', `s${k}line`, { samples: 2 }); wire(`s${k}a.out`, `s${k}line.start`); wire(`s${k}b.out`, `s${k}line.end`);
   add('PathFollower', `s${k}head`, { durationTicks: TRAVEL, easing: 'easeOut' });
   wire(`s${k}line.paths`, `s${k}head.paths`); wire('flight.window', `s${k}head.window`);

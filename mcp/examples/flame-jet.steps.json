@@ -470,7 +470,8 @@
      -0.1,
      0
     ],
-    "dropToGround": false
+    "dropToGround": false,
+    "tilt": true
    }
   }
  ],
@@ -480,6 +481,14 @@
    "docId": "flame-jet",
    "from": "node-source.out",
    "to": "centeranchor.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "flame-jet",
+   "from": "node-target.out",
+   "to": "centeranchor.aim"
   }
  ],
  [

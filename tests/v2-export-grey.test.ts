@@ -8,8 +8,10 @@ import { multiplyColors } from '../src/graph/toParticles.ts';
 import { applyGrade, greyTextured, hueRotate, rgbToHsv } from '../src/graph/recolor.ts';
 import { unrealEffectFrom } from '../src/export/unreal/fromPlan.ts';
 import { buildUnrealPackage } from '../src/export/unreal/package.ts';
+import type { UeRibbon } from '../src/export/unreal/types.ts';
 import { godotSceneFrom } from '../src/export/godot/scene.ts';
 import { robloxEffectFrom } from '../src/export/roblox/fromPlan.ts';
+import type { RbxBeamLayer } from '../src/export/roblox/types.ts';
 import { writeRbxmx } from '../src/export/roblox/rbxmx.ts';
 
 const hue = (rgb: readonly number[]) => rgbToHsv(rgb)[0];
@@ -43,8 +45,10 @@ for (const name of ['ab07-arcane-helix', 'ab08-arcane-arc']) {
       const want = hue(rgb(hueRotate(applyGrade(multiplyColors(l.color, grey.hue), l.grade), l.hueShift).srgb));
       assert.ok(distance(want, 310) < 40, `comparison colour is pink/purple: ${want}`);
       const id = l.nodeId.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 60);
-      const ribbon = written.ribbons.find(b => b.name === id)!;
-      const beam: (typeof rb.value.beams)[number] = rb.value.beams.find(b => b.name === id)!;
+      const ribbon: UeRibbon = ue.value.ribbons.find(b => b.name === id)!;
+      // Over the emitter budget the package merges layers; each keeps its colour as a style.
+      assert.equal(written.ribbons.flatMap(b => b.styles ?? [b]).some(b => JSON.stringify(b.color) === JSON.stringify(ribbon.color)), true, 'the package draws this layer in its pink');
+      const beam: RbxBeamLayer = rb.value.beams.find(b => b.name === id)!;
       const godot = data.layers.find(b => b.name === id)!;
       assert.equal(ribbon.textureFile, file);
       assert.equal(beam.textureKey, key);

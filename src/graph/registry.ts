@@ -198,11 +198,11 @@ function attract(): NodeSpec {
 
 function vortex(): NodeSpec {
   return node('Vortex', {
-    inputs: [port({ id: 'particles', label: 'Particles', type: 'particles', required: true }), port({ id: 'anchor', label: 'Anchor', type: 'anchor', required: true })],
+    inputs: [port({ id: 'particles', label: 'Particles', type: 'particles', required: true }), port({ id: 'anchor', label: 'Anchor', type: 'anchor', required: true }), port({ id: 'aim', label: 'Aim', type: 'anchor' })],
     outputs: [port({ id: 'particles', label: 'Particles', type: 'particles' })],
     parameters: [
       forceStrength(),
-      param({ id: 'axis', label: 'Axis', type: 'vec3', unit: 'none', default: [0, 1, 0], min: -1, max: 1 }),
+      param({ id: 'axis', label: 'Axis', type: 'vec3', unit: 'none', default: [0, 1, 0], min: -1, max: 1, description: 'Line the particles swirl around. With Aim connected, write it for a shot along +X ([1, 0, 0] = around the line of flight) and it turns with the shot.' }),
       param({ id: 'tangential', label: 'Tangential', type: 'number', unit: 'metersPerSecondSquared', default: 3, min: -100, max: 100, description: 'Swirl strength (sign sets the direction).' }),
       param({ id: 'inward', label: 'Inward', type: 'number', unit: 'metersPerSecondSquared', default: 1, min: -100, max: 100, description: 'Pull toward the axis (negative pushes out).' }),
       param({ id: 'falloff', label: 'Radius falloff', type: 'number', unit: 'meter', default: 1, min: 0.01, max: 20 }),
@@ -341,13 +341,14 @@ function forceStrength(): ParameterSpec {
 /** 05 OffsetAnchor: a fixed document-space offset from another anchor (chainable; disabled = pass-through). */
 function offsetAnchor(): NodeSpec {
   return node('OffsetAnchor', {
-    inputs: [port({ id: 'anchor', label: 'Anchor', type: 'anchor', required: true })],
+    inputs: [port({ id: 'anchor', label: 'Anchor', type: 'anchor', required: true }), port({ id: 'aim', label: 'Aim', type: 'anchor' }), port({ id: 'from', label: 'From', type: 'anchor' })],
     outputs: [port({ id: 'out', label: 'Out', type: 'anchor' })],
     parameters: [
       param({ id: 'offset', label: 'Offset', type: 'vec3', unit: 'meter', default: [0, 1, 0], min: -100, max: 100 }),
       param({ id: 'dropToGround', label: 'Drop to ground', type: 'boolean', unit: 'none', default: false, description: 'Follow the anchor sideways but sit on the ground (height = Offset Y). For ground rings, scorch marks and light pools under a moving Target.' }),
       param({ id: 'angle', label: 'Angle', type: 'number', unit: 'radian', default: 0, min: -2 * Math.PI, max: 2 * Math.PI, description: 'Turns the Offset by this angle about Angle axis before it is applied. One number, so one knob can turn a whole shape built from offset anchors (the tips of a crescent, a fan of points). 0 = offset as written.' }),
       param({ id: 'angleAxis', label: 'Angle axis', type: 'vec3', unit: 'none', default: [0, 0, 1], min: -1, max: 1, description: 'Axis the Offset turns about (normalized internally; must not be zero). Default z = turning in the side-view picture plane.' }),
+      param({ id: 'tilt', label: 'Tilt with aim', type: 'boolean', unit: 'none', default: false, description: 'With Aim or From connected: also tilt the Offset up and down toward the aim (a lamp along a flame, a part on a barrel). Off = turn sideways only, so up stays up.' }),
     ],
     disabledBehavior: 'bypass',
     bypass: { input: 'anchor', output: 'out' },
@@ -790,12 +791,13 @@ function linePath(): NodeSpec {
 function bezierPath(): NodeSpec {
   const handle = (id: string, label: string) => param({
     id, label, type: 'vec3', unit: 'meter', default: [0, 1, 0], min: -PATH_EXTENT_METERS, max: PATH_EXTENT_METERS,
-    description: 'World-space offset from the matching endpoint to its cubic control point.',
+    description: 'Offset from the matching endpoint to its cubic control point, in world axes unless Turn with target is on.',
   });
   return node('BezierPath', {
     inputs: endpointInputs(),
     outputs: [pathsOut()],
-    parameters: [handle('startHandle', 'Start handle'), handle('endHandle', 'End handle'), samplesParam(48)],
+    parameters: [handle('startHandle', 'Start handle'), handle('endHandle', 'End handle'), samplesParam(48),
+      param({ id: 'turnWithTarget', label: 'Turn with target', type: 'boolean', unit: 'none', default: false, description: 'Handles are written for a shot along +X and turn with Start → End, so the curve keeps its shape whichever way the Target is. They also shorten when the two points are closer than the handle.' })],
     disabledBehavior: 'empty',
   });
 }

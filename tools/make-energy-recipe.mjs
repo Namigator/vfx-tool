@@ -48,7 +48,7 @@ for (const [file, V] of Object.entries(VARIANTS)) {
 
   // ---- Travel: shallow Bezier arc, PathFollower; the flight window stays open so the trail drains at the target ----
   const h = V.bend * 4 / 3; // Cubic Bezier peak = .75 × handle height, so the arc rises by V.bend.
-  add('BezierPath', 'arc', { startHandle: [2.6, h, 0], endHandle: [-2.6, h, 0], samples: 64 });
+  add('BezierPath', 'arc', { startHandle: [2.6, h, 0], endHandle: [-2.6, h, 0], samples: 64, turnWithTarget: true });
   wire('node-source.out', 'arc.start'); wire('node-target.out', 'arc.end');
   add('Schedule', 'flight', { startTicks: CHARGE, durationTicks: END - CHARGE, mode: 'window' });
   add('PathFollower', 'ball', { durationTicks: V.travel, easing: 'linear', speed: 0 }); // Speed 0 = duration mode (Travel ticks); the Speed knob switches to speed mode.

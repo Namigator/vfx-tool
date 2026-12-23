@@ -23,6 +23,8 @@
 -- Without them the model's own settings apply (Studio Properties, no code): the VfxColor Color3Value (white = the
 -- authored colours) and the VfxHueShift NumberValue (degrees).
 --
+-- options.cameraShake (default 1) scales the effect's camera shake, 0 turns it off.
+--
 -- EffectPlayer.create(...) returns the same object plus update(dt) / isDone() so a host can drive time itself
 -- (used by tools/roblox-check.mjs); options.onEmit(emitter, count) is called for every :Emit.
 
@@ -32,7 +34,11 @@ local TICK_RATE = 60
 -- Thinnest beam drawn (studs): ~2 px at 30 studs, like the editor's bloomed hairline ribbons.
 local MIN_BEAM_WIDTH = 0.12
 
+-- Metres from the effect to the camera: the full shake up to the first, none from the second on.
+local SHAKE_FULL, SHAKE_NONE = 20, 60
+
 local EffectPlayer = {}
+local shakeCount = 0
 
 local function evalKeys(keys, t)
 	-- keys: { {tick, value}, ... } ascending; linear between keys, held outside.
@@ -143,6 +149,7 @@ export type Options = {
 	scale: number?,
 	color: Color3?,
 	hueShift: number?,
+	cameraShake: number?,
 }
 
 -- Right-handed frame (forward, up, side) around a direction; up follows +Y unless the direction is near vertical.
@@ -383,7 +390,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 					end
 				end
 			end
-			table.insert(trails, { d = d, part = part, trail = trail, rot = rel - rel.Position, home = Vector3.new(d.pos[1], d.pos[2], d.pos[3]) })
+			table.insert(trails, { d = d, part = part, trail = trail, brightness = trail.Brightness, rot = rel - rel.Position, home = Vector3.new(d.pos[1], d.pos[2], d.pos[3]) })
 			maxLifetime = math.max(maxLifetime, trail.Lifetime)
 		end
 	end
@@ -415,6 +422,10 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 	local phase = "run" -- run | tail | done
 	local stopped = false
 	local connection = nil
+	-- Declared before cleanup(): declared below it, cleanup saw a global nil and every play left its ScreenGui behind.
+	local flashGui: ScreenGui? = nil
+	local flashFrame: Frame? = nil
+	local shakeNow: { number }? = nil
 
 	local function placePart(s, p)
 		s.part.CFrame = CFrame.new(toWorld(p)) * worldRot * s.rot
@@ -492,7 +503,8 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		end
 		for _, t in ipairs(trails) do
 			t.trail.Enabled = false
-			t.pathI = 1
+			t.trail.Brightness = t.brightness
+			t.pathI, t.gainI = 1, 1
 			t.pos = t.home
 			placePart(t, t.pos)
 			t.trail:Clear()
@@ -848,6 +860,11 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				placePart(t, p)
 			end
 		end
+		local gain = d.gain
+		while gain and t.gainI <= #gain and gain[t.gainI][1] <= tick do
+			t.trail.Brightness = t.brightness * gain[t.gainI][2]
+			t.gainI += 1
+		end
 		local on = tick >= d.on and tick < d.off
 		if t.trail.Enabled ~= on then
 			t.trail.Enabled = on
@@ -978,6 +995,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			flashGui:Destroy()
 			flashGui, flashFrame = nil, nil
 		end
+		shakeNow = nil -- the next render step puts the camera back and unbinds itself
 		if connection then
 			connection:Disconnect()
 			connection = nil
@@ -995,8 +1013,6 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 
 	-- Screen flashes (client only): a full-screen frame, the strongest flash at this tick fading linearly like the editor.
 	local flashes = data.flashes
-	local flashGui: ScreenGui? = nil
-	local flashFrame: Frame? = nil
 	local function stepFlash(a: number)
 		if not flashes or #flashes == 0 or not RunService:IsClient() then
 			return
@@ -1035,6 +1051,51 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		frame.BackgroundTransparency = 1 - best
 	end
 
+	-- Camera shake (client only): added after the game's camera script each frame, so the game keeps control of its camera.
+	local shake = data.shake
+	local shakeStrength = opts.cameraShake or 1
+	local shakeBinding: string? = nil
+	local shakeBase, shakeShown = CFrame.identity, nil :: CFrame?
+	local function applyShake()
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		-- A camera no script moves still holds last frame's shaken CFrame: go on from where it really stands.
+		local base = if shakeShown and cam.CFrame == shakeShown then shakeBase else cam.CFrame
+		local now = shakeNow
+		if not now then
+			cam.CFrame = base
+			RunService:UnbindFromRenderStep(shakeBinding :: string)
+			shakeBinding, shakeShown = nil, nil
+			return
+		end
+		local meters = (base.Position - toWorld(Vector3.zero)).Magnitude / data.studsPerMeter
+		local near = shakeStrength * (1 - math.clamp((meters - SHAKE_FULL) / (SHAKE_NONE - SHAKE_FULL), 0, 1))
+		local offset = worldRot:VectorToWorldSpace(Vector3.new(now[1], now[2], now[3])) * near
+		shakeBase = base
+		cam.CFrame = (base + offset) * CFrame.Angles(0, 0, now[4] * near)
+		shakeShown = cam.CFrame
+	end
+	local function stepShake(a: number)
+		if not shake or shakeStrength <= 0 or not RunService:IsClient() then
+			return
+		end
+		shakeNow = nil
+		for _, s in ipairs(shake) do
+			local t = a - s.tick
+			if t >= 0 and t < #s.frames - 1 then
+				shakeNow = lerpFlat(s.frames[math.floor(t) + 1], s.frames[math.floor(t) + 2], t % 1)
+			end
+		end
+		if shakeNow and not shakeBinding then
+			shakeCount += 1
+			local name = "VfxShake" .. shakeCount
+			shakeBinding = name
+			RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, applyShake)
+		end
+	end
+
 	local player = {}
 
 	function player.update(dt: number)
@@ -1059,6 +1120,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			end
 			updateMeshes(a)
 			stepFlash(a)
+			stepShake(a)
 			if tick >= duration then
 				finishRun()
 			end

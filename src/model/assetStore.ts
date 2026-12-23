@@ -20,7 +20,7 @@ function openDb(): Promise<IDBDatabase> {
       make('blocks', ['id', 'revision']);
       make('preferences', 'key');
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => { req.result.onclose = () => { opening = null; }; resolve(req.result); };
     req.onerror = () => { opening = null; reject(req.error ?? new Error('IndexedDB open failed.')); };
   });
   return opening;
@@ -103,13 +103,17 @@ export function unusedAssetHashes(stored: readonly string[], referenceTexts: rea
   return stored.filter(h => !used.has(h));
 }
 
+export type ProjectStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void; close(): void };
+
 /**
  * Project shelf and trash in IndexedDB (13: named documents must not be squeezed by the ~5 MB localStorage
  * quota). A synchronous key/value view over the `preferences` store: values for `keys` are loaded once into
  * memory, reads are synchronous, writes update memory at once and persist in the background (failures are
  * reported through onError, never thrown). Values still in localStorage from before are migrated once.
+ * Several open tabs share the store: a write is announced to the others, so none saves over it with an older list
+ * (onChange runs after another tab's write arrived).
  */
-export async function openProjectStorage(keys: readonly string[], onError: (message: string) => void, merge: (key: string, stored: string, legacy: string) => string = (_k, stored) => stored): Promise<{ getItem(key: string): string | null; setItem(key: string, value: string): void } | null> {
+export async function openProjectStorage(keys: readonly string[], onError: (message: string) => void, merge: (key: string, stored: string, legacy: string) => string = (_k, stored) => stored, onChange: () => void = () => {}): Promise<ProjectStorage | null> {
   let db: IDBDatabase;
   try { db = await openDb(); } catch { return null; }
   const mem = new Map<string, string>();
@@ -136,13 +140,19 @@ export async function openProjectStorage(keys: readonly string[], onError: (mess
   } catch { return null; }
   // Migrated values leave localStorage only after they are safely in IndexedDB.
   for (const key of keys) { try { if (mem.has(key) && typeof localStorage !== 'undefined') localStorage.removeItem(key); } catch { /* best effort */ } }
+  let tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(`${DB_NAME}.preferences`);
+  if (tabs) tabs.onmessage = (e: MessageEvent<{ key: string; value: string }>) => { if (keys.includes(e.data.key)) { mem.set(e.data.key, e.data.value); onChange(); } };
   return {
     getItem: key => mem.get(key) ?? null,
     setItem: (key, value) => {
       mem.set(key, value);
-      const tx = db.transaction('preferences', 'readwrite');
-      tx.objectStore('preferences').put({ key, value });
-      tx.onabort = () => onError(`Could not save projects: ${tx.error?.message ?? 'storage quota?'}`);
+      void openDb().then(d => new Promise<void>((resolve, reject) => {
+        const tx = d.transaction('preferences', 'readwrite');
+        tx.objectStore('preferences').put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error ?? new Error('storage quota?'));
+      })).then(() => tabs?.postMessage({ key, value }), e => onError(`Could not save projects: ${e instanceof Error ? e.message : String(e)}`));
     },
+    close: () => { tabs?.close(); tabs = null; },
   };
 }

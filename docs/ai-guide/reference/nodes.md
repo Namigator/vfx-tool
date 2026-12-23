@@ -145,7 +145,7 @@ Timing gate. Outputs a timeWindow (needed by continuous emitters, sprites, light
 
 ### OffsetAnchor
 
-An anchor moved by a fixed offset from another anchor (a floor point under the Target, a point above a hand). With dropToGround it is projected onto the ground. Prefer it to a separate fixed document anchor for anything that must follow Target.
+An anchor moved by a fixed offset from another anchor (a floor point under the Target, a point above a hand). With dropToGround it is projected onto the ground. Prefer it to a separate fixed document anchor for anything that must follow Target. A sideways or forward offset belongs to one direction of the shot: write it for a shot along +X and connect Aim (to the Target; or From, to the Source, when it hangs on the Target) so it turns with the shot.
 
 - Category: Sources, timing and events; portability: core; disabled = passes its input straight through (anchor -> out); definition version 1.
 
@@ -154,6 +154,8 @@ An anchor moved by a fixed offset from another anchor (a floor point under the T
 | id | label | type | connections | required | domains |
 |---|---|---|---|---|---|
 | `anchor` | Anchor | anchor | one | yes | — |
+| `aim` | Aim | anchor | one | no | — |
+| `from` | From | anchor | one | no | — |
 
 **Outputs** (each output can feed any number of inputs)
 
@@ -169,6 +171,7 @@ An anchor moved by a fixed offset from another anchor (a floor point under the T
 | `dropToGround` | Drop to ground | boolean | — | `false` | — | — | resample | constant | booleanSignal | Follow the anchor sideways but sit on the ground (height = Offset Y). For ground rings, scorch marks and light pools under a moving Target. |
 | `angle` | Angle | number | radian | `0` | -6.28319..6.28319 | — | resample | constant | scalarSignal | Turns the Offset by this angle about Angle axis before it is applied. One number, so one knob can turn a whole shape built from offset anchors (the tips of a crescent, a fan of points). 0 = offset as written. |
 | `angleAxis` | Angle axis | vec3 | — | `[0, 0, 1]` | -1..1 | — | resample | constant | vec3Signal | Axis the Offset turns about (normalized internally; must not be zero). Default z = turning in the side-view picture plane. |
+| `tilt` | Tilt with aim | boolean | — | `false` | — | — | resample | constant | booleanSignal | With Aim or From connected: also tilt the Offset up and down toward the aim (a lamp along a flame, a part on a barrel). Off = turn sideways only, so up stays up. |
 
 ### EventDelay
 
@@ -439,6 +442,7 @@ Swirls particles around an axis through an anchor (tornado, whirlpool, void): ta
 |---|---|---|---|---|---|
 | `particles` | Particles | particles | one | yes | — |
 | `anchor` | Anchor | anchor | one | yes | — |
+| `aim` | Aim | anchor | one | no | — |
 
 **Outputs** (each output can feed any number of inputs)
 
@@ -451,7 +455,7 @@ Swirls particles around an axis through an anchor (tornado, whirlpool, void): ta
 | id | label | type | unit | default | range | choices | edit | domains | drive | description |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `strength` | Strength | number | normalized | `1` | 0..1 | — | live | constant/effectTime | scalarSignal | Gain on this force (0..1); drive with an EffectTimeCurve to ramp it over time. |
-| `axis` | Axis | vec3 | — | `[0, 1, 0]` | -1..1 | — | resample | constant | vec3Signal | Swirl axis direction (vector, normalized internally; must not be zero). [0,1,0] = swirl around vertical. |
+| `axis` | Axis | vec3 | — | `[0, 1, 0]` | -1..1 | — | resample | constant | vec3Signal | Line the particles swirl around. With Aim connected, write it for a shot along +X ([1, 0, 0] = around the line of flight) and it turns with the shot. |
 | `tangential` | Tangential | number | metersPerSecondSquared | `3` | -100..100 | — | resample | constant | scalarSignal | Swirl strength (sign sets the direction). |
 | `inward` | Inward | number | metersPerSecondSquared | `1` | -100..100 | — | resample | constant | scalarSignal | Pull toward the axis (negative pushes out). |
 | `falloff` | Radius falloff | number | meter | `1` | 0.01..20 | — | resample | constant | scalarSignal | Distance (m) over which the effect fades with distance from the axis anchor. |
@@ -794,7 +798,7 @@ Straight path from a start anchor to an end anchor.
 
 ### BezierPath
 
-Curved path between two anchors (arched stream, projectile arc). Arch controls the bulge.
+Curved path between two anchors (arched stream, projectile arc). Handles control the bulge; turn on Turn with target so the curve keeps its shape in every direction.
 
 - Category: Paths; portability: core; disabled = produces nothing; definition version 1.
 
@@ -815,9 +819,10 @@ Curved path between two anchors (arched stream, projectile arc). Arch controls t
 
 | id | label | type | unit | default | range | choices | edit | domains | drive | description |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `startHandle` | Start handle | vec3 | meter | `[0, 1, 0]` | -20..20 | — | resample | constant | vec3Signal | World-space offset from the matching endpoint to its cubic control point. |
-| `endHandle` | End handle | vec3 | meter | `[0, 1, 0]` | -20..20 | — | resample | constant | vec3Signal | World-space offset from the matching endpoint to its cubic control point. |
+| `startHandle` | Start handle | vec3 | meter | `[0, 1, 0]` | -20..20 | — | resample | constant | vec3Signal | Offset from the matching endpoint to its cubic control point, in world axes unless Turn with target is on. |
+| `endHandle` | End handle | vec3 | meter | `[0, 1, 0]` | -20..20 | — | resample | constant | vec3Signal | Offset from the matching endpoint to its cubic control point, in world axes unless Turn with target is on. |
 | `samples` | Samples | integer | — | `48` | 2..128 step 1 | — | resample | constant | scalarSignal | Vertices along the curve (more = smoother). |
+| `turnWithTarget` | Turn with target | boolean | — | `false` | — | — | resample | constant | booleanSignal | Handles are written for a shot along +X and turn with Start → End, so the curve keeps its shape whichever way the Target is. They also shorten when the two points are closer than the handle. |
 
 ### HelixPath
 

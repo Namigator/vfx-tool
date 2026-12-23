@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createF01Document } from '../src/graph/fixtures.ts';
 import { aiApplyPatches, runAiSession, type AiSessionOptions } from '../src/ai/session.ts';
-import type { AiFrame, AiRequest } from '../src/ai/types.ts';
+import type { AiRequest } from '../src/ai/types.ts';
 const response = (patches: unknown[] = [], done = false, summary = 'Edited the effect.') => ({ text: JSON.stringify({ summary, patches, ticks: [0, 20, 40], done }) });
 const make = (overrides: Partial<AiSessionOptions> = {}): AiSessionOptions => ({ document: createF01Document(), prompt: 'Move the source higher', connection: { provider: 'openai', baseUrl: 'http://localhost:1234/v1', model: 'test', vision: true }, maxRounds: 3, request: async () => response([], true), render: async (_d, ticks) => ticks.map(tick => ({ tick, image: 'data:image/png;base64,AAAA' })), ...overrides });
 const move = [{ op: 'set', path: ['anchors', 0, 'position', 1], value: 2 }];

@@ -10,6 +10,18 @@
 | Unity 6 | A folder package (effect.unity.json + textures + docs) imported by integrations/unity/VfxStudio into a prefab. | available (checked headless in Unity 6000.6, built-in pipeline) |
 | Godot 4 (`.tscn`) | GPUParticles3D scene with exact life curves, timing animation, lights. | available |
 
+## The same in every engine export
+
+- **Draw order** is kept: `renderOrderOffset`, then the order layers are wired into the output. Godot uses
+  `render_priority` (give your own glass or water a higher one if the effect must appear behind it), Unity a Sorting
+  Group, Unreal the renderers' sort hint, Roblox a small `ZOffset`.
+- **Colour over window** exports one colour plus the layer's brightness over the effect, so a gradient that ends in
+  black fades the layer out. A hue that changes over the window exports as the hue it ends on. Native Unreal trails keep full
+  brightness until they end.
+- **Inherited velocity** (children born from another particle) becomes one launch direction, spread and speed range
+  for the emitter.
+- **Imported textures** ship with the package as `imported-<id>.png` (Unreal, Unity, Godot); Roblox needs them uploaded.
+
 ## Recipe and pack
 
 - `vfx_save_document { docId, path }` / editor **Save .json**: the document only. Imported asset bytes are not in it
@@ -104,13 +116,15 @@ Roblox flipbooks must be 2×2, 4×4 or 8×8; other grids play as a single image.
 | Keyframed knobs | the first key's value (not animated) |
 | Forces that change over time | full strength |
 | Disc emission | Disc shape emitting along its normal |
-| Emission along a path | point emitter at the path start |
+| Emission along a path | up to 12 small emitters spaced along it |
 | Flat ground-facing sprites (rings) | camera-facing |
-| Light flicker | its average brightness; range capped at 60 studs |
+| Light flicker | kept (sampled 30 times a second); range capped at 60 studs |
 | Liquid material on a ribbon | plain translucent Beam |
-| Turbulence, vortex, attraction, ground bounce/collision | left out (particles fly straighter, pass through floors) |
-| Dissolve, rim glow, ribbon distortion | left out |
-| Screen flash, camera shake | left out |
+| Turbulence, vortex, attraction, ground bounce/collision | left out (particles fly straighter, pass through floors); gravity and drag that change over time are kept |
+| Dissolve | a plain fade that ends at the same moment |
+| Rim glow, ribbon distortion | left out |
+| Screen flash | a full-screen frame on the client |
+| Camera shake | kept, on the client; fades out from 20 to 60 m; `options.cameraShake = 0` turns it off |
 
 Heavy path effects get a warning when they need many Beam segments at once (mobile cost).
 
@@ -165,6 +179,8 @@ The plugin lives in the VFX-Tool repo at `integrations/unreal/VfxStudioImporter/
 3. Import a package:
    - **Commandlet** (headless, scriptable): `UnrealEditor-Cmd.exe <Project>.uproject -run=VfxStudioImport -Package="<path to the export folder>" -Dest=/Game/VFXStudio/<name>`
    - **Python console / editor utility script**: `unreal.VfxNiagaraImporter.import_package(package_dir, dest_path)`
+   - Over an earlier import: add `-Replace` (Python: a third argument `True`). It replaces the NiagaraSystem, including
+     edits made to it in Unreal; without it a headless import refuses and changes nothing.
 4. The importer reads `effect.json`, imports the textures, creates one Material Instance per blend-mode/texture
    combination from a material the plugin builds once (TextureSampleParameter2D, a flipbook/SubUV node when the IR
    has one, ParticleColor, additive vs translucent variants), chooses a stock Niagara emitter template per IR emitter
@@ -182,7 +198,10 @@ What the importer actually builds today (seen in UE 5.8 on the flamethrower, lig
 |---|---|
 | Spawn rate over time | the window's peak rate, emitting only inside the window (Emitter State: once, delayed to the start, lasting the window); ramps inside the window are flattened |
 | Bursts (up to 32, at the emitter's position) | one Spawn Burst Instantaneous each, timed exactly |
-| More bursts, or bursts at their own positions (smoke/embers born at flame deaths) | a steady rate with the same total over the bursts' span |
+| Bursts at their own positions (smoke/embers born at flame deaths), up to 16 | one emitter per burst, there |
+| Even more bursts | a stream with the same total that visits the burst places in order |
+| A rate and bursts on one emitter | two emitters |
+| A rate that changes over time | its average (same number of particles) |
 | Lifetime, speed range, direction and cone spread, gravity/acceleration, drag | kept (burst emitters get the Shape Location / Add Velocity / Gravity / Drag modules their template lacks) |
 | Opacity over life | **exact**: written into the templates' Scale Alpha curve |
 | Size over life | **exact**: a Scale Sprite Size module with a size curve over life (particles are born at the curve's first size) |
@@ -194,9 +213,12 @@ What the importer actually builds today (seen in UE 5.8 on the flamethrower, lig
 | Curl noise, attraction, vortex, ground collision | stock Curl Noise / Point Attraction (no falloff, particles reaching the core die) / Vortex / Collision modules before the force solver; the vortex has no distance falloff in Niagara, so far particles swirl a little harder |
 | Keyframed knobs | their tick-0 value |
 | Lights | one single-particle emitter each with a Niagara Light renderer: colour x peak intensity, radius, on/off timing, intensity track as its brightness over life (exponent falloff) |
-| Ribbons (lightning, streams, rings) | baked into static meshes (each path a cross of two strips, its width, end fade and per-path opacity): up to 6 shapes per layer, each shown for its share of the layer's visible time with the per-frame flicker kept as opacity; a bolt that re-forms every frame shows 6 shapes instead of every one; no texture |
+| Ribbons (lightning, streams, rings) | baked into static meshes (each path a cross of two strips, its width, end fade and per-path opacity): one mesh per shape the layer takes, up to 24 per layer, with the flicker kept as opacity; past 24, neighbouring shapes share one; no texture |
+| More than 50 Niagara emitters (each held ribbon shape counts as one; lightning, water, wind, lances, slash crescent) | all beams and single-head trails of one blend mode share one layer of up to 48 shapes, each strip keeping its own colour and soft edge. 74 emitters needed 9 GB of memory to import, 207 never finished |
 | Light position | kept (a light at the target lights the target) |
-| Mesh particles; dissolve, rim, distortion; screen flash, camera shake | left out |
+| Mesh particles, screen flash | exported; approximations are in report.md |
+| Dissolve | a plain fade that ends at the same moment |
+| Rim, distortion, camera shake | left out |
 | Glow | Unreal's own bloom/post-process (not exported) |
 
 ### Checking an import
@@ -209,7 +231,7 @@ the script does not judge it.
 ## Godot 4
 
 `vfx_export_godot { docId, path? }` (default `work/godot/<docId>/`) or the editor's **Export → Export Godot** (a zip)
-writes `<name>.tscn`, `Textures/*.png`, `README.md` and `report.md`, plus `ribbons.json` + `vfx_ribbons.gd` when the effect has beams. (When exporting a Godot game, add `*.json` to the export filter so the beam data is packed.)
+writes `<name>.tscn`, `Textures/*.png`, `README.md` and `report.md`, plus `ribbons.json` + `vfx_ribbons.gd` when the effect has beams and `vfx_shake.gd` when it shakes the camera. (When exporting a Godot game, add `*.json` to the export filter so the beam data is packed.)
 
 - Copy the folder into your project as `res://vfx_studio/<name>/` (the scene's texture paths point there) and instance
   the scene where the effect starts: its origin is the **Source** anchor. It plays once on load; call
@@ -223,15 +245,20 @@ writes `<name>.tscn`, `Textures/*.png`, `README.md` and `report.md`, plus `ribbo
 | VFX Studio | In Godot 4 |
 |---|---|
 | Size / colour / opacity over life | exact |
-| Rate over time, one burst, moving source, light intensity | exact timing (animation tracks) |
-| Many bursts | a steady rate over their span (same total) |
+| Rate over time, bursts (one node each, up to 16), moving source, light intensity | exact timing (animation tracks) |
+| Even more bursts | a stream with the same total that visits the burst places in order |
 | Drag | damping matched at launch speed (Godot damping is constant) |
 | Curl noise | turbulence with a small influence (check the look) |
-| Velocity-aligned sprites | Align Y with no billboard (no stretch) |
-| Burning-edge dissolve, rim glow | left out: tongues show crisp edges |
-| Beams/ribbons (lightning, streams, rings) | every path (trunk + branches) with its flicker/decay, baked per frame in `ribbons.json`, drawn by the bundled `vfx_ribbons.gd` as camera-facing strips; no texture scrolling/distortion |
-| Mesh particles, attraction, vortex, ground collision | not exported yet (report.md) |
-| Screen flash, camera shake | left out |
+| Velocity-stretched sprites, flat sprites from a sheet | kept, drawn by a small bundled shader that faces them like the editor and picks each particle's cell |
+| Trail behind one moving source | baked per frame in `ribbons.json`, like beams |
+| Trails behind many particles | `RibbonTrailMesh` on a second emitter with the same seed |
+| Burning-edge dissolve | a plain fade that ends at the same moment |
+| Rim glow | left out |
+| Beams/ribbons (lightning, streams, rings) | every path (trunk + branches) with its flicker/decay, baked per frame in `ribbons.json`, drawn by the bundled `vfx_ribbons.gd` as camera-facing strips; no distortion |
+| Mesh particles, attraction, vortex, ground collision | exported (meshes as OBJ, the vortex as a sampled vector field); approximations are in report.md |
+| Screen flash | exported |
+| Forces that change over time, sprites that fade at the floor or draw over everything, spin over life | kept |
+| Camera shake | kept (`CameraShake` node, `vfx_shake.gd`): sideways and up/down, fades out from 20 to 60 m; `strength = 0` turns it off |
 
 `node tools/godot-check.mjs <package-dir> [seconds]` builds a throwaway Godot project (camera, floor, glow), imports
 the package and renders frames with Godot's movie writer to `work/godot/<name>.png` (Godot: `VFX_GODOT`). Read it.
@@ -247,8 +274,8 @@ writes `effect.unity.json` (compact), `Textures/*.png`, `README.md` and `report.
   Particle System per emitter, Lights, and a `VfxStudioEffect` player (timing, bursts, moving sources, beams drawn by
   LineRenderers). The prefab origin is the **Source** anchor; it plays on enable, `Play()` fires it again.
 - Units are metres, +Y up. **Z is mirrored** (Unity is left-handed): positions, directions and accelerations are
-  converted `(x, y, -z)`; a vortex's spin direction may need flipping by hand.
-- Light intensity = preview intensity x 0.1 (built-in pipeline scale). `sourceHeight` in effect.unity.json is how high
+  converted `(x, y, -z)`, a vortex keeps the editor's spin direction.
+- Light intensity = preview intensity x 0.15 (built-in pipeline scale). `sourceHeight` in effect.unity.json is how high
   the Source stood above the floor in the editor: place the prefab that high (hand / nozzle height).
 - Velocity-aligned sprites become Stretched Billboards. Unity runs a texture's horizontal axis along the motion and
   ignores rotation there, so the importer writes a quarter-turned copy of those sheets (`<sheet>.stretch.png`).
@@ -256,9 +283,10 @@ writes `effect.unity.json` (compact), `Textures/*.png`, `README.md` and `report.
   white without bloom. Add Bloom (URP Volume or Post Processing) for the editor's glow.
 - Check headless: `node tools/unity-check.mjs <package-dir> [ticks] [yaw] [pitch] [zoom]` imports into
   F:/Dev2/UnityVFXLab and renders PNGs to work/unity/frames (needs Unity; VFX_UNITY_EXE / VFX_UNITY_PROJECT).
-- Exact: timing, rate and burst schedule, lifetime, speed, size/colour/opacity over life, flipbooks, moving sources,
-  beam geometry per frame. Approximated (listed in `report.md`): curl noise, attraction, vortex (Force Fields),
-  ground collision, drag, beams without texture scrolling or distortion. Whatever is left out is also in `report.md`;
+- Exact: timing, rate and burst schedule, lifetime, speed, size/colour/opacity over life, spin over life, flipbooks,
+  moving sources, attraction, vortex, forces that change over time, camera shake (`VfxStudioEffect.cameraShake`, 0 =
+  off), beam geometry per frame. Approximated (listed in `report.md`): curl noise, ground collision, drag, dissolve (a
+  plain fade), beams without distortion. Whatever is left out is also in `report.md`;
   read it after every export.
 
 ## Choosing what to build for export

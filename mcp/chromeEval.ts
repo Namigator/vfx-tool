@@ -2,7 +2,7 @@
 // title says it is ready, evaluate an async expression in it and return the (JSON) value. Used by vfx_export_media, which
 // needs several frames out of ONE page session (the screenshot flag of vfx_render_frames gives a single image).
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -22,21 +22,24 @@ export type ChromeEvalOptions = {
 
 export async function chromeEval<T>(o: ChromeEvalOptions): Promise<T> {
   const profile = mkdtempSync(join(tmpdir(), 'vfx-media-'));
-  const port = 9600 + Math.floor(Math.random() * 600);
-  const proc = spawn(o.chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${o.width ?? 800},${o.height ?? 600}`,
+  const proc = spawn(o.chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${o.width ?? 800},${o.height ?? 600}`,
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', ...(o.gpu ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), 'about:blank'], { stdio: 'ignore' });
   let spawnError: Error | null = null;
   proc.on('error', e => { spawnError = e; });
   const timeoutMs = o.timeoutMs ?? 600_000;
   let ws: WebSocket | undefined;
-  const cleanup = () => { try { ws?.close(); } catch { /* ignore */ } try { proc.kill(); } catch { /* ignore */ } setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch { /* ignore */ } }, 800); };
+  const cleanup = () => { try { ws?.close(); } catch { /* ignore */ } try { proc.kill(); } catch { /* ignore */ } setTimeout(() => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }); } catch { /* Chrome still holds it */ } }, 800); };
   const deadline = Date.now() + timeoutMs;
   try {
     let target: { webSocketDebuggerUrl: string; type: string } | undefined;
     for (let i = 0; i < 75 && !target; i++) {
       await new Promise(r => setTimeout(r, 200));
       if (spawnError) throw new Error(`Could not start Chrome (${o.chrome}): ${(spawnError as Error).message}`);
-      try { target = ((await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as { webSocketDebuggerUrl: string; type: string }[]).find(t => t.type === 'page'); } catch { /* not up yet */ }
+      // Chrome picks a free port and writes it here, so this never talks to somebody else's Chrome.
+      try {
+        const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim();
+        target = ((await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as { webSocketDebuggerUrl: string; type: string }[]).find(t => t.type === 'page');
+      } catch { /* not up yet */ }
     }
     if (!target) throw new Error('Chrome did not open a debuggable page.');
     const socket = ws = new WebSocket(target.webSocketDebuggerUrl);

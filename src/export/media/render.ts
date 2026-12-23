@@ -88,7 +88,7 @@ const VISIBLE_THRESHOLD = 0.12;
 /** ... or when it covers at least this much of the background (0..1), so dim smoke counts too. */
 const VISIBLE_COVERAGE = 0.12;
 
-async function refineFit(vp: PreviewViewport, ticks: number[], o: MediaOptions, width: number, height: number, check: () => void): Promise<void> {
+async function refineFit(vp: PreviewViewport, ticks: number[], width: number, height: number, check: () => void): Promise<void> {
   const k = 160 / Math.max(width, height), w = Math.max(16, Math.round(width * k)), h = Math.max(16, Math.round(height * k));
   const step = Math.max(1, Math.ceil(ticks.length / REFINE_SAMPLES));
   vp.exportResize(w, h);
@@ -177,7 +177,7 @@ export async function renderMedia(doc: EffectDocumentV2, request: MediaRequest, 
       // Stage 2: the analytic bounds are conservative (padded by the largest sprite, drifting smoke and embers), so refine
       // from the pixels that actually show: render small previews across the tick range, measure the lit bounding box and
       // re-centre / zoom until it fills the frame. Glow is left out of the measurement (its soft halo would always reach the edges).
-      await refineFit(vp, ticks, options, width, height, check);
+      await refineFit(vp, ticks, width, height, check);
       if (o?.distance && o.distance !== 1) {
         const p = vp.cameraPose(), k = o.distance;
         vp.setCameraPose([p.target[0] + (p.position[0] - p.target[0]) * k, p.target[1] + (p.position[1] - p.target[1]) * k, p.target[2] + (p.position[2] - p.target[2]) * k], p.target);

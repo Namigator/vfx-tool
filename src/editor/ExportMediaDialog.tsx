@@ -4,6 +4,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { EffectDocumentV2 } from '../model/types.ts';
 import { defaultBackground, resolveMediaOptions, type MediaBackground, type MediaFormat } from '../export/media/layout.ts';
+import { downloadFile } from './download.ts';
 
 type Pose = { position: [number, number, number]; target: [number, number, number]; fov: number };
 export type ExportMediaProps = {
@@ -22,14 +23,6 @@ const FORMATS: { id: MediaFormat; label: string }[] = [
   { id: 'gif', label: 'GIF (animated)' }, { id: 'mp4', label: 'Video (MP4, WebM if needed)' }, { id: 'webm', label: 'Video (WebM)' },
 ];
 const SIZES = [64, 128, 256, 512, 1024];
-
-function save(bytes: Uint8Array, name: string, mime: string): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 export function ExportMediaDialog({ getDocument, getCameraPose, glow, onNote, onClose }: ExportMediaProps) {
   const doc = getDocument();
@@ -68,7 +61,7 @@ export function ExportMediaDialog({ getDocument, getCameraPose, glow, onNote, on
       const result = await renderMedia(d, { format, width, height, fps, startTick: start, endTick: end, background, glow: glowOn, ...(columns > 0 ? { columns } : {}), ...(pose ? { camera: { position: pose.position, target: pose.target, fov: pose.fov } } : { camera: 'fit' as const }), name: safeBaseName(d.name || d.id) },
         { onProgress: (done, total, phase) => setProgress({ done, total, phase }), cancelled: () => cancelRef.current }).catch(e => { if (e instanceof ExportCancelled) return null; throw e; });
       if (!result) { onNote('Export cancelled.'); setProgress(null); return; }
-      for (const f of result.files) save(f.bytes, f.name, f.mime);
+      for (const f of result.files) downloadFile(f.bytes, f.name, f.mime);
       const kb = Math.round(result.files.reduce((n, f) => n + f.bytes.length, 0) / 1024);
       onNote(`Exported ${result.frameCount} frame(s) of ${result.width}x${result.height} (${result.files.map(f => f.name).join(', ')}, ${kb} KB).${result.notes.length ? ' ' + result.notes.join(' ') : ''}`);
       setProgress(null);

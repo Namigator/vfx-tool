@@ -131,3 +131,27 @@ test('13 asset cleanup keeps every hash any document/revision/undo text mentions
   assert.ok(!r.ok && /quota/i.test(r.message), JSON.stringify(r));
   assert.equal(mem.get(DRAFT_KEY), 'previous');
 });
+
+test('a full browser store gives up old revisions, oldest first, so the newest work is still saved', async () => {
+  const { readRevisions } = await import('../src/model/persistence.ts');
+  const m = new Map<string, string>(), size = () => [...m.values()].reduce((n, v) => n + v.length, 0);
+  let room = Infinity;
+  const s = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (size() - (m.get(k)?.length ?? 0) + v.length > room) throw new Error('quota'); m.set(k, v); } };
+  const at = (n: number) => ({ ...createF01Document(), durationTicks: 100 + n, description: 'x'.repeat(n * 400) });
+  for (let i = 0; i < 6; i++) assert.ok(saveDraft(s, at(i), new Date(Date.UTC(2026, 0, 1, 0, i))).ok);
+  assert.equal(readRevisions(s).length, 5);
+  room = size(); // Full: only freeing something makes room for a larger draft.
+  assert.ok(saveDraft(s, at(9), new Date(Date.UTC(2026, 0, 1, 0, 9))).ok);
+  assert.equal(JSON.parse(loadDraftText(s)!).durationTicks, 109);
+  const kept = readRevisions(s).map(r => JSON.parse(r.text).durationTicks);
+  assert.ok(kept.length >= 1 && kept.length < 5 && Math.min(...kept) > 100, `oldest went first: ${kept}`);
+});
+
+test('removing a project keeps it on the shelf when the trash cannot be written', async () => {
+  const { removeFromShelf, readShelf, saveToShelf, TRASH_KEY } = await import('../src/model/persistence.ts');
+  const m = new Map<string, string>();
+  const s = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (k === TRASH_KEY) throw new Error('quota'); m.set(k, v); } };
+  assert.ok(saveToShelf(s, { ...createF01Document(), name: 'Mine' }).ok);
+  removeFromShelf(s, 'Mine');
+  assert.deepEqual(readShelf(s).map(e => e.name), ['Mine']);
+});

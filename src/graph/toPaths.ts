@@ -26,12 +26,11 @@
 import { prepareDocument, sameInputText } from './prepare.ts';
 import { gradeOf, type ColorGrade } from './recolor.ts';
 import { docAtTick } from './keyframes.ts';
-import { BUILTIN_SPRITES } from '../assets/builtinSprites.generated.ts';
 import type { SpriteSheet } from '../assets/spriteLibrary.ts';
 import type { ColorValue, CurveValue, Diagnostic, ErrorCode, ParameterValue, Quaternion, Transform, ValidationResult, Vec3 } from '../model/types.ts';
 import { TICKS_PER_SECOND } from '../model/types.ts';
 import { registryKey } from '../model/controls.ts';
-import { bezierPath, jaggedPath, linePath, revealPath, type PathData, helixPath, joinPaths, transformPath, turnOffset, type HelixTaper } from '../runtime/paths.ts';
+import { bezierPath, jaggedPath, linePath, revealPath, type PathData, helixPath, joinPaths, transformPath, aimOffset, type HelixTaper } from '../runtime/paths.ts';
 import { branchPaths, type BranchCountMode } from '../runtime/branches.ts';
 import { radialPaths, type RadialMode } from '../runtime/radial.ts';
 import { ringPath } from '../runtime/ring.ts';
@@ -39,11 +38,10 @@ import { splitPaths, type SplitMode } from '../runtime/pathSplit.ts';
 import { evaluateCurve } from '../runtime/curves.ts';
 import { EFFECT_TIME_NODES } from './effectTime.ts';
 import { evalSignal, isTimeVarying, SignalError, type SignalContext } from './signals.ts';
-import { analyzeGraph } from './analyze.ts';
-import { expandGroups, type ExpandedConnection, type ExpandedGraph, type ExpandedNode, type ExpandedSource } from './expand.ts';
-import { createRegistry } from './registry.ts';
+import { anchorResolver } from './anchorResolve.ts';
+import { type ExpandedConnection, type ExpandedGraph, type ExpandedNode, type ExpandedSource } from './expand.ts';
 import { scheduleStart, TimingError, type TimingContext } from './eventTiming.ts';
-import { isTexturedTemplate, materialSheet, MATERIAL_TEMPLATE_IDS, templateLitsMeshes, templateParam } from './materialSprite.ts';
+import { isTexturedTemplate, materialSheet, MATERIAL_TEMPLATE_IDS, templateParam } from './materialSprite.ts';
 import { compileParticlePreview } from './toParticles.ts';
 import { ParticleSimulation, type ParticleEmitterDescriptor, type ParticleState } from '../runtime/particles.ts';
 import { fnv1a32Utf8 } from '../runtime/random.ts';
@@ -298,7 +296,6 @@ export function compilePathPreview(input: unknown, effectTick: number, options: 
   }
 
   // ---------- path evaluation (effect-local space) ----------
-  const anchorPos = new Map(doc.anchors.map(a => [a.id, a.position]));
   const seconds = effectTick / TICKS_PER_SECOND;
   let totalPaths = 0, totalPoints = 0;
   const spend = (n: ExpandedNode, paths: PathData[]) => {
@@ -308,23 +305,7 @@ export function compilePathPreview(input: unknown, effectTick: number, options: 
     if (totalPoints > MAX_PREVIEW_POINTS) fail('BUDGET_EXCEEDED', `Path preview would evaluate ${totalPoints} path points; the limit is ${MAX_PREVIEW_POINTS}. Reduce samples or branch counts.`, n.node.id);
   };
 
-  /** 05 Anchor / OffsetAnchor chain → document-space position; undefined when it does not resolve (disabled Anchor, missing document anchor). */
-  const staticAnchor = (n: ExpandedNode, depth = 0): Vec3 | undefined => {
-    if (n.node.type === 'Anchor') {
-      if (!n.effectiveEnabled) return undefined;
-      const p = anchorPos.get(param(n, 'anchorId') as string);
-      return p ? [p[0], p[1], p[2]] : undefined;
-    }
-    if (n.node.type !== 'OffsetAnchor' || depth > 16) return undefined;
-    const up = into(n.node.id, 'anchor');
-    const u = up.length === 1 && up[0].source.kind === 'node' ? nodes.get(up[0].source.nodeId) : undefined;
-    const b = u ? staticAnchor(u, depth + 1) : undefined;
-    if (!b || !n.effectiveEnabled) return b;
-    noDrivenParams(n, ['anchor']);
-    const o = turnOffset(param(n, 'offset') as Vec3, param(n, 'angleAxis') as Vec3 | undefined, (param(n, 'angle') as number | undefined) ?? 0);
-    // Drop to ground: keep the anchor's horizontal position, height = offset.y above the ground (y = 0).
-    return [b[0] + o[0], param(n, 'dropToGround') === true ? o[1] : b[1] + o[1], b[2] + o[2]];
-  };
+  const staticAnchor = anchorResolver({ anchors: doc.anchors, nodes, into, param, noDrivenParams });
   const anchorOf = (n: ExpandedNode, port: string): Vec3 => {
     const cs = into(n.node.id, port);
     const a = cs.length === 1 ? sourceNode(cs[0].source, n.node.id, port) : undefined;
@@ -409,7 +390,10 @@ export function compilePathPreview(input: unknown, effectTick: number, options: 
         const path = n.node.type === 'LinePath'
           ? guard(id, () => linePath('p0', start, end, samples))
           : guard(id, () => {
-            const h0 = param(n, 'startHandle') as Vec3, h1 = param(n, 'endHandle') as Vec3;
+            const turn = param(n, 'turnWithTarget') === true, reach = Math.hypot(end[0] - start[0], end[2] - start[2]);
+            // Handles longer than the shot would fold the curve back on itself.
+            const handle = (h: Vec3): Vec3 => turn ? aimOffset([Math.sign(h[0]) * Math.min(Math.abs(h[0]), reach), h[1], h[2]], start, end, false) : h;
+            const h0 = handle(param(n, 'startHandle') as Vec3), h1 = handle(param(n, 'endHandle') as Vec3);
             const c0: Vec3 = [start[0] + h0[0], start[1] + h0[1], start[2] + h0[2]];
             const c1: Vec3 = [end[0] + h1[0], end[1] + h1[1], end[2] + h1[2]];
             return bezierPath('p0', start, c0, c1, end, samples);

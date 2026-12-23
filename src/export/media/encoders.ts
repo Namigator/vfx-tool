@@ -2,7 +2,6 @@
 // straight-alpha RGBA8 frames so they run in the editor, the capture page and the tests.
 import * as gifencNs from 'gifenc';
 import { zipSync } from 'fflate';
-import { encodePngRgba } from './png.ts';
 import { blitFrame } from './matte.ts';
 import { sequenceNames, sheetLayout } from './layout.ts';
 

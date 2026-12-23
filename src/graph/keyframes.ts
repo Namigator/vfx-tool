@@ -206,3 +206,23 @@ export function setKeyAt(keys: readonly ControlKey[] | undefined, tick: number, 
 export const removeKeyAt = (keys: readonly ControlKey[] | undefined, tick: number): ControlKey[] => (keys ?? []).filter(k => k.tick !== tick);
 /** Knobs that cannot be keyframed: timing knobs (Start at, Burn time, Travel...) change structure, not values. */
 export const canKeyframe = (c: Pick<PublicControl, 'type' | 'unit'>): boolean => (c.type === 'number' || c.type === 'integer') && c.unit !== 'tick';
+
+/** Keyframed values at `tick`, keyed by dotted path ("opacity", "color.srgb", "grade.hue", "colorOverLife.stops.1.color.srgb"). */
+export function animatedValues(a: LayerAnimation, tick: number): Map<string, number | string> {
+  const out = new Map<string, number | string>();
+  for (const t of a.numbers) out.set(t.path.join('.'), trackValue(t.keys, tick));
+  for (const t of a.colors) out.set(t.path.join('.'), colorTrackValue(t.keys, tick));
+  return out;
+}
+export function setPath(obj: unknown, path: readonly string[], value: unknown): void {
+  let o = obj as Record<string, unknown>;
+  for (let i = 0; i < path.length - 1; i++) { o = o?.[path[i]] as Record<string, unknown>; if (!o) return; }
+  if (o) o[path[path.length - 1]] = value;
+}
+/** The layer with every keyframed value (numbers and colours) set to its value at `tick`. */
+export function layerAt<T extends { animation?: LayerAnimation }>(layer: T, tick: number): T {
+  if (!layer.animation) return layer;
+  const copy = structuredClone(layer);
+  for (const [path, value] of animatedValues(layer.animation, tick)) setPath(copy, path.split('.'), value);
+  return copy;
+}

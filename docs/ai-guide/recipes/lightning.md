@@ -83,7 +83,7 @@ vfx_set_anchor { docId: "bolt2", anchorId: "source", position: [-5.1, 1.65, 0] }
 vfx_set_anchor { docId: "bolt2", anchorId: "target", position: [4.5, 0.1, 0] }
 
 # Trunk: a slightly bowed path, then jagged, then branched, then re-jagged, then revealed
-vfx_add_node { docId: "bolt2", type: "BezierPath", id: "base", params: { startHandle: [2.4, 0.56, 0], endHandle: [-2.4, 0.56, 0], samples: 48 } }
+vfx_add_node { docId: "bolt2", type: "BezierPath", id: "base", params: { startHandle: [2.4, 0.56, 0], endHandle: [-2.4, 0.56, 0], samples: 48, turnWithTarget: true } }
 vfx_connect { docId: "bolt2", from: "node-source.out", to: "base.start" }
 vfx_connect { docId: "bolt2", from: "node-target.out", to: "base.end" }
 vfx_add_node { docId: "bolt2", type: "JaggedPath", id: "trunk", params: { amplitude: 0.3, regenerationHz: 24, samples: 42 } }

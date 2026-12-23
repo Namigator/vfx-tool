@@ -55,16 +55,31 @@ export function tintedColor(own: ColorValue, t: PathTint, track: number, tick: n
   return { srgb: hexOf(a.map((x, i) => enc(x + (b[i] - x) * k))), alpha: own.alpha };
 }
 
-/**
- * Exporters (Roblox / Unreal / Godot) have no per-path or over-window colour: each path's emitter, trail or light gets
- * the colour it settles on - `own` × the end of its colour over window, then its path colour when Colour by path is on.
- */
-export function settledColor(own: ColorValue, tint?: PathTint, track = 0, cow?: GradientValue): ColorValue {
-  let c = own;
-  if (cow?.stops.length) {
-    const end = cow.stops[cow.stops.length - 1].color, a = linearOf(c), b = linearOf(end);
-    c = { srgb: hexOf(a.map((x, i) => enc(x * b[i]))), alpha: c.alpha * end.alpha };
-  }
+/** Exporters have no per-path colour fade: each path's emitter, trail or light gets the path colour it settles on. */
+export function settledColor(own: ColorValue, tint?: PathTint, track = 0): ColorValue {
   const target = tint?.colors[Math.min(track, tint.colors.length - 1)];
-  return target ? { srgb: target.srgb, alpha: c.alpha } : c;
+  return target ? { srgb: target.srgb, alpha: own.alpha } : own;
+}
+
+/** One colour for a whole layer plus its brightness over the effect (0..1 per tick, linear between keys; absent = 1). */
+export type LayerTint = { color: ColorValue; gain?: [tick: number, gain: number][] };
+
+/** Share of the brightest moment below which a gradient colour counts as faded out: its hue no longer matters. */
+const FADED = 0.05;
+
+/**
+ * Colour over window (and colour by path) for exporters, which keep one colour per layer: the last colour the gradient
+ * shows before it fades out, and the fade itself as `gain`. A gradient that ends in black is how effects fade: taking
+ * its end colour alone exported all of Slash crescent as invisible black layers (2026-12-23).
+ */
+export function layerTint(l: { color: ColorValue; pathTint?: PathTint; colorOverWindow?: GradientValue }, track: number, [start, end]: readonly [number, number]): LayerTint {
+  if (l.pathTint) return { color: settledColor(l.color, l.pathTint, track) };
+  if (!l.colorOverWindow?.stops.length) return { color: l.color };
+  const span = Math.max(1, end - start), own = linearOf(l.color);
+  const shown = Array.from({ length: span + 1 }, (_, i) => linearOf(gradientAt(l.colorOverWindow!, i / span)));
+  const level = shown.map(rgb => Math.max(...rgb)), peak = Math.max(...level);
+  if (peak <= 0) return { color: { srgb: '#000000', alpha: l.color.alpha } };
+  const last = level.reduce((found, v, i) => (v >= peak * FADED ? i : found), 0), rgb = shown[last].map(v => (v / level[last]) * peak);
+  const gain = level.map((v, i): [number, number] => [start + i, Math.round((v / peak) * 100) / 100]).filter(([, v], i, all) => i === 0 || i === span || v !== all[i - 1][1] || v !== all[i + 1][1]);
+  return { color: { srgb: hexOf(own.map((x, i) => enc(x * rgb[i]))), alpha: l.color.alpha }, ...(gain.some(([, v]) => v < 0.99) ? { gain } : {}) };
 }

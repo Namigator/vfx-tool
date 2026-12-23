@@ -18,11 +18,11 @@ int32 UVfxStudioImportCommandlet::Main(const FString& Params)
 	const FString* Dest = ParamMap.Find(TEXT("Dest"));
 	if (!Package || Package->IsEmpty() || !Dest || Dest->IsEmpty())
 	{
-		UE_LOG(LogVfxImportCommandlet, Error, TEXT("Usage: -run=VfxStudioImport -Package=\"<folder with effect.json>\" -Dest=/Game/VFXStudio/<name>"));
+		UE_LOG(LogVfxImportCommandlet, Error, TEXT("Usage: -run=VfxStudioImport -Package=\"<folder with effect.json>\" -Dest=/Game/VFXStudio/<name> [-Replace]"));
 		return 1;
 	}
 	UE_LOG(LogVfxImportCommandlet, Warning, TEXT("VfxStudioImport: Package=%s Dest=%s"), **Package, **Dest);
-	const bool bOk = UVfxNiagaraImporter::ImportPackage(*Package, *Dest);
+	const bool bOk = UVfxNiagaraImporter::ImportPackage(*Package, *Dest, Switches.Contains(TEXT("Replace")));
 	UE_LOG(LogVfxImportCommandlet, Warning, TEXT("VfxStudioImport: %s"), bOk ? TEXT("SUCCEEDED") : TEXT("FAILED"));
 	return bOk ? 0 : 1;
 }

@@ -9,10 +9,14 @@
 // Ticks are 60 per second, like the editor. The prefab origin is the Source anchor (same as the Godot export), so
 // placing the prefab at a caster's hand plays the effect from there.
 
-export type UnityReportItem = { level: 'approximated' | 'dropped' | 'info'; item: string; message: string };
+import type { ReportItem } from '../report.ts';
+
+export type UnityReportItem = ReportItem;
 
 export type UnityEmitter = {
   name: string;
+  /** Renderer.sortingOrder: the layer's place in the editor's draw order (absent = 0, drawn first). */
+  order?: number;
   /** Spawn origin at tick 0 relative to the prefab origin. */
   position: number[];
   /** Unit emission axis. */
@@ -57,6 +61,8 @@ export type UnityEmitter = {
   /** Tangential and inward acceleration, m/s². */
   vortexStrength: number;
   vortexInward: number;
+  /** Forces above whose strength changes over the effect: multiplier per tick (sparse step track). Usually empty. */
+  gains: { force: 'gravity' | 'drag' | 'noise' | 'attract' | 'vortex'; ticks: number[]; values: number[] }[];
   hasCollision: boolean;
   groundY: number;
   restitution: number;
@@ -76,6 +82,9 @@ export type UnityEmitter = {
   spinMaxDeg: number;
   angularVelocityMinDeg: number;
   angularVelocityMaxDeg: number;
+  /** Spin speed multiplier over life. Empty = constant. */
+  spinKeysT: number[];
+  spinKeysV: number[];
   /** flat = lying on the ground (Horizontal Billboard): the editor's worldAxis quads facing world up. */
   alignment: 'camera' | 'velocity' | 'worldUp' | 'flat';
   /** Length/width of velocity-aligned sprites (1 = square). */
@@ -131,6 +140,8 @@ export type UnityRibbonFrame = { tick: number; paths: UnityRibbonPath[] };
 /** Beam/ribbon layer (lightning, streams): baked geometry per tick (frames only where it changed), drawn by LineRenderers. */
 export type UnityRibbon = {
   name: string;
+  /** Renderer.sortingOrder: the layer's place in the editor's draw order (absent = 0, drawn first). */
+  order?: number;
   /** sRGB 0..1; per-path alpha already includes the layer opacity. */
   color: number[];
   additive: boolean;
@@ -169,4 +180,6 @@ export type UnityEffect = {
   meshes: string[];
   /** Screen flashes (the IR's): sRGB colour, alpha fading linearly to 0 over durationTicks from tick. */
   flashes: { tick: number; durationTicks: number; color: number[]; alpha: number }[];
+  /** Camera shake: from `tick`, 4 floats per tick (x, y, z offset in m, roll in degrees). */
+  shakes: { tick: number; frames: number[] }[];
 };

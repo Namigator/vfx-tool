@@ -83,19 +83,14 @@ test('Godot: trails have independent ribbon skinning, tail colour/opacity, width
   const attached = { ...parent, attachToSource: true, shape: { kind: 'point' as const }, speedCmSMin: 0, speedCmSMax: 0,
     acceleration: [0, 0, 0] as [number, number, number], noise: undefined, attract: undefined, vortex: undefined,
     sourceTrack: [[0, [0, 0, 0]], [60, [100, 0, 0]]] as [number, [number, number, number]][] };
-  const moving = godotSceneFrom({ ...ir, emitters: [attached], trails: [{ ...trail, emitter: attached }], ribbons: [], lights: [] }).tscn;
-  assert.match(moving, /TRANSFORM\[3\]\.xyz = EMISSION_TRANSFORM\[3\]\.xyz/);
-  // The ribbon's width comes from the particle basis: Y follows the motion (identity basis = hairline trails), X faces
-  // the camera that vfx_trails.gd feeds in, on a flat strip (a cross overlapped into a doubled white core).
-  assert.match(moving, /TRANSFORM\[1\]\.xyz = y;/);
-  assert.match(moving, /cross\(y, cam_pos - EMISSION_TRANSFORM\[3\]\.xyz\)/);
-  assert.match(moving, /type="RibbonTrailMesh"[^[]*shape = 0/);
-  assert.match(moving, /\[node name="TrailFacing" type="Node" parent="\."\]\nscript = ExtResource\("[^"]+"\)\ntrails = Array\[NodePath\]\(\[NodePath\("\.\.\/Comet_Trail"\)\]\)/);
-  assert.ok(godotSceneFrom({ ...ir, emitters: [attached], trails: [{ ...trail, emitter: attached }], ribbons: [], lights: [] }).files.some(f => f.path === 'vfx_trails.gd'));
-  assert.match(moving, /detail_blend_mode = 3/, 'untextured additive trails get the soft transverse band');
+  // A trail behind one moving source is baked: Godot's own trails lag a moving node and cannot fade over the effect.
+  const moving = godotSceneFrom({ ...ir, emitters: [attached], trails: [{ ...trail, order: 3, gain: [[0, 1], [60, 0]], emitter: attached }], ribbons: [], lights: [] });
+  assert.doesNotMatch(moving.tscn, /Comet_Trail/);
+  const [baked] = JSON.parse(moving.files.find(f => f.path === 'ribbons.json')!.text).layers;
+  assert.deepEqual([baked.name, baked.keepHead, baked.priority, baked.color], ['Comet', true, 3, [1, 0, 0.5, 1]]);
+  const alphas = baked.frames.flatMap((f: { paths: { a: number }[] }) => f.paths.map(p => p.a));
+  assert.ok(alphas.length > 5 && alphas[0] > alphas.at(-1), 'it fades with the layer gain');
   assert.match(text, /particle_flag_align_y = true/, 'free trails align Y to their velocity');
-  const node = moving.split('[node name="Comet_Trail"')[1].split('\n[')[0];
-  assert.match(node, /local_coords = false/);
 });
 
 test('Godot: units and axes - metres, +Y up; the jet starts at the Source and points along +X', () => {
@@ -132,7 +127,7 @@ test('Godot: a burst emitter is one-shot; report and readme explain what changed
 
 test('Godot: beams ship as ribbons.json + vfx_ribbons.gd (every path with its per-frame opacity), driven by a Ribbons node', () => {
   const { ir, g } = scene('lightning-strike');
-  assert.deepEqual(g.files.map(f => f.path).sort(), ['ribbons.json', 'vfx_ribbons.gd']);
+  assert.deepEqual(g.files.map(f => f.path).sort(), ['ribbons.json', 'vfx_ribbons.gd', ...(ir.shake ? ['vfx_shake.gd'] : [])]);
   assert.match(g.tscn, /\[node name="Ribbons" type="Node3D" parent="\."\]\nscript = ExtResource\("[^"]+"\)\ndata_path = "res:\/\/vfx_studio\/lightning_strike\/ribbons\.json"/);
   const data = JSON.parse(g.files.find(f => f.path === 'ribbons.json')!.text);
   assert.equal(data.layers.length, ir.ribbons.length);
@@ -165,4 +160,12 @@ test('Godot: ribbons draw like the editor - one sheet cell per path, tiling, sof
   assert.match(gd, /shader_type spatial;/);
   assert.match(gd, /surface_set_uv2\(/);
   for (const u of ['grid', 'softness', 'tile', 'scroll', 'emission', 'fade', 'time_s']) assert.ok(gd.includes(`set_shader_parameter("${u}"`), u);
+});
+
+test('Godot: a screen flash snaps on at its tick instead of fading in from the start', () => {
+  const { ir } = scene('impact-flash');
+  const text = godotSceneFrom({ ...ir, flashes: [{ name: 'f', tick: 24, durationTicks: 4, color: [1, 1, 1], alpha: 0.5 }] }).tscn;
+  const track = text.slice(text.indexOf('NodePath("Flash/Rect:color")'));
+  assert.match(track, /"times": PackedFloat32Array\(0\.0, 0\.399, 0\.4, 0\.4667\)/);
+  assert.match(track, /"values": \[Color\(1, 1, 1, 0\), Color\([^)]*, 0\), Color\([^)]*, 0\.5\), Color\([^)]*, 0\)\]/);
 });

@@ -2,7 +2,8 @@
 // inserted into a document's root graph. Node ids get a unique prefix; the reserved endpoints
 // node-source / node-target / node-output bind to the document's Source anchor, Target anchor and
 // EffectOutput (created if missing). Pure: returns a new document, never mutates the input.
-import type { EffectDocumentV2, GraphDefinition, NodeDefinition, ParameterValue, Vec3 } from '../model/types.ts';
+import type { EffectDocumentV2, GraphDefinition, ParameterValue, Vec3 } from '../model/types.ts';
+import { freshStoredId } from '../model/ids.ts';
 import { createRegistry } from './registry.ts';
 import { COMPONENT_TEMPLATES } from './components.generated.ts';
 import { BLANK_SOURCE, BLANK_TARGET } from './fixtures.ts';
@@ -326,10 +327,13 @@ export function insertComponent(doc: EffectDocumentV2, componentId: string | Com
 /** Where a component plays, from which document anchors its template wires (shown when choosing a component). */
 export function componentPlacement(componentId: string): string {
   const c = getComponent(componentId);
-  const uses = (id: string) => c.edges.some(([from]) => from.startsWith(`${id}.`));
+  // Aim and From links only turn a part; every other link puts something at that anchor.
+  const turns = (to: string) => /\.(aim|from)$/.test(to);
+  const uses = (id: string) => c.edges.some(([from, to]) => from.startsWith(`${id}.`) && !turns(to));
   const viaAnchor = (anchorId: string) => c.nodes.some(n => n.type === 'Anchor' && n.params?.anchorId === anchorId && uses(n.id));
   const s = uses('node-source') || viaAnchor('source'), t = uses('node-target') || viaAnchor('target');
-  return s && t ? 'travels from Source to Target' : s ? 'plays at Source' : t ? 'plays at Target' : 'plays at its own position';
+  const aimed = c.edges.some(([from, to]) => from === 'node-target.out' && turns(to));
+  return s && t ? 'travels from Source to Target' : s ? (aimed ? 'plays at Source, aimed at Target' : 'plays at Source') : t ? 'plays at Target' : 'plays at its own position';
 }
 
 /**
@@ -349,7 +353,7 @@ export function startComponentOnEvent(doc: EffectDocumentV2, groupNodeId: string
   const scheds = child.nodes.filter(n => n.type === 'Schedule' && !child.edges.some(e => e.target.nodeId === n.id && e.target.port === 'trigger'));
   if (!scheds.length) return { ok: false, message: 'This component has no timed parts to start from an event.' };
   const taken = new Set(d.graphs.flatMap(g => [...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)]));
-  const fresh = (base: string) => { let id = base; for (let i = 2; taken.has(id); i++) id = `${base}-${i}`; taken.add(id); return id; };
+  const fresh = (base: string) => freshStoredId(base, taken);
   let port = 'start';
   for (let i = 2; child.inputs.some(x => x.id === port); i++) port = `start${i}`;
   child.inputs.push({ id: port, label: 'Start', type: 'event', cardinality: 'one', required: false, direction: 'input' });

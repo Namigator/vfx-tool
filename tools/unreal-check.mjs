@@ -51,7 +51,7 @@ function run(label, exe, args, { timeoutMs } = {}) {
 // VFX_UE_SKIP_IMPORT=1 re-renders the system already imported (camera/time changes only).
 const importResult = process.env.VFX_UE_SKIP_IMPORT ? { status: 0 } : run('import', EDITOR_CMD, [
   TEST_PROJECT, '-run=VfxStudioImport', `-Package=${resolve(pkgDir)}`, `-Dest=${destPath}`,
-  '-unattended', '-nosplash', '-nullrhi', '-log',
+  '-Replace', '-unattended', '-nosplash', '-nullrhi', '-log',
   // VFX_UE_IMPORT_ARGS: extra commandlet switches, e.g. -VfxNoParticleTrails (leave particle trails out; they import as Niagara ribbons by default).
   ...(process.env.VFX_UE_IMPORT_ARGS ?? '').split(/\s+/).filter(Boolean),
 ], { timeoutMs: 600_000 }); // a first import compiles the new materials' shaders (Charge timed out at 120 s)
@@ -91,8 +91,9 @@ if (process.platform === 'win32') {
 const capture = spawnSync(EDITOR, [TEST_PROJECT, '-windowed', '-WinX=-4000', '-WinY=0', '-ResX=1280', '-ResY=720', '-nosplash', '-NoLiveCoding',
   '-ini:EditorPerProjectUserSettings:[/Script/UnrealEd.EditorPerformanceSettings]:bThrottleCPUWhenNotForeground=False',
   ...(process.env.VFX_UE_EDITOR_ARGS ?? '').split(/\s+/).filter(Boolean),
-  // VFX_UE_CAPTURE=mrq renders through Movie Render Queue (tools/unreal-capture-mrq.py): fixed-step and shader-blocking.
-  `-ExecCmds=py ${join(root, 'tools', process.env.VFX_UE_CAPTURE === 'mrq' ? 'unreal-capture-mrq.py' : 'unreal-capture.py')}`, '-log'], {
+  // Movie Render Queue (tools/unreal-capture-mrq.py): fixed-step and shader-blocking. The live capture came out blank
+  // whenever Windows throttled the background editor (3 fps, 2026-12-23), so it only runs for solo shots or on request.
+  `-ExecCmds=py ${join(root, 'tools', process.env.VFX_SHOTS || process.env.VFX_UE_CAPTURE === 'live' ? 'unreal-capture.py' : 'unreal-capture-mrq.py')}`, '-log'], {
   env: { ...process.env, MSYS_NO_PATHCONV: '1', VFX_NS: nsPath, VFX_OUT: capDir, VFX_SECONDS: seconds }, timeout: 480_000,
 });
 const shot = join(capDir, 'unreal_capture');

@@ -42,7 +42,8 @@ for (const s of spec) {
   const tick = s.ticks[0], dir = join(G, 'godot-movie');
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   const r = spawnSync(GODOT, ['--path', proj, '--write-movie', join(dir, 'f.png'), '--fixed-fps', '60', '--quit-after', String(tick + 2), '--', s.name, '', 'noglow'], { encoding: 'utf8', timeout: 180_000 });
-  const frame = join(dir, `f${String(tick).padStart(8, '0')}.png`), dst = join(G, 'godot', `${s.name}.png`);
+  // The movie's first frame already shows tick 1: the animation advances before the first draw.
+  const frame = join(dir, `f${String(Math.max(0, tick - 1)).padStart(8, '0')}.png`), dst = join(G, 'godot', `${s.name}.png`);
   rmSync(dst, { force: true });
   if (existsSync(frame)) { copyFileSync(frame, dst); console.log(`ok   ${s.name} t${tick}`); }
   else { bad++; console.log(`FAIL ${s.name}: ${(r.stderr || r.stdout || '').trim().split('\n').slice(-3).join(' | ')}`); }

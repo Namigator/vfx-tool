@@ -4,6 +4,7 @@
 // Pure: returns a new document or the reason the selection cannot be grouped; the input is never mutated.
 import type { EffectDocumentV2, EdgeDefinition, GraphDefinition, InterfacePort, NodeDefinition, PortSpec } from '../model/types.ts';
 import { GROUP_NODE_TYPE } from '../model/controls.ts';
+import { freshStoredId } from '../model/ids.ts';
 import { analyzeGraph } from './analyze.ts';
 import { createRegistry } from './registry.ts';
 
@@ -39,7 +40,7 @@ export function groupSelection(doc: EffectDocumentV2, graphId: string, nodeIds: 
   const portOf = (nodeId: string, port: string, dir: 'inputs' | 'outputs') => sigs.find(s => s.nodeId === nodeId)?.[dir].find(p => p.id === port);
 
   const taken = new Set([...d.graphs.flatMap(x => [x.id, ...x.nodes.map(n => n.id), ...x.edges.map(e => e.id)])]);
-  const fresh = (base: string) => { let id = safe(base); for (let i = 2; taken.has(id); i++) id = `${safe(base)}-${i}`; taken.add(id); return id; };
+  const fresh = (base: string) => freshStoredId(safe(base), taken);
   const groupId = fresh('group'), childId = fresh(`graph-${groupId}`);
   const child: GraphDefinition = { id: childId, inputs: [], outputs: [], nodes: moved, edges: [] };
   const groupNode: NodeDefinition = { id: groupId, type: GROUP_NODE_TYPE, definitionVersion: 1, label, enabled: true, randomStreamId: `rs-${groupId}`, params: { graphId: childId } };

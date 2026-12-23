@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -9,6 +8,7 @@ import { classifyCaptureStatus } from '../mcp/captureStatus.ts';
 import { createRegistry } from '../src/graph/registry.ts';
 import { registrySignature } from '../src/graph/registrySignature.ts';
 import { captureStatusHandler } from '../tools/captureStatusPlugin.ts';
+import { tempDir } from './tempDir.ts';
 
 const url = 'http://127.0.0.1:5174/';
 test('capture status rejects missing, mismatched and failed captures', () => {
@@ -39,7 +39,7 @@ test('registry signature is deterministic, order independent and tracks added pa
 });
 
 test('capture status handler rejects unsafe runs and persists a valid beacon', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'vfx-status-'));
+  const root = tempDir('vfx-status-');
   const handler = captureStatusHandler(root);
   const post = async (body: string) => {
     const req = Object.assign(Readable.from([Buffer.from(body)]), { method: 'POST', url: '/__vfx/capture-status' });

@@ -58,3 +58,40 @@ test('06 Delete and reconnect joins downstream links to the same-typed upstream 
   const m = removeAndReconnect(d, 'graph-root', 'node-material');
   assert.ok(m.ok && m.newIds.length === 0 && m.notes.length === 1 && /lost its material input/.test(m.notes[0]), JSON.stringify(m));
 });
+
+test('every built-in component can be duplicated, copied from its copy and pasted into another effect', async () => {
+  const { COMPONENT_TEMPLATES } = await import('../src/graph/components.ts');
+  const { MAX_STORED_EDGES } = await import('../src/model/types.ts');
+  for (const c of COMPONENT_TEMPLATES) {
+    if (c.edges.length * 3 > MAX_STORED_EDGES) continue; // Three of these do not fit in one document.
+    let doc = insertComponent(createBlankDocument(), c.id, undefined, { group: true }).doc, id = c.id;
+    for (let i = 0; i < 2; i++) {
+      const r = duplicateSelection(doc, doc.rootGraphId, [id]);
+      if (!r.ok) assert.fail(`${c.id} copy ${i + 1}: ${r.message}`);
+      doc = r.doc; id = r.newIds[0];
+    }
+    const clip = copySelection(doc, doc.rootGraphId, [id]);
+    if (!clip.ok) assert.fail(clip.message);
+    const other = createBlankDocument(), p = pasteSelection(other, other.rootGraphId, clip.value);
+    assert.ok(p.ok, `${c.id} paste: ${p.ok ? '' : p.message}`);
+  }
+});
+
+test('a duplicated component gets its own timeline lane, knobs and event start', async () => {
+  const { timelineLanes } = await import('../src/render/timeline.ts');
+  const { startComponentOnEvent, eventSources } = await import('../src/graph/components.ts');
+  const { validateDocument } = await import('../src/model/document.ts');
+  const { createRegistry } = await import('../src/graph/registry.ts');
+  const { doc } = insertComponent(createBlankDocument(), 'fire-jet', undefined, { group: true });
+  const r = duplicateSelection(doc, doc.rootGraphId, ['fire-jet']);
+  if (!r.ok) assert.fail(r.message);
+  const windows = new Map(r.doc.graphs.flatMap(g => g.nodes.map(n => [n.id, [0, 10]] as [string, [number, number]])));
+  const [a, b] = ['fire-jet', r.newIds[0]].map(id => timelineLanes(r.doc, windows).find(l => l.groupNodeId === id));
+  assert.ok(a?.span && b?.span, 'both components have a lane with a bar');
+  assert.ok(b.startControl !== undefined && b.startControl !== a.startControl, 'the copy is dragged by its own Start at knob');
+  assert.equal(b.lengthControl === undefined, a.lengthControl === undefined);
+  const withBolt = insertComponent(r.doc, 'energy-bolt', undefined, { group: true }).doc;
+  const from = eventSources(withBolt, withBolt.rootGraphId)[0];
+  const s = from ? startComponentOnEvent(withBolt, r.newIds[0], from) : undefined;
+  if (s) { assert.ok(s.ok); assert.ok(validateDocument(s.ok ? s.doc : null, { registry: createRegistry() }).ok); }
+});

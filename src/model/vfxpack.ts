@@ -24,7 +24,7 @@ export function writeZip(entries: ZipEntry[], opts: { deflate?: boolean } = {}):
   let offset = 0;
   for (const e of entries) {
     const name = enc.encode(e.path), crc = crc32(e.bytes), n = e.bytes.length;
-    const packed = opts.deflate && !/.(png|jpe?g|webp)$/i.test(e.path) ? deflateSync(e.bytes, { level: 6 }) : undefined;
+    const packed = opts.deflate && !/\.(png|jpe?g|webp)$/i.test(e.path) ? deflateSync(e.bytes, { level: 6 }) : undefined;
     const useDeflate = packed !== undefined && packed.length < n, data = useDeflate ? packed : e.bytes, c = data.length, method = useDeflate ? 8 : 0;
     const local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
     lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, method, true);

@@ -2,7 +2,6 @@
 // graph document with a controlled graph canvas below it. DocumentHistory owns the authoritative document;
 // React holds an owned snapshot of it plus diagnostics and tick. Particle state lives in the viewport, never
 // in React state. Only semantic changes recompile, so moving nodes does not reset the simulation.
-import { spriteUrl } from './assets/spriteUrl.ts';
 import { soloMask } from './graph/solo.ts';
 import { pathLabelsFor } from './graph/pathLabels.ts';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
@@ -21,40 +20,36 @@ import { TexturePanel } from './editor/TexturePanel.tsx';
 import { LibraryPanel } from './editor/LibraryPanel.tsx';
 import { ExportMediaDialog } from './editor/ExportMediaDialog.tsx';
 import { userComponentsText } from './editor/userComponentStore.ts';
-import { deleteAssetBytes, listAssetBytes, unusedAssetHashes, getAssetBytes, openProjectStorage, putAssetBytes } from './model/assetStore.ts';
-import { buildPack, readPack, type PackAsset } from './model/vfxpack.ts';
+import { downloadFile } from './editor/download.ts';
+import { deleteAssetBytes, getAssetBytes, listAssetBytes, openProjectStorage, unusedAssetHashes } from './model/assetStore.ts';
 import { hasAssetUrl, registerAssetUrl } from './assets/assetUrls.ts';
-import { CORRUPT_KEY, DRAFT_KEY, REVISIONS_KEY, DRAFT_META_KEY, SHELF_KEY, TRASH_KEY, documentFileName, mergeEntryLists, emptyTrash, loadDraftText, readDraftMeta, readShelf, readTrash, recoverDraft, removeFromShelf, restoreFromTrash, saveDraft, saveToShelf, type DraftStorage, type ShelfEntry, type TrashEntry } from './model/persistence.ts';
+import { CORRUPT_KEY, documentFileName, DRAFT_KEY, DRAFT_META_KEY, emptyTrash, loadDraftText, mergeEntryLists, readDraftMeta, readShelf, readTrash, recoverDraft, removeFromShelf, restoreFromTrash, REVISIONS_KEY, saveDraft, saveToShelf, SHELF_KEY, TRASH_KEY, type DraftStorage, type ShelfEntry, type TrashEntry } from './model/persistence.ts';
 import { ControlsPanel } from './editor/ControlsPanel.tsx';
 import { anchorColor } from './editor/anchorColor.ts';
 import { OutlinePanel } from './editor/OutlinePanel.tsx';
 import { compileAudio, soundsUsed } from './graph/toAudio.ts';
 import { loadSounds } from './audio/sampleLoader.ts';
-import { choosePreviewMode, createLightningAudioDemoDocument, hasRootAudio, ribbonStyleDiagnostics, type PreviewModeChoice } from './render/previewMode.ts';
-import { AudioTransport, type AudioBufferLike, type AudioContextLike, type BufferSourceLike, type PlayResult } from './audio/transport.ts';
-import type { MixResult } from './audio/mix.ts';
-import { encodeWavPcm16Stereo } from './audio/wav.ts';
-import { describePack, jsonExportWarning, pinBuiltins, referencedBuiltinSprites, type EmbeddedBuiltin, type PinnedBuiltin } from './model/packBuiltins.ts';
-import { BUILTIN_SPRITES } from './assets/builtinSprites.generated.ts';
-import type { SpriteSheet } from './assets/spriteLibrary.ts';
-import { sha256Hex } from './assets/importTexture.ts';
+import { choosePreviewMode, createLightningAudioDemoDocument, hasRootAudio, ribbonStyleDiagnostics } from './render/previewMode.ts';
+import { jsonExportWarning } from './model/packBuiltins.ts';
 import { DocumentHistory, type HistoryNotice, type HistoryResult, type Patch } from './editor/history.ts';
-import GraphCanvas from './editor/GraphCanvas.tsx';
-import NodeInspector from './editor/NodeInspector.tsx';
-import AiPanel from './editor/AiPanel.tsx';
 import { PreviewViewport, type PreviewFrameInfo } from './render/PreviewViewport.ts';
 import { mergeDiagnostics } from './render/layerOrder.ts';
 import { timelineInfo, timelineLanes, type TimelineInfo } from './render/timeline.ts';
 import { TimelineStrip } from './editor/TimelineStrip.tsx';
 import { Tutorial } from './editor/Tutorial.tsx';
 import { IntroReveal } from './editor/IntroReveal.tsx';
-import portalText from './intro/portal.vfx.json?raw';
 import { INTRO_SEEN_KEY, shouldShowIntro } from './editor/introGate.ts';
 import { FeedbackDialog } from './editor/FeedbackDialog.tsx';
 import { parseFeedbackHash } from './feedback.ts';
 import { SplitPane } from './editor/SplitPane.tsx';
 import { MenuButton, OverlayMenu, type MenuItem } from './editor/MenuButton.tsx';
-import { IconUndo, IconRedo, IconPlay, IconPause, IconRestart, IconStepBack, IconStepForward, IconChevronDown, IconPanelLeft, IconPanelRight, IconPanelBottom, IconEye, IconMaximize, IconRestoreSplit } from './editor/icons.tsx';
+import { IconChevronDown, IconEye, IconMaximize, IconPanelBottom, IconPanelLeft, IconPanelRight, IconPause, IconPlay, IconRedo, IconRestart, IconRestoreSplit, IconStepBack, IconStepForward, IconUndo } from './editor/icons.tsx';
+import GraphCanvas from './editor/GraphCanvas.tsx';
+import NodeInspector from './editor/NodeInspector.tsx';
+import AiPanel from './editor/AiPanel.tsx';
+import portalText from './intro/portal.vfx.json?raw';
+import { useSoundPlayback } from './editor/useSoundPlayback.ts';
+import { exportPack, stagePack, storePackFiles, type StagedPack } from './editor/packFiles.ts';
 import './preview-v2.css';
 
 const EMPTY_FRAME: PreviewFrameInfo = { tick: 0, durationTicks: 0, playing: false, suspended: false, live: 0, mode: 'none', sampleParticleId: '' };
@@ -91,56 +86,6 @@ function scheduleWindow(n: EffectDocumentV2['graphs'][number]['nodes'][number] |
   if (n?.type !== 'Schedule') return undefined;
   const s = Number(n.params.startTicks ?? 0), d = Number(n.params.durationTicks ?? 0);
   return [s, s + Math.max(1, d)];
-}
-
-/** The validated canonical mix of one audio compile; the revision changes on every compile. */
-type HeldAudio = { revision: string; mix: MixResult };
-
-const PLAY_FAILURES: Record<Extract<PlayResult, { ok: false }>['reason'], string> = {
-  'no-buffer': 'no mix is loaded.',
-  'suspended': 'the browser kept audio suspended. Click Play sound again.',
-  'resume-rejected': 'the browser refused to start audio.',
-  'stale': 'the request was superseded.',
-  'disposed': 'audio was shut down.',
-  'offset-out-of-range': 'the start position is outside the mix.',
-};
-
-/**
- * Adapts a native AudioContext to the transport's minimal interface without casts. Buffer sources are
- * wrapped because the native onended handler takes an Event and a `this`; buffers and connect targets are
- * checked at runtime to be native Web Audio objects.
- */
-function browserAudioContext(ctx: AudioContext): AudioContextLike {
-  const wrapSource = (node: AudioBufferSourceNode): BufferSourceLike => {
-    let ended: (() => void) | null = null;
-    node.onended = () => { ended?.(); };
-    return {
-      get buffer(): AudioBufferLike | null { return node.buffer; },
-      set buffer(b: AudioBufferLike | null) {
-        if (b !== null && !(b instanceof AudioBuffer)) throw new TypeError('buffer must be a native AudioBuffer');
-        node.buffer = b;
-      },
-      get onended(): (() => void) | null { return ended; },
-      set onended(f: (() => void) | null) { ended = f; },
-      start: (when: number, offset: number) => node.start(when, offset),
-      stop: () => node.stop(),
-      connect: (destination: unknown) => {
-        if (!(destination instanceof AudioNode)) throw new TypeError('destination must be a native AudioNode');
-        return node.connect(destination);
-      },
-      disconnect: () => node.disconnect(),
-    };
-  };
-  return {
-    get currentTime() { return ctx.currentTime; },
-    get state() { return ctx.state; },
-    get destination() { return ctx.destination; },
-    resume: () => ctx.resume(),
-    createGain: () => ctx.createGain(),
-    createBufferSource: () => wrapSource(ctx.createBufferSource()),
-    createBuffer: (channels: number, length: number, sampleRate: number) => ctx.createBuffer(channels, length, sampleRate),
-    getOutputTimestamp: () => ctx.getOutputTimestamp(),
-  };
 }
 
 /** Graph shown in the canvas: the saved opened graph if it exists, else the root graph. */
@@ -209,7 +154,6 @@ export default function PreviewV2() {
   /** 12: reduced effects (no screen flash / camera shake); starts from the system prefers-reduced-motion setting. */
   const [reducedEffects, setReducedEffects] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [followers, setFollowers] = useState<FollowerTravel[]>([]);
-  const [mode, setMode] = useState<PreviewModeChoice['mode']>('points');
   const [glow, setGlow] = useState(true);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [syncSound, setSyncSound] = useState(true);
@@ -269,30 +213,12 @@ export default function PreviewV2() {
   const txCounterRef = useRef(0);
   const textDirtyRef = useRef(false);
   textDirtyRef.current = textDirty;
-  // Audio audition: the canonical mix of the current compile (null when absent/invalid), plus the lazily
-  // created device context and transport. The token invalidates pending plays and end-of-sound timers.
-  const [audio, setAudio] = useState<HeldAudio | null>(null);
-  const [soundStatus, setSoundStatus] = useState('');
-  const audioRef = useRef<HeldAudio | null>(null);
-  const audioRevisionRef = useRef(0);
+  const { audio, heldRef: audioRef, status: soundStatus, hold: holdSound, play: playSound, stop: stopSound, downloadWav } = useSoundPlayback();
   /** Decoded library sounds for sample sources (loaded on demand, kept for the session). */
   const samplesRef = useRef(new Map<string, Float32Array>());
   /** The latest document compile() was asked for, and compile itself (a sound load finishing re-runs it). */
   const lastAuthoredRef = useRef<EffectDocumentV2 | null>(null);
   const compileRef = useRef<((d: EffectDocumentV2) => void) | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const transportRef = useRef<AudioTransport | null>(null);
-  const soundTokenRef = useRef(0);
-  const soundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  /** Stops any audition sound and invalidates in-flight Play clicks. */
-  const stopSound = useCallback((status: string) => {
-    soundTokenRef.current++;
-    if (soundTimerRef.current !== null) { clearTimeout(soundTimerRef.current); soundTimerRef.current = null; }
-    transportRef.current?.stop();
-    setSoundStatus(status);
-  }, []);
-
   /**
    * Compiles the (structurally valid) document; errors clear the preview instead of keeping stale output.
    * Root audio is compiled first; only a successful audio compile lets the visual compiler skip the audio edge.
@@ -321,9 +247,7 @@ export default function PreviewV2() {
     const keepTick = vp && !vp.isPlaying ? vp.currentTick : 0;
     const restore = () => { if (keepTick > 0) vp?.seek(Math.min(keepTick, d.durationTicks)); };
     setRuntimeErrors([]);
-    stopSound(transportRef.current?.status === 'playing' ? 'Sound stopped: the document changed.' : '');
-    audioRef.current = null;
-    setAudio(null);
+    holdSound(null);
     const fail = (errors: Diagnostic[]) => {
       pauseStale();
       setCompiled(false);
@@ -341,19 +265,15 @@ export default function PreviewV2() {
     } else if (hasRootAudio(d)) {
       const a = compileAudio(d, { samples: samplesRef.current });
       if (!a.ok) {
-        setMode(choosePreviewMode(d).mode);
         fail(a.errors);
         return;
       }
-      const held: HeldAudio = { revision: `audio-${++audioRevisionRef.current}`, mix: a.value.mix };
-      audioRef.current = held;
-      setAudio(held);
+      holdSound(a.value.mix);
       audioWarnings = a.warnings;
       visualOptions.audioHandled = true;
     }
     vp?.setGlowSettings(glowSettings(d));
     const choice = choosePreviewMode(d);
-    setMode(choice.mode);
     if (choice.mode === 'mixed') {
       // Both compilers must succeed; the particle compiler leaves ribbon sinks to the path compiler.
       const points = compileParticlePreview(d, { ...visualOptions, ribbonsHandled: true });
@@ -413,49 +333,8 @@ export default function PreviewV2() {
     setTimeline(timelineInfo(result.value, null));
     vp?.setPlan(result.value); // Starts paused at tick 0.
     restore();
-  }, [stopSound]);
+  }, [holdSound]);
   compileRef.current = compile;
-
-  /** User gesture only: lazily creates the AudioContext, loads the current mix and plays it from the start. */
-  /** Plays the held mix from `fromTick` (800 samples per tick); the visual transport calls this to stay in sync. */
-  const playSound = useCallback(async (fromTick = 0) => {
-    const held = audioRef.current;
-    if (!held) return;
-    const token = ++soundTokenRef.current;
-    if (soundTimerRef.current !== null) { clearTimeout(soundTimerRef.current); soundTimerRef.current = null; }
-    let transport = transportRef.current;
-    if (!transport) {
-      if (typeof AudioContext !== 'function') { setSoundStatus('Sound unavailable: this browser has no Web Audio AudioContext.'); return; }
-      try {
-        const ctx = new AudioContext();
-        audioContextRef.current = ctx;
-        transport = new AudioTransport(browserAudioContext(ctx));
-        transportRef.current = transport;
-      } catch (e) {
-        setSoundStatus(`Sound unavailable: ${e instanceof Error ? e.message : String(e)}`);
-        return;
-      }
-    }
-    try {
-      if (transport.currentRevision !== held.revision) transport.setMix(held.revision, held.mix);
-    } catch (e) {
-      setSoundStatus(`Sound rejected: ${e instanceof Error ? e.message : String(e)}`);
-      return;
-    }
-    setSoundStatus('Starting sound…');
-    const offset = Math.max(0, Math.round(fromTick * 800));
-    if (offset >= held.mix.left.length) { setSoundStatus('Sound already finished at this tick.'); return; }
-    const r = await transport.play(offset);
-    if (!mountedRef.current || token !== soundTokenRef.current) return; // Stopped, replaced or unmounted meanwhile.
-    if (audioRef.current !== held) { transport.stop(); return; }
-    if (!r.ok) { setSoundStatus(`Sound not played: ${PLAY_FAILURES[r.reason]}`); return; }
-    setSoundStatus(offset === 0 ? 'Playing sound from the start.' : `Playing sound from tick ${fromTick}.`);
-    const ms = ((held.mix.left.length - offset) / held.mix.sampleRate) * 1000 + 250;
-    soundTimerRef.current = setTimeout(() => {
-      soundTimerRef.current = null;
-      if (token === soundTokenRef.current) setSoundStatus('Sound finished.');
-    }, ms);
-  }, []);
 
   useEffect(() => {
     onLoopRef.current = () => {
@@ -505,153 +384,45 @@ export default function PreviewV2() {
 
   const downloadDocument = useCallback(() => {
     const d = historyRef.current!.snapshot();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = documentFileName(d);
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    downloadFile(JSON.stringify(d, null, 2), documentFileName(d));
     setFileNote(jsonExportWarning(d) ?? `Saved ${documentFileName(d)}`);
   }, []);
   const openInputRef = useRef<HTMLInputElement>(null);
 
-  /** Portable .vfxpack: the effect plus every imported asset's bytes; missing bytes export a labelled draft. */
-  const downloadPack = useCallback(async () => {
-    const d = historyRef.current!.snapshot();
-    const bytes = new Map<string, PackAsset>();
-    for (const a of d.assets) {
-      const rec = a.source.kind === 'bundle' ? await getAssetBytes(a.sha256) : undefined;
-      if (rec) bytes.set(a.sha256, { sha256: a.sha256, mime: rec.mime, bytes: new Uint8Array(await rec.blob.arrayBuffer()) });
-    }
-    // Included-library sprites and the rendered sound mix travel inside the pack (13-PERSISTENCE).
-    const builtins: EmbeddedBuiltin[] = [];
-    for (const id of referencedBuiltinSprites(d)) {
-      const sheet = BUILTIN_SPRITES.find(x => x.id === id);
-      const res = sheet ? await fetch(spriteUrl(sheet.file)).catch(() => null) : null;
-      if (sheet && res?.ok) builtins.push({ id, sheet: structuredClone(sheet) as SpriteSheet, bytes: new Uint8Array(await res.arrayBuffer()) });
-    }
-    const audio = hasRootAudio(d) ? compileAudio(d, { samples: await loadSounds(soundsUsed(d)) }) : undefined;
-    const mixWav = audio?.ok ? encodeWavPcm16Stereo(audio.value.mix.left, audio.value.mix.right, audio.value.mix.sampleRate) : undefined;
-    const extras = { builtins, ...(mixWav ? { mixWav } : {}) };
-    let r = await buildPack(d, bytes, extras);
-    let note = '';
-    if (!r.ok && /Missing asset bytes/.test(r.message)) { note = ` Exported as a DRAFT: ${r.message}`; r = await buildPack(d, bytes, { ...extras, draft: true }); }
-    if (!r.ok) { setFileNote(`Pack export failed: ${r.message}`); return; }
-    const url = URL.createObjectURL(new Blob([r.value as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = documentFileName(d).replace(/\.vfx\.json$/, '.vfxpack');
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    setFileNote(`Pack exported (${(r.value.length / 1024).toFixed(0)} KiB).${note}`);
-  }, []);
-
-  /**
-   * Roblox export (user order: engine export, first target Roblox): a .rbxmx model (ParticleEmitters, Beams,
-   * PointLights + the EffectPlayer script) and its conversion report. Loaded on demand so the editor stays light.
-   * Texture ids come from /work/roblox/asset-ids.json when that file exists (sheet file -> rbxassetid).
-   */
-  const downloadRoblox = useCallback(async () => {
-    const d = historyRef.current!.snapshot();
-    setFileNote('Exporting for Roblox…');
-    const [{ robloxEffectFrom }, { writeRbxmx }, { reportMarkdown }, player, { ROBLOX_TEXTURE_IDS }] = await Promise.all([
-      import('./export/roblox/fromPlan.ts'), import('./export/roblox/rbxmx.ts'), import('./export/roblox/report.ts'), import('./export/roblox/EffectPlayer.luau?raw'), import('./export/roblox/assets.ts'),
-    ]);
-    const r = robloxEffectFrom(d);
-    if (!r.ok) { setFileNote(`Roblox export failed: ${r.message}`); return; }
-    const assetIds: Record<string, string> = await fetch('/work/roblox/asset-ids.json', { cache: 'no-store' }).then(x => (x.ok ? x.json() : {})).catch(() => ({}));
-    const base = documentFileName(d).replace(/\.vfx\.json$/, '');
-    const save = (text: string, name: string, type: string) => {
-      const url = URL.createObjectURL(new Blob([text], { type }));
-      const a = document.createElement('a');
-      a.href = url; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    };
-    save(writeRbxmx(r.value, { assetIds, playerSource: player.default }), `${base}.rbxmx`, 'application/xml');
-    save(reportMarkdown(r.value, assetIds), `${base}.roblox-report.md`, 'text/markdown');
-    const e = r.value, left = e.report.filter(x => x.level === 'dropped').length, missing = e.textures.filter(t => !assetIds[t] && !ROBLOX_TEXTURE_IDS[t]).length;
-    setFileNote(`Roblox export: ${e.emitters.length} emitters, ${e.beams.length} beam layers, ${e.lights.length} lights. ${left} feature(s) left out${missing ? `, ${missing} texture(s) not uploaded yet` : ''} - see the report file.`);
-  }, []);
-
-  /** Unreal (Niagara) export: logic lives in editor/exportUnreal.ts (exportUnrealZip); this just downloads the zip. */
-  const downloadUnreal = useCallback(async () => {
-    setFileNote('Exporting for Unreal…');
+  /** Exports whose logic lives in editor/export*.ts and packFiles.ts: each builds its file(s) and a summary line. */
+  const runExport = useCallback(async (label: string, load: () => Promise<(d: EffectDocumentV2) => Promise<{ blob: Blob; fileName: string; summary: string; more?: { blob: Blob; fileName: string }[] }>>) => {
+    setFileNote(`Exporting ${label}…`);
     try {
-      const { exportUnrealZip } = await import('./editor/exportUnreal.ts');
-      const { blob, fileName, summary } = await exportUnrealZip(historyRef.current!.snapshot());
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = fileName;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const { blob, fileName, summary, more } = await (await load())(historyRef.current!.snapshot());
+      for (const f of [{ blob, fileName }, ...(more ?? [])]) downloadFile(f.blob, f.fileName);
       setFileNote(summary);
     } catch (err) {
       setFileNote(err instanceof Error ? err.message : String(err));
     }
   }, []);
-  /** Unity 6 export: logic in editor/exportUnity.ts; this just downloads the zip. */
-  const downloadUnity = useCallback(async () => {
-    setFileNote('Exporting for Unity…');
-    try {
-      const { exportUnityZip } = await import('./editor/exportUnity.ts');
-      const { blob, fileName, summary } = await exportUnityZip(historyRef.current!.snapshot());
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = fileName;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setFileNote(summary);
-    } catch (err) {
-      setFileNote(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
-  /** Godot 4 export: logic in editor/exportGodot.ts; this just downloads the zip. */
-  const downloadGodot = useCallback(async () => {
-    setFileNote('Exporting for Godot…');
-    try {
-      const { exportGodotZip } = await import('./editor/exportGodot.ts');
-      const { blob, fileName, summary } = await exportGodotZip(historyRef.current!.snapshot());
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = fileName;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setFileNote(summary);
-    } catch (err) {
-      setFileNote(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
+  const downloadPack = () => runExport('the pack', async () => async d => {
+    try { return await exportPack(d); } catch (err) { throw new Error(`Pack export failed: ${err instanceof Error ? err.message : String(err)}`); }
+  });
+  const downloadRoblox = () => runExport('for Roblox', async () => (await import('./editor/exportRoblox.ts')).exportRobloxFiles);
+  const downloadUnreal = () => runExport('for Unreal', async () => (await import('./editor/exportUnreal.ts')).exportUnrealZip);
+  const downloadUnity = () => runExport('for Unity', async () => (await import('./editor/exportUnity.ts')).exportUnityZip);
+  const downloadGodot = () => runExport('for Godot', async () => (await import('./editor/exportGodot.ts')).exportGodotZip);
 
   /**
    * Opens a .vfxpack in two steps (13 "Stage ... then Import commits atomically"): checksums, paths and the document
    * are verified and a summary is shown; nothing is stored until Import. Changed included sprites are pinned.
    */
-  const [stagedPack, setStagedPack] = useState<{ name: string; doc: EffectDocumentV2; assets: PackAsset[]; pinned: PinnedBuiltin[]; summary: string[] } | null>(null);
+  const [stagedPack, setStagedPack] = useState<StagedPack | null>(null);
   const openPack = useCallback(async (f: File) => {
     setStagedPack(null);
-    const r = await readPack(new Uint8Array(await f.arrayBuffer()));
-    if (!r.ok) { setFileNote(`Pack rejected: ${r.message}`); return; }
-    const v = validateDocument(r.value.document, { registry: createRegistry() });
-    if (!v.ok) { setFileNote(`Pack rejected: its effect is invalid (${v.errors[0]?.message ?? 'unknown error'}).`); return; }
-    const current = new Map<string, string>();
-    for (const b of r.value.builtins) {
-      const sheet = BUILTIN_SPRITES.find(x => x.id === b.id), res = sheet ? await fetch(spriteUrl(sheet.file)).catch(() => null) : null;
-      if (res?.ok) current.set(b.id, await sha256Hex(new Uint8Array(await res.arrayBuffer())));
-    }
-    const pinned = await pinBuiltins(v.value, r.value.builtins, id => current.get(id));
-    if (!pinned.ok) { setFileNote(`Pack rejected: ${pinned.message}`); return; }
-    const summary = describePack(pinned.doc, r.value.manifest, { importedFiles: r.value.assets.length, builtins: r.value.builtins.length, pinned: pinned.pinned.map(p => p.id), mixWav: !!r.value.mixWav, notices: r.value.notices, warnings: v.warnings.map(w => w.message) });
-    setStagedPack({ name: f.name, doc: pinned.doc, assets: r.value.assets, pinned: pinned.pinned, summary });
+    try { setStagedPack(await stagePack(f)); } catch (err) { setFileNote(err instanceof Error ? err.message : String(err)); }
   }, []);
   const importStagedPack = useCallback(async () => {
     const st = stagedPack;
     if (!st) return;
-    for (const a of [...st.assets, ...st.pinned]) {
-      const blob = new Blob([a.bytes as Uint8Array<ArrayBuffer>], { type: a.mime });
-      await putAssetBytes(a.sha256, a.mime, blob);
-      registerAssetUrl(a.sha256, URL.createObjectURL(blob));
-    }
+    const unsaved = await storePackFiles(st);
     setStagedPack(null);
-    if (replaceRef.current(JSON.stringify(st.doc), `Open ${st.name}`)) setFileNote(`Opened ${st.name}.`);
+    if (replaceRef.current(JSON.stringify(st.doc), `Open ${st.name}`)) setFileNote(`Opened ${st.name}.${unsaved ? ` Its imported files could not be stored in this browser (${unsaved}): keep the pack file, they are gone after a reload.` : ''}`);
   }, [stagedPack]);
   const replaceRef = useRef<(source: string, origin: string) => boolean>(() => false);
 
@@ -671,14 +442,15 @@ export default function PreviewV2() {
   // Projects and trash live in IndexedDB once it opens (localStorage until then, and as the fallback).
   const projectsRef = useRef<DraftStorage>(typeof localStorage === 'undefined' ? { getItem: () => null, setItem: () => {} } : localStorage);
   useEffect(() => {
-    let live = true;
-    void openProjectStorage([SHELF_KEY, TRASH_KEY], m => setFileNote(m), (_key, stored, legacy) => mergeEntryLists(stored, legacy)).then(store => {
-      if (!live || !store) return;
-      projectsRef.current = store;
-      setShelf(readShelf(store));
-      setTrash(readTrash(store));
+    let live = true, store: Awaited<ReturnType<typeof openProjectStorage>> = null;
+    const show = () => { if (store) { setShelf(readShelf(store)); setTrash(readTrash(store)); } };
+    void openProjectStorage([SHELF_KEY, TRASH_KEY], m => setFileNote(m), (_key, stored, legacy) => mergeEntryLists(stored, legacy), () => show()).then(s => {
+      if (!live || !s) { s?.close(); return; }
+      store = s;
+      projectsRef.current = s;
+      show();
     });
-    return () => { live = false; };
+    return () => { live = false; store?.close(); };
   }, []);
   /** 13 explicit asset cleanup: removes stored bytes nothing references (current effect, undo history, autosave and its revisions, projects, trash, saved components). */
   const cleanupAssets = useCallback(async () => {
@@ -693,37 +465,11 @@ export default function PreviewV2() {
     setFileNote(freed > 0 ? `Removed ${unused.length} unused file(s); ${(freed / 1024).toFixed(0)} KiB freed.` : 'Cleanup failed; nothing was removed.');
   }, []);
   /** Downloads text as a file (13: unreadable autosaves and unknown-version files stay downloadable, never discarded). */
-  const downloadText = (name: string, text: string) => {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  };
+  const downloadText = (name: string, text: string) => downloadFile(text, name);
   const keepProject = useCallback(() => {
     const r = saveToShelf(projectsRef.current, historyRef.current!.snapshot());
     if (r.ok) { setShelf(r.entries); setShelfPick(r.entries[0].name); setFileNote(`Kept "${r.entries[0].name}" in projects`); }
     else setFileNote(r.message);
-  }, []);
-
-  /** Downloads the exact mix held for the current audio revision; never re-renders. */
-  const downloadWav = useCallback(() => {
-    const held = audioRef.current;
-    if (!held) return;
-    let bytes: Uint8Array;
-    try {
-      bytes = encodeWavPcm16Stereo(held.mix.left, held.mix.right, held.mix.sampleRate);
-    } catch (e) {
-      setSoundStatus(`WAV export failed: ${e instanceof Error ? e.message : String(e)}`);
-      return;
-    }
-    const name = `${(historyRef.current!.snapshot().name || 'effect').replace(/[^\w.-]+/g, '_')}.wav`;
-    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/wav' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }, []);
 
   /** Publishes the history's current document to React; the JSON text follows unless it has unapplied edits. */
@@ -744,10 +490,11 @@ export default function PreviewV2() {
     const id = `edit-${++txCounterRef.current}`;
     const begun = h.begin(id, label);
     if (!begun.ok) { setEditMessages([failText(label, begun)]); return; }
-    const before = patches.some(p => p.path[0] === 'controls') ? h.snapshot() : null;
+    const before = patches.some(p => p.path[0] === 'controls' || p.path[0] === 'anchors') ? h.snapshot() : null;
     const applied = h.apply(patches);
     if (!applied.ok) { h.cancel(); setEditMessages([failText(label, applied)]); return; }
-    // Knob edits lengthen the effect when they push its end past the duration (never shorten; same rule as vfx_set_control).
+    // Knobs and moved anchors (a farther Target at a set speed) lengthen the effect when they push its end past the
+    // duration (never shorten; same rule as vfx_set_control and vfx_set_anchor).
     const grow = before ? grownDuration(before, h.snapshot()) : undefined;
     if (grow !== undefined) h.apply([{ op: 'set', path: ['durationTicks'], value: grow }]);
     const committed = h.commit();
@@ -859,7 +606,7 @@ export default function PreviewV2() {
           const x = world[0] - t.position[0], y = world[1] - t.position[1], z = world[2] - t.position[2];
           // Inverse unit-quaternion rotation, then inverse scale: world → document coordinates.
           const tx = 2 * (-qy * z + qz * y), ty = 2 * (-qz * x + qx * z), tz = 2 * (-qx * y + qy * x);
-          const position = [(x + qw * tx - qy * tz + qz * ty) / t.scale, (y + qw * ty - qz * tx + qx * tz) / t.scale, (z + qw * tz - qx * ty + qy * tx) / t.scale];
+          const position = [(x + qw * tx - qy * tz + qz * ty) / t.scale, (y + qw * ty - qz * tx + qx * tz) / t.scale, (z + qw * tz - qx * ty + qy * tx) / t.scale].map(v => Math.round(v * 1000) / 1000); // millimetres
           onEdit(`Drag ${id}`, [{ op: 'set', path: ['anchors', index, 'position'], value: position }]);
         } });
       viewportRef.current = vp;
@@ -881,17 +628,6 @@ export default function PreviewV2() {
       if (import.meta.env.DEV && dbg?.viewport === vp) delete (window as unknown as { __vfxDebug?: unknown }).__vfxDebug; // Never leave a handle to a disposed viewport.
     };
   }, [compile]);
-
-  // Audio device lifetime: nothing is created until Play sound; unmount releases the transport and context.
-  useEffect(() => () => {
-    soundTokenRef.current++;
-    if (soundTimerRef.current !== null) { clearTimeout(soundTimerRef.current); soundTimerRef.current = null; }
-    transportRef.current?.dispose();
-    transportRef.current = null;
-    const ctx = audioContextRef.current;
-    audioContextRef.current = null;
-    ctx?.close().catch(() => { /* already closed */ });
-  }, []);
 
   useEffect(() => { viewportRef.current?.setSoloMask(soloMask(doc, solo)); }, [doc, solo]);
   // 08: selecting a part dims everything it does not draw (preview overlay only).
@@ -1418,7 +1154,7 @@ export default function PreviewV2() {
                         <div className="pv2-actions">
                           <button type="button" disabled={!audio} onClick={() => { void playSound(0); }}>Play sound</button>
                           <button type="button" disabled={!audio} onClick={() => stopSound('Sound stopped.')}>Stop sound</button>
-                          <button type="button" disabled={!audio} onClick={downloadWav}>Download WAV</button>
+                          <button type="button" disabled={!audio} onClick={() => downloadWav(doc.name)}>Download WAV</button>
                         </div>
                         {audio ? (
                           <p className="pv2-muted">

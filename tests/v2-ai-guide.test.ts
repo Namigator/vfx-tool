@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,7 @@ import { createRegistry } from '../src/graph/registry.ts';
 import { COMPONENT_TEMPLATES } from '../src/graph/components.ts';
 import { createVfxServer } from '../mcp/server.ts';
 import { guideText } from '../mcp/guide.ts';
+import { tempDir } from './tempDir.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GUIDE = join(ROOT, 'docs', 'ai-guide');
@@ -16,7 +17,7 @@ const REF = join(GUIDE, 'reference');
 const read = (p: string) => readFileSync(p, 'utf8');
 
 test('AI guide: committed reference files match a fresh generation (run `npm run guide` if this fails)', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'vfx-guide-'));
+  const tmp = tempDir('vfx-guide-');
   try {
     const r = spawnSync(process.execPath, ['--experimental-strip-types', join(ROOT, 'tools', 'build-ai-guide.mjs'), '--out', tmp], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
@@ -89,7 +90,7 @@ test('AI guide: the vfx_guide MCP tool forwards topic, section, node and compone
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
   const [a, b] = InMemoryTransport.createLinkedPair();
-  const server = createVfxServer({ root: mkdtempSync(join(tmpdir(), 'vfx-guide-mcp-')) });
+  const server = createVfxServer({ root: tempDir('vfx-guide-mcp-') });
   const client = new Client({ name: 'test', version: '0' });
   await Promise.all([server.connect(a), client.connect(b)]);
   const call = async (args: Record<string, unknown>) => ((await client.callTool({ name: 'vfx_guide', arguments: args })) as { content: { text: string }[] }).content[0].text;

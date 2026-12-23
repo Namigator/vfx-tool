@@ -756,7 +756,7 @@ export class ParticleSimulation {
         const rx = x[0] - f.center[0], ry = x[1] - f.center[1], rz = x[2] - f.center[2];
         if (f.kind === 'attract') {
           const dd = Math.hypot(rx, ry, rz);
-          if (f.killRadius > 0 && dd < f.killRadius) { killed.add(p); continue; }
+          if (f.killRadius > 0 && dd < f.killRadius) { killed.add(p); break; }
           const k = dd > 1e-9 ? -f.acceleration * fg / Math.sqrt(dd * dd + f.softRadius * f.softRadius) : 0;
           px += rx * k; py += ry * k; pz += rz * k;
         } else {
@@ -768,6 +768,7 @@ export class ParticleSimulation {
           px += fall * (f.tangential * tx - f.inward * ux); py += fall * (f.tangential * ty - f.inward * uy); pz += fall * (f.tangential * tz - f.inward * uz);
         }
       }
+      if (killed.has(p)) { this.#event('death', n, p, 0); continue; }
       v[0] = (v[0] + px * dt) * dragFactor;
       v[1] = (v[1] + py * dt) * dragFactor;
       v[2] = (v[2] + pz * dt) * dragFactor;
@@ -922,14 +923,15 @@ export class ParticleSimulation {
     const lifetime = lmin + Math.min(lmax - lmin, Math.floor(this.#sample(eventRandomKey, entityOrdinal, PARTICLE_PROPERTY_KEYS.lifetime) * (lmax - lmin + 1)));
     const size = d.size.min === d.size.max ? d.size.min
       : d.size.min + this.#sample(eventRandomKey, entityOrdinal, PARTICLE_PROPERTY_KEYS.size) * (d.size.max - d.size.min);
-    const [position, velocity] = this.#kinematics(eventRandomKey, entityOrdinal, basePosition, fixedVelocity, fallbackVelocity, this.#motionAxis(n, track));
-    if (addVelocity) { velocity[0] += addVelocity[0]; velocity[1] += addVelocity[1]; velocity[2] += addVelocity[2]; }
+    const [position, own] = this.#kinematics(eventRandomKey, entityOrdinal, basePosition, fixedVelocity, fallbackVelocity, this.#motionAxis(n, track));
+    // `own` can be the array every particle of this burst shares, so it is never written to.
+    const velocity: Vec3 = addVelocity ? [own[0] + addVelocity[0], own[1] + addVelocity[1], own[2] + addVelocity[2]] : cloneVec(own);
     const id = emission === 'burst' ? burstParticleId(d.emitterId, eventRandomKey, entityOrdinal) : `${d.emitterId}:rate:${track > 0 ? `t${track}:` : ''}${entityOrdinal}`;
     this.#particles.push({
       id, emission, burstIndex, entityOrdinal, eventRandomKey,
       parentRandomKey: this.#parentKey(eventRandomKey, entityOrdinal),
       birthTick: n, lifetimeTicks: lifetime, ageTicks: 0, size,
-      position: cloneVec(position), velocity: cloneVec(velocity),
+      position: cloneVec(position), velocity,
       ...(track > 0 ? { track } : {}),
     });
     if (d.spin) {

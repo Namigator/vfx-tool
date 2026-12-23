@@ -22,6 +22,10 @@
 // full key set and nothing is thinned for a runtime budget; approximations here are about ENGINE FEATURE MAPPING
 // (which stock Niagara module covers a given VFX Studio behaviour), not a runtime ceiling.
 
+import type { ImportedTextures } from '../importedTextures.ts';
+import type { SharedReportItem } from '../report.ts';
+import type { ShakeTrack } from '../../graph/cameraShake.ts';
+
 export const CM_PER_METER = 100;
 export type Vec3 = [number, number, number];
 /** src (metres, Y-up, right-handed) -> Unreal (centimetres, Z-up, left-handed). See file header for the mapping. */
@@ -64,6 +68,8 @@ export type UeEmitter = {
   name: string;
   /** Best-effort choice of stock engine emitter template to start from (the plugin may pick a different one if the chosen template lacks a needed module; see report). */
   suggestedTemplate: 'Fountain' | 'SimpleSpriteBurst' | 'Minimal' | 'Ribbon' | 'Light';
+  /** Place in the editor's draw order, 0 = drawn first (absent = every layer shares one place). */
+  order?: number;
   /** Local-space spawn origin at tick 0, relative to the effect origin (Source anchor), Unreal cm. */
   position: Vec3;
   /** Spawn axis (unit vector), Unreal space. */
@@ -88,6 +94,14 @@ export type UeEmitter = {
   vortex?: { positionCm: Vec3; axis: Vec3; strengthCmS2: number; /** pull toward the axis */ inwardCmS2?: number; /** e-folding distance of the swirl */ falloffCm?: number };
   /** Ground collision (Niagara "Collision" module). groundZCm = the floor (world height 0) relative to the effect origin (the Source anchor), i.e. minus the Source height. */
   groundCollision?: { groundZCm: number; restitution: number; mode: 'bounce' | 'kill' | 'stop' };
+  /** Strength multiplier over effect time of a force above ('gravity' = acceleration), absent = constant. */
+  forceGain?: { [force in 'gravity' | 'drag' | 'noise' | 'attract' | 'vortex']?: UeStepTrack };
+  /** Height over the floor inside which a sprite fades out (editor Material ground fade). */
+  groundFadeCm?: number;
+  /** false = drawn over solid objects. */
+  depthTest?: false;
+  /** Multiplier of the angular velocity over the particle's life (absent = constant spin). */
+  spinOverLife?: UeFloatKey[];
   sizeCmMin: number;
   sizeCmMax: number;
   sizeOverLife: UeFloatKey[];
@@ -123,6 +137,8 @@ export type UeEmitter = {
 /** Ribbon/beam layer (lightning, streams): Niagara Ribbon renderer fed by a per-tick point-cloud data interface. */
 export type UeRibbon = {
   name: string;
+  /** Place in the editor's draw order, 0 = drawn first (absent = every layer shares one place). */
+  order?: number;
   color: UeColorKey; // constant colour (time-varying handled via frames' own alpha/width, like Roblox beams)
   blend: UeBlendMode;
   /** Colour x (1 + emission) in the editor. */
@@ -131,6 +147,8 @@ export type UeRibbon = {
   widthCm: number;
   /** Fraction (0..0.5) of each path's length over which both ends taper and fade. */
   endFade?: number;
+  /** Only the start (a trail's old tail) fades and tapers; the end stays full. */
+  keepHead?: boolean;
   /** How the editor draws the strip (exporters that can copy it: Godot vfx_ribbons.gd). Textured: the sheet's grid and
    *  the one cell drawn, -1 = a random cell per path (frames' paths[].cell); tileCm = the texture repeats every tileCm
    *  along the path (absent = stretched once); scroll in UV/s. Untextured: softness = the outer fraction of the
@@ -149,13 +167,18 @@ export type UeRibbon = {
   /** Per-tick geometry: `points` = the first path as [x,y,z,widthCm] in Unreal cm (empty = hidden this tick);
    *  `paths` = every path of the layer (trunk + branches...) with its opacity at that tick (layer opacity x the
    *  path's own opacity, e.g. a flickering, decaying bolt). Frames are stored only when something changed. */
-  frames: { tick: number; points: Vec3Width[]; paths?: { points: Vec3Width[]; alpha: number; cell?: number }[] }[];
+  frames: { tick: number; points: Vec3Width[]; paths?: { points: Vec3Width[]; alpha: number; cell?: number; style?: number }[] }[];
+  /** Unreal only (emitterBudget.ts): several layers of one blend mode in one; each path names its look by index (`style`). */
+  styles?: UeRibbonStyle[];
 };
+export type UeRibbonStyle = Pick<UeRibbon, 'color' | 'emission' | 'crossSection' | 'endFade'>;
 export type Vec3Width = [number, number, number, number];
 
 /** Optional per-particle trail renderer. Legacy Unreal/Unity consumers may ignore it. */
 export type UeParticleTrail = {
   name: string;
+  /** Place in the editor's draw order, 0 = drawn first (absent = every layer shares one place). */
+  order?: number;
   /** First billboard sharing this particle system, when present. */
   parentEmitterName?: string;
   /** Complete spawning/motion data, including trail-only systems. Preserve its name for shared random seeds. */
@@ -170,6 +193,8 @@ export type UeParticleTrail = {
   opacityOverTrail: UeFloatKey[];
   blend: UeBlendMode;
   emission?: number;
+  /** Brightness of the whole trail over the effect, linear between keys (absent = 1). The Unreal importer ignores it. */
+  gain?: [tick: number, gain: number][];
   textureFile?: string;
 };
 
@@ -196,7 +221,7 @@ export type UeLight = {
   sourceTrack?: [tick: number, positionCm: Vec3][];
 };
 
-export type UeReportItem = { level: 'approximated' | 'dropped' | 'info'; item: string; message: string };
+export type UeReportItem = SharedReportItem;
 
 export type UnrealEffect = {
   name: string;
@@ -215,9 +240,13 @@ export type UnrealEffect = {
   flashEmitters?: UeEmitter[];
   /** Unreal importer only: many-particle trails baked from the editor simulation into ribbon frames (drawn like `ribbons`). */
   trailRibbons?: UeRibbon[];
+  /** Camera shake per tick: editor metres (x right, y up) and roll in radians. Absent = none. Unity and Godot play it. */
+  shake?: ShakeTrack[];
   lights: UeLight[];
   /** Effect origin in world space isn't needed here (the package is authored at the origin; the importer places the actor). */
   textures: string[];
+  /** Which of `textures` are the user's own images (file name -> sha256 of the imported bytes). */
+  importedTextures?: ImportedTextures;
   /** Height of the Source anchor (the origin) above the floor, cm. Optional for older packages. */
   sourceHeightCm?: number;
   report: UeReportItem[];

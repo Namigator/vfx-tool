@@ -497,3 +497,20 @@ test('15 performance: events of a shorter run equal the prefix of a longer run o
   assert.equal(collectParticleEvents(wide).ok, true);
   assert.equal(collectParticleEvents({ ...wide, durationTicks: 30 }).ok, false);
 });
+
+test('burst addVelocity on a plain point emitter: every particle gets it once (it used to pile up along the burst)', () => {
+  const s = sampleParticlesAtTick(base({ initialVelocity: { kind: 'vector', value: [1, 0, 0] }, bursts: [{ tick: 0, eventRandomKey: 'k', count: 4, addVelocity: [0, 2, 0] }] }), 0);
+  if (!s.ok) assert.fail(JSON.stringify(s.errors));
+  assert.deepEqual(s.value.particles.map(p => p.velocity), Array.from({ length: 4 }, () => [1, 2, 0]));
+});
+
+test('a particle absorbed at an attractor kill radius records one death event, where it was absorbed', async () => {
+  const { collectParticleEvents } = await import('../src/runtime/particles.ts');
+  const r = collectParticleEvents(base({ durationTicks: 120, sourcePosition: [0, 0.02, 0], lifetimeTicks: { min: 100, max: 100 }, bursts: [{ tick: 0, eventRandomKey: 'k', count: 2 }],
+    // The ground would kill it in the same tick: still one death.
+    operators: [{ kind: 'gravity', acceleration: [0, -50, 0] }, { kind: 'attract', center: [0, 0, 0], acceleration: 0, softRadius: 0.1, killRadius: 0.5 }, { kind: 'ground', mode: 'kill', restitution: 0, friction: 0, maxBounces: 0 }] }));
+  if (!r.ok) assert.fail(JSON.stringify(r.errors));
+  const deaths = r.value.filter(e => e.kind === 'death');
+  assert.equal(deaths.length, 2);
+  assert.ok(deaths.every(e => e.tick === 1));
+});

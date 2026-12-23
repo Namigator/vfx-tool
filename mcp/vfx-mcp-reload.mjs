@@ -11,20 +11,34 @@ import { watch } from 'node:fs';
 
 const serverArgs = ['--experimental-strip-types', '--no-warnings', 'mcp/vfx-mcp.ts'];
 let child = null, ready = false, init = null, initialized = null, pending = [], restarting = false, timer = null;
-/** Request ids forwarded to the current child and not answered yet (id -> method). */
+/** Request ids forwarded to the current child and not answered yet (id -> method). Queued ones are in `pending` only: the next child gets them. */
 const inFlight = new Map();
 const MAX_RELOAD_WAIT_MS = 90_000;
 let reloadWanted = false, reloadDeadline = 0;
 const REPLAY_ID = '__vfx_reload_init__';
+
+/** Hand one client message to the current child. */
+function forward(line) {
+  try {
+    const m = JSON.parse(line);
+    if (m.id !== undefined && m.method) inFlight.set(m.id, m.method === 'tools/call' ? `tools/call ${m.params?.name ?? ''}` : m.method);
+    // A cancelled request is never answered, so it must not hold up a reload.
+    if (m.method === 'notifications/cancelled') { inFlight.delete(m.params?.requestId); if (reloadWanted && inFlight.size === 0) setTimeout(maybeReload, 0); }
+  } catch { /* not JSON */ }
+  child.stdin.write(line + '\n');
+}
 
 const send = line => process.stdout.write(line + '\n');
 const log = msg => process.stderr.write(`[vfx-mcp-reload] ${msg}\n`);
 
 function start(replay) {
   ready = !replay;
-  child = spawn(process.execPath, serverArgs, { stdio: ['pipe', 'pipe', 'inherit'], env: process.env });
+  const proc = child = spawn(process.execPath, serverArgs, { stdio: ['pipe', 'pipe', 'inherit'], env: process.env });
+  proc.stdin.on('error', () => { /* it died between two writes; its exit handler answers the open requests */ });
   let buf = '';
-  child.stdout.on('data', chunk => {
+  proc.stdout.setEncoding('utf8'); // A character can be split across two chunks.
+  proc.stdout.on('data', chunk => {
+    if (child !== proc) return; // A replaced server's last words: those requests already got an error.
     buf += chunk;
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
@@ -38,7 +52,7 @@ function start(replay) {
       if (msg.id === REPLAY_ID) { // Our replayed handshake: finish it, then flush queued requests.
         if (initialized) child.stdin.write(initialized + '\n');
         ready = true;
-        for (const p of pending.splice(0)) child.stdin.write(p + '\n');
+        for (const p of pending.splice(0)) forward(p);
         send(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' }));
         log('server reloaded');
         continue;
@@ -50,6 +64,7 @@ function start(replay) {
   // restarts it at once anyway.
   const startedAt = Date.now();
   child.on('exit', code => {
+    ready = false; // Queue what arrives until the next server is up.
     failInFlight(`the VFX server exited (code ${code})`);
     if (restarting) return;
     const wait = Date.now() - startedAt < 3000 ? 3000 : 0;
@@ -86,6 +101,7 @@ function restart() {
 }
 
 let inBuf = '';
+process.stdin.setEncoding('utf8');
 process.stdin.on('data', chunk => {
   inBuf += chunk;
   let i;
@@ -97,8 +113,7 @@ process.stdin.on('data', chunk => {
       if (m.method === 'initialize') init = line;
       if (m.method === 'notifications/initialized') initialized = line;
     } catch { /* forward as-is */ }
-    try { const m = JSON.parse(line); if (m.id !== undefined && m.method) inFlight.set(m.id, m.method === 'tools/call' ? `tools/call ${m.params?.name ?? ''}` : m.method); } catch { /* not JSON */ }
-    if (ready) child.stdin.write(line + '\n'); else pending.push(line);
+    if (ready) forward(line); else pending.push(line);
   }
 });
 process.stdin.on('end', () => { child?.kill(); process.exit(0); });

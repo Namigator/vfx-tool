@@ -102,6 +102,9 @@ their window).
 - `OffsetAnchor` makes a derived point (1.2 m in front of Source, a floor point under Target with
   `dropToGround`). Always derive from Source/Target instead of adding fixed anchors, or pieces get left behind when
   the target moves.
+- **Make it turn.** Forward and sideways offsets, curve handles and swirl axes are written for a shot along +X. Connect
+  `OffsetAnchor.aim` / `Vortex.aim` to the Target (or `OffsetAnchor.from` to the Source when the piece hangs on the
+  Target) and set `turnWithTarget` on `BezierPath`; otherwise the effect only looks right when Target is to the right.
 - `PathFollower` outputs a *moving* anchor (the projectile head): attach sprites, emitters, lights and trails to it.
 
 ## 5. Components, groups and knobs

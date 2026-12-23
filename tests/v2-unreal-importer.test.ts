@@ -150,14 +150,16 @@ test('Unreal moving lights use the same position track as sprite riders and expl
 });
 
 test('Unreal package: bursts at their own positions become one-burst emitters there (children streamed from the floor)', async () => {
-  const { placedBurstsSplit } = await import('../src/export/unreal/package.ts');
+  const { forUnreal } = await import('../src/export/unreal/forUnreal.ts');
   const base = { name: 'kids', suggestedTemplate: 'Fountain', position: [0, 0, 0], rateOverTime: [[10, 30], [40, 0]],
     bursts: [{ tick: 10, count: 5, positionCm: [100, 0, 200] }, { tick: 20, count: 5, positionCm: [200, 0, 250] }] };
-  const e = placedBurstsSplit({ name: 'x', durationTicks: 60, ticksPerSecond: 60, emitters: [base, { ...base, name: 'plain', bursts: [{ tick: 0, count: 3 }] }], ribbons: [], lights: [], textures: [], report: [] } as never);
-  assert.deepEqual(e.emitters.map(x => x.name), ['kids_b1', 'kids_b2', 'plain']);
-  assert.deepEqual(e.emitters[1].position, [200, 0, 250]);
-  assert.deepEqual(e.emitters[1].rateOverTime, []);
-  assert.equal(e.emitters[0].suggestedTemplate, 'SimpleSpriteBurst');
+  const e = forUnreal({ name: 'x', durationTicks: 60, ticksPerSecond: 60, emitters: [base, { ...base, name: 'plain', bursts: [{ tick: 0, count: 3 }] }], ribbons: [], lights: [], textures: [], report: [] } as never);
+  // The stream keeps the name; a Niagara emitter plays a stream or bursts, never both.
+  assert.deepEqual(e.emitters.map(x => x.name), ['kids', 'kids_b1', 'kids_b2', 'plain', 'plain_b1']);
+  assert.deepEqual(e.emitters[2].position, [200, 0, 250]);
+  assert.deepEqual(e.emitters[2].rateOverTime, []);
+  assert.deepEqual(e.emitters[0].bursts, []);
+  assert.equal(e.emitters[1].suggestedTemplate, 'SimpleSpriteBurst');
 });
 
 test('Unreal many-particle trails: baked from the editor simulation into trailRibbons the importer draws like ribbons', () => {
@@ -170,4 +172,10 @@ test('Unreal many-particle trails: baked from the editor simulation into trailRi
   assert.equal(path[0][3], 0, 'the old tail tapers to zero width');
   assert.equal(t[0].frames.at(-1)!.points.length, 0, 'hidden after the effect');
   assert.match(importer, /TryGetArrayField\(TEXT\("trailRibbons"\), RibbonList\)/);
+});
+
+test('re-importing builds into the old mesh asset after loading it (saving read the old file over the new mesh)', () => {
+  const open = section('UStaticMesh* OpenStaticMesh(', 'FVector JsonVec3(');
+  assert.ok(open.indexOf('FullyLoad()') < open.indexOf('NewObject<UStaticMesh>'));
+  assert.equal(importer.split('NewObject<UStaticMesh>').length - 1, 1, 'every mesh goes through OpenStaticMesh');
 });

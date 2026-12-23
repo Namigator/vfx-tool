@@ -39,6 +39,16 @@ export function readRevisions(storage: DraftStorage | undefined): DraftRevision[
   } catch { return []; }
 }
 
+/** Stores the draft; when the browser's quota is full, old revisions make room (oldest first): the newest work matters most. */
+function setDraftText(storage: DraftStorage, text: string): void {
+  for (let revs = readRevisions(storage); ; revs = revs.slice(0, -1)) {
+    try { storage.setItem(DRAFT_KEY, text); return; } catch (e) {
+      if (!revs.length) throw e;
+      storage.setItem(REVISIONS_KEY, JSON.stringify(revs.slice(0, -1)));
+    }
+  }
+}
+
 export function saveDraft(storage: DraftStorage, doc: EffectDocumentV2, now = new Date(), guard?: DraftGuard): DraftSaveResult {
   try {
     const meta = readDraftMeta(storage);
@@ -49,7 +59,7 @@ export function saveDraft(storage: DraftStorage, doc: EffectDocumentV2, now = ne
     let previous: string | null = null;
     try { previous = storage.getItem(DRAFT_KEY); } catch { /* unreadable storage: no revision */ }
     if (previous === text) return { ok: true, bytes: text.length, revision: meta.revision }; // Unchanged: no new revision, other tabs stay current.
-    storage.setItem(DRAFT_KEY, text);
+    setDraftText(storage, text);
     // The draft being replaced becomes a revision (newest first) unless the last revision is recent.
     const revs = readRevisions(storage);
     if (previous && previous !== text && (!revs.length || now.getTime() - Date.parse(revs[0].savedAt) >= REVISION_INTERVAL_MS)) {
@@ -100,8 +110,9 @@ export function removeFromShelf(storage: DraftStorage, name: string, now = new D
   const all = readShelf(storage), gone = all.find(e => e.name === name);
   const entries = all.filter(e => e.name !== name);
   try {
-    storage.setItem(SHELF_KEY, JSON.stringify(entries));
+    // Trash first: if the browser refuses it, the project is still on the shelf.
     if (gone) storage.setItem(TRASH_KEY, JSON.stringify([{ ...gone, removedAt: now.toISOString() }, ...readTrash(storage).filter(t => t.name !== name)].slice(0, MAX_SHELF)));
+    storage.setItem(SHELF_KEY, JSON.stringify(entries));
   } catch { /* storage unavailable: the in-memory list still updates */ }
   return entries;
 }

@@ -84,9 +84,9 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 **Flame jet** — Textured flame flipbooks aimed Source→Target with turbulence, core glow and a flickering floor light.
 
-- Family: Fire; travels from Source to Target.
+- Family: Fire; plays at Source, aimed at Target.
 - Duration: 180 ticks (3 s) minimum; the document grows to fit it.
-- Size: 19 nodes, 25 links.
+- Size: 19 nodes, 26 links.
 - Node types used: AudioEnvelope ×2, AudioMix, AudioOutput, AudioSource ×2, BillboardRenderer ×2, Drag, Emitter, Gravity, InitialProperties, Material ×2, NoiseForce, OffsetAnchor, PointLight, Schedule ×2.
 - Add with `vfx_add_component` (component "flame-jet") or open as a new effect with `vfx_new_document` component="flame-jet". Set a control with `vfx_set_control` using its **control id** (below; ids shown for an effect where the component keeps its default prefix "flame-jet", a second copy gets "flame-jet-2").
 
@@ -109,7 +109,7 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 **Fire: jet** — Directed flame jet Source→Target: hot core, two tongue layers breaking up at the tips, embers and rising smoke (02-FIRE).
 
-- Family: Fire; travels from Source to Target.
+- Family: Fire; plays at Source, aimed at Target.
 - Duration: 216 ticks (3.6 s) minimum; the document grows to fit it.
 - Size: 49 nodes, 68 links.
 - Node types used: AudioEnvelope ×2, AudioMix, AudioOutput, AudioSource ×2, BillboardRenderer ×5, Drag ×5, Emitter ×5, Gravity ×5, InitialProperties ×5, Material ×7, NoiseForce ×5, ParticleTrail, PointLight, Schedule ×3, SpriteRenderer.
@@ -137,7 +137,7 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 **Fire: compact torch** — Short, narrow flame with slow upward flicker (02-FIRE variant).
 
-- Family: Fire; travels from Source to Target.
+- Family: Fire; plays at Source, aimed at Target.
 - Duration: 180 ticks (3 s) minimum; the document grows to fit it.
 - Size: 50 nodes, 70 links.
 - Node types used: AudioEnvelope ×2, AudioMix, AudioOutput, AudioSource ×3, BillboardRenderer ×5, Drag ×5, Emitter ×5, Gravity ×5, InitialProperties ×5, Material ×7, NoiseForce ×5, ParticleTrail, PointLight, Schedule ×3, SpriteRenderer.
@@ -165,7 +165,7 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 **Fire: wide burst** — Short wide 35° burst with strong launch and extra embers (02-FIRE variant).
 
-- Family: Fire; travels from Source to Target.
+- Family: Fire; plays at Source, aimed at Target.
 - Duration: 153 ticks (2.55 s) minimum; the document grows to fit it.
 - Size: 50 nodes, 70 links.
 - Node types used: AudioEnvelope ×2, AudioMix, AudioOutput, AudioSource ×3, BillboardRenderer ×5, Drag ×5, Emitter ×5, Gravity ×5, InitialProperties ×5, Material ×7, NoiseForce ×5, ParticleTrail, PointLight, Schedule ×3, SpriteRenderer.
@@ -193,9 +193,9 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 **Fire: flamethrower** — Continuous flame jet from a nozzle at Source toward Target: white-hot root cooling to orange and red, billowing tail, smoke and embers born where flames die, floor light, ignition flash (matched against the standalone reference).
 
-- Family: Fire; travels from Source to Target.
+- Family: Fire; plays at Source, aimed at Target.
 - Duration: 242 ticks (4.03333 s) minimum; the document grows to fit it.
-- Size: 66 nodes, 93 links.
+- Size: 66 nodes, 97 links.
 - Node types used: AudioEnvelope ×3, AudioMix, AudioOutput, AudioSource ×3, BillboardRenderer ×6, CameraImpulse, Drag ×5, Emitter ×5, Gravity ×4, InitialProperties ×5, Material ×9, NoiseForce ×5, OffsetAnchor ×4, ParticleEvents ×4, ParticleTrail, PointLight ×2, PropMesh ×2, Schedule ×4, SpriteRenderer.
 - Add with `vfx_add_component` (component "flamethrower") or open as a new effect with `vfx_new_document` component="flamethrower". Set a control with `vfx_set_control` using its **control id** (below; ids shown for an effect where the component keeps its default prefix "flamethrower", a second copy gets "flamethrower-2").
 
@@ -765,7 +765,7 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 - Family: Wind; travels from Source to Target.
 - Duration: 198 ticks (3.3 s) minimum; the document grows to fit it.
-- Size: 40 nodes, 67 links.
+- Size: 40 nodes, 68 links.
 - Node types used: AudioEnvelope ×3, AudioMix, AudioOutput, AudioSource ×6, BillboardRenderer ×2, Drag, EffectTimeCurve, Emitter ×2, HelixPath ×4, InitialProperties ×2, Material ×6, RibbonRenderer ×4, ScalarMath ×4, Schedule ×2, Vortex.
 - Add with `vfx_add_component` (component "wind-gust") or open as a new effect with `vfx_new_document` component="wind-gust". Set a control with `vfx_set_control` using its **control id** (below; ids shown for an effect where the component keeps its default prefix "wind-gust", a second copy gets "wind-gust-2").
 
@@ -790,7 +790,7 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 - Family: Wind; travels from Source to Target.
 - Duration: 198 ticks (3.3 s) minimum; the document grows to fit it.
-- Size: 37 nodes, 61 links.
+- Size: 37 nodes, 62 links.
 - Node types used: AudioEnvelope ×3, AudioMix, AudioOutput, AudioSource ×7, BillboardRenderer ×2, Drag, EffectTimeCurve, Emitter ×2, HelixPath ×3, InitialProperties ×2, Material ×5, RibbonRenderer ×3, ScalarMath ×3, Schedule ×2, Vortex.
 - Add with `vfx_add_component` (component "wind-cut") or open as a new effect with `vfx_new_document` component="wind-cut". Set a control with `vfx_set_control` using its **control id** (below; ids shown for an effect where the component keeps its default prefix "wind-cut", a second copy gets "wind-cut-2").
 
@@ -813,9 +813,9 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 **Wind: compact whirl** — Wide whirling burst around a short axis at Source (07-WIND variant).
 
-- Family: Wind; plays at Source.
+- Family: Wind; plays at Source, aimed at Target.
 - Duration: 198 ticks (3.3 s) minimum; the document grows to fit it.
-- Size: 40 nodes, 68 links.
+- Size: 40 nodes, 70 links.
 - Node types used: AudioEnvelope, AudioMix, AudioOutput, AudioSource ×3, BillboardRenderer ×2, Drag, EffectTimeCurve, Emitter ×2, HelixPath ×5, InitialProperties ×2, Material ×7, OffsetAnchor, RibbonRenderer ×5, ScalarMath ×5, Schedule ×2, Vortex.
 - Add with `vfx_add_component` (component "wind-whirl") or open as a new effect with `vfx_new_document` component="wind-whirl". Set a control with `vfx_set_control` using its **control id** (below; ids shown for an effect where the component keeps its default prefix "wind-whirl", a second copy gets "wind-whirl-2").
 
@@ -1432,7 +1432,7 @@ Control ids shown use the default insertion prefix (the component id). Ranges ar
 
 - Family: Generic; travels from Source to Target.
 - Duration: 66 ticks (1.1 s) minimum; the document grows to fit it.
-- Size: 201 nodes, 514 links.
+- Size: 201 nodes, 568 links.
 - Node types used: LinePath ×27, Material ×4, MotionTrail ×88, OffsetAnchor ×54, PathFollower ×27, Schedule.
 - Add with `vfx_add_component` (component "slash-crescent") or open as a new effect with `vfx_new_document` component="slash-crescent". Set a control with `vfx_set_control` using its **control id** (below; ids shown for an effect where the component keeps its default prefix "slash-crescent", a second copy gets "slash-crescent-2").
 

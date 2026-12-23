@@ -117,7 +117,7 @@ for (const id of ['earth-upheaval', 'ice-eruption']) {
 
 test('Roblox map: earth-upheaval rocks are lit MeshParts (the editor rock mesh); ice-eruption crystals are Ice MeshParts', () => {
   const earth = effect('earth-upheaval'), ice = effect('ice-eruption');
-  // The big stones keep Slate; small chips are Neon debris (fromPlan unlitDebris: they rendered black in a dark place).
+  // The big stones keep Slate; small chips are Neon debris (unlitDebris: they rendered black in a dark place).
   const rocks = earth.meshes.filter(m => m.shape === 'Mesh' && (m.material === 'Slate' || m.material === 'SmoothPlastic'));
 
   assert.ok(rocks.length > 0 && rocks.every(m => m.meshId), `rocks: ${earth.meshes.map(m => `${m.source}:${m.shape}/${m.material}`)}`);
@@ -125,7 +125,7 @@ test('Roblox map: earth-upheaval rocks are lit MeshParts (the editor rock mesh);
 });
 
 test('velocity stretch → Squash keeps the sprite width (Roblox draws (1+s)x tall, 1/(1+s) wide)', async () => {
-  const { stretchToSquash } = await import('../src/export/roblox/fromPlan.ts');
+  const { stretchToSquash } = await import('../src/export/roblox/emitters.ts');
   for (const r of [1.5, 2.2, 3, 9]) {
     const { squash, sizeScale } = stretchToSquash(r);
     assert.ok(Math.abs(sizeScale / (1 + squash) - 1) < 0.01, `width kept at stretch ${r}`);

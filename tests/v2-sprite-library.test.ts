@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { parseSpriteManifest, getSprite, frameOverLife, cellUv, spriteCell } from '../src/assets/spriteLibrary.ts';
 import { BUILTIN_SPRITES } from '../src/assets/builtinSprites.generated.ts';
+import { tempDir } from './tempDir.ts';
 
 const committed = 'assets/sprites';
 const manifest = JSON.parse(readFileSync(join(committed, 'manifest.json'), 'utf8'));
@@ -27,7 +27,7 @@ test('sprite manifest entries point at real PNGs with matching dimensions', () =
 });
 
 test('baker is deterministic and matches the committed sheets', () => {
-  const out = mkdtempSync(join(tmpdir(), 'sprites-'));
+  const out = tempDir('sprites-');
   execFileSync(process.execPath, ['tools/bake-sprites.mjs', out]);
   for (const s of manifest.sprites) {
     assert.ok(existsSync(join(out, s.file)), s.file);

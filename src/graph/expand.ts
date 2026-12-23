@@ -26,7 +26,7 @@ import { MAX_EXPANDED_EDGES, MAX_EXPANDED_NODES } from '../model/types.ts';
 import type { ResolvedParameter } from '../model/controls.ts';
 import type { GraphAnalysis } from './analyze.ts';
 import {
-  BRIDGE_PORT_PARAM, GROUP_GRAPH_PARAM, GROUP_INPUT_NODE_TYPE, GROUP_INPUT_PORT, GROUP_NODE_TYPE,
+  BRIDGE_PORT_PARAM, GROUP_GRAPH_PARAM, GROUP_INPUT_NODE_TYPE, GROUP_NODE_TYPE,
   GROUP_OUTPUT_NODE_TYPE, GROUP_OUTPUT_PORT, type ResolvedSignature,
 } from './signature.ts';
 

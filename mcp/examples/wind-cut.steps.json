@@ -852,6 +852,14 @@
   "vfx_connect",
   {
    "docId": "windcut",
+   "from": "node-target.out",
+   "to": "swirl.aim"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "windcut",
    "from": "swirl.particles",
    "to": "wispdrag.particles"
   }

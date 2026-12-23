@@ -6,10 +6,17 @@ using UnityEngine;
 
 namespace VfxStudio
 {
+    /// <summary>A force whose strength changes over the effect: gravity | drag | noise | attract | vortex.</summary>
+    [Serializable] public class VfxGainData { public string force; public int[] ticks; public float[] values; }
+
+    /// <summary>Camera shake from `tick`: 4 floats per tick (x, y, z offset in m, roll in degrees).</summary>
+    [Serializable] public class VfxShakeData { public int tick; public float[] frames; }
+
     [Serializable]
     public class VfxEmitterData
     {
         public string name;
+        public int order; // Renderer.sortingOrder: the editor's draw order
         public float[] position, direction;
         public string shape; // point | sphere | box | cone | disc
         public float radius, angleDeg;
@@ -25,10 +32,19 @@ namespace VfxStudio
         // Exact editor forces (VfxStudioEffect.ApplyFields); zero in packages from older exporters.
         public float attractAccel, attractSoftRadius, vortexTangential, vortexFalloff;
         public bool ExactFields => attractAccel > 0f || vortexFalloff > 0f;
+        public VfxGainData[] gains;
+        public bool HasGains => gains != null && gains.Length > 0;
+        /// <summary>Strength multiplier of a force at a tick (1 = constant force).</summary>
+        public float Gain(string force, int tick)
+        {
+            if (gains != null) foreach (var g in gains) if (g.force == force) return VfxEffectData.Step(g.ticks, g.values, tick);
+            return 1f;
+        }
         public bool hasCollision; public float groundY, restitution; public string collisionMode;
         public float sizeMin, sizeMax;
         public float[] sizeKeysT, sizeKeysV, colorKeysT, colorKeysRgb, alphaKeysT, alphaKeysV;
         public float spinMinDeg, spinMaxDeg, angularVelocityMinDeg, angularVelocityMaxDeg;
+        public float[] spinKeysT, spinKeysV; // spin speed multiplier over life; empty = constant
         public string alignment; // camera | velocity | worldUp | flat (lying on the ground)
         public float stretchRatio;
         public string blend; // additive | translucent | opaque
@@ -86,6 +102,7 @@ namespace VfxStudio
     public class VfxRibbonData
     {
         public string name;
+        public int order; // Renderer.sortingOrder: the editor's draw order
         public float[] color;
         public bool additive;
         public float emission;
@@ -121,18 +138,36 @@ namespace VfxStudio
         public string[] textures;
         public string[] meshes; // OBJ files under Meshes/
         public VfxFlashData[] flashes;
+        public VfxShakeData[] shakes;
 
         public static VfxEffectData Parse(string json)
         {
             var d = JsonUtility.FromJson<VfxEffectData>(json);
             if (d == null || d.format != "vfx-studio-unity") throw new Exception("Not a VFX Studio Unity export (format must be vfx-studio-unity).");
             if (d.version > 1) Debug.LogWarning($"[VfxStudio] effect version {d.version} is newer than this importer (1); some features may be missing.");
-            d.flashes ??= new VfxFlashData[0]; d.emitters ??= new VfxEmitterData[0]; d.lights ??= new VfxLightData[0]; d.ribbons ??= new VfxRibbonData[0];
+            d.shakes ??= new VfxShakeData[0]; d.flashes ??= new VfxFlashData[0]; d.emitters ??= new VfxEmitterData[0]; d.lights ??= new VfxLightData[0]; d.ribbons ??= new VfxRibbonData[0];
             if (d.ticksPerSecond <= 0) d.ticksPerSecond = 60;
             return d;
         }
 
         public static Vector3 V(float[] a, int i = 0) => a != null && a.Length >= i * 3 + 3 ? new Vector3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]) : Vector3.zero;
+
+        /// <summary>Camera shake at a fractional tick; false while nothing shakes.</summary>
+        public bool ShakeAt(float tick, out Vector3 offset, out float rollDegrees)
+        {
+            offset = Vector3.zero; rollDegrees = 0f;
+            foreach (var s in shakes)
+            {
+                int count = (s.frames?.Length ?? 0) / 4;
+                float t = tick - s.tick;
+                if (t < 0f || t >= count - 1) continue;
+                int a = (int)t * 4; float f = t - (int)t;
+                float V(int k) => Mathf.Lerp(s.frames[a + k], s.frames[a + 4 + k], f);
+                offset = new Vector3(V(0), V(1), V(2)); rollDegrees = V(3);
+                return true;
+            }
+            return false;
+        }
 
         /// <summary>Value of a sparse step track at a tick (0 before the first entry).</summary>
         public static float Step(int[] ticks, float[] values, int tick)

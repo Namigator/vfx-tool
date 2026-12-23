@@ -286,6 +286,19 @@ export function turnOffset(o: Vec3, axis: Vec3 | undefined, angle: number): Vec3
   return [o[0] * c + x[0] * s + k[0] * d * (1 - c), o[1] * c + x[1] * s + k[1] * d * (1 - c), o[2] * c + x[2] * s + k[2] * d * (1 - c)];
 }
 
+/**
+ * An offset written for a shot along +X, turned to the shot `from` -> `to`: around the vertical only, or with `tilt` also
+ * up and down. Up stays up, so arcs keep arching upward. No direction (same point; straight up without tilt) = as written.
+ */
+export function aimOffset(o: Vec3, from: Vec3, to: Vec3, tilt: boolean): Vec3 {
+  const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2], flat = Math.hypot(dx, dz), full = Math.hypot(flat, dy);
+  let [x, y] = o;
+  if (tilt && full > 1e-6) { const s = dy / full, c = flat / full; [x, y] = [x * c - y * s, x * s + y * c]; }
+  if (flat <= 1e-6) return [x, y, o[2]];
+  const c = dx / flat, s = dz / flat;
+  return [x * c - o[2] * s, y, x * s + o[2] * c];
+}
+
 /** 05 PathTransform: each path rotated (quaternion xyzw) and scaled about its first point, then offset. */
 export function transformPath(p: PathData, offset: Vec3, q: [number, number, number, number], scale: number): PathData {
   const o = p.points[0] ?? [0, 0, 0], [qx, qy, qz, qw] = q;

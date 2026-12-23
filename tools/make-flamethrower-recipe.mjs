@@ -94,8 +94,8 @@ wire('embernoise.particles', 'embertrail.particles'); wire('embertrailmat.materi
 
 // ---- Ignition flash at the muzzle.
 add('Schedule', 'ignite', { startTicks: IGNITE, durationTicks: 11, mode: 'window' });
-add('OffsetAnchor', 'muzzle', { offset: [0.25, 0, 0] });
-wire('node-source.out', 'muzzle.anchor');
+add('OffsetAnchor', 'muzzle', { offset: [0.25, 0, 0], tilt: true });
+wire('node-source.out', 'muzzle.anchor'); wire('node-target.out', 'muzzle.aim');
 add('Material', 'flashmat', { template: 'SpriteTextured', sprite: 'soft-glow', variant: 1, blend: 'additive', tint: col('#FFE0A8'), emission: 0.6 });
 add('SpriteRenderer', 'flash', { size: 0.9, sizeOverWindow: lin([[0, 0.35], [0.55, 1], [1, 1]]), opacityOverWindow: lin([[0, 1], [0.55, 1], [1, 0]]) });
 wire('muzzle.out', 'flash.anchor'); wire('flashmat.material', 'flash.material'); wire('ignite.window', 'flash.window'); out('flash');
@@ -105,8 +105,8 @@ wire('ignite.start', 'shake.trigger'); wire('shake.presentation', 'node-output.p
 // ---- Warm floor light along the jet (fast attack, flicker, exp decay after the emission ends).
 add('Schedule', 'lightwin', { startTicks: IGNITE, durationTicks: EMIT_END - IGNITE + 30, mode: 'window' });
 for (const [i, along] of [[0, 1.2], [1, 3]]) {
-  add('OffsetAnchor', `lamp${i}`, { offset: [along, 0.3, 0] });
-  wire('node-source.out', `lamp${i}.anchor`);
+  add('OffsetAnchor', `lamp${i}`, { offset: [along, 0.3, 0], tilt: true });
+  wire('node-source.out', `lamp${i}.anchor`); wire('node-target.out', `lamp${i}.aim`);
   add('PointLight', `light${i}`, { color: col('#FF7A28'), intensity: 16, range: 3.5, flicker: 0.25, flickerRate: 11, intensityOverWindow: lin([[0, 0], [0.04, 1], [0.73, 0.95], [0.85, 0.3], [1, 0]]) });
   wire(`lamp${i}.out`, `light${i}.anchor`); wire('lightwin.window', `light${i}.window`); out(`light${i}`);
 }
@@ -114,10 +114,10 @@ for (const [i, along] of [[0, 1.2], [1, 3]]) {
 // ---- Nozzle: dark barrel behind the muzzle, aimed at the target, with a leg under its back end.
 add('Schedule', 'always', { startTicks: 0, durationTicks: END, mode: 'window' });
 add('Material', 'steel', { blend: 'normal', tint: col('#3A2E26'), roughness: 0.55, metalness: 0.4 });
-add('PropMesh', 'barrel', { mesh: 'cylinder', size: 0.11, length: 1.1, pivot: 'end' });
+add('PropMesh', 'barrel', { mesh: 'cylinder', size: 0.11, length: 1.1, pivot: 'end', direction: [1, 0, 0] });
 wire('node-source.out', 'barrel.anchor'); wire('node-target.out', 'barrel.aim'); wire('steel.material', 'barrel.material'); wire('always.window', 'barrel.window'); out('barrel');
-add('OffsetAnchor', 'legtop', { offset: [-0.85, -0.05, 0] });
-wire('node-source.out', 'legtop.anchor');
+add('OffsetAnchor', 'legtop', { offset: [-0.85, -0.05, 0], tilt: true });
+wire('node-source.out', 'legtop.anchor'); wire('node-target.out', 'legtop.aim');
 add('PropMesh', 'leg', { mesh: 'cylinder', size: 0.06, length: 0.5, pivot: 'start', direction: [0, -1, 0] });
 wire('legtop.out', 'leg.anchor'); wire('steel.material', 'leg.material'); wire('always.window', 'leg.window'); out('leg');
 

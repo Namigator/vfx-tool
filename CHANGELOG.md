@@ -22,6 +22,13 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 - Unreal Engine 5: Niagara through the bundled VfxStudioImporter plugin.
 - Godot 4: a `.tscn` scene with particles, an AnimationPlayer and baked beams.
 - Unity 6: a prefab through the bundled importer (built-in pipeline and URP).
+- Engine exports keep the editor's draw order, every burst, changing spawn rates, light flicker, camera shake (Roblox,
+  Godot, Unity) and your own imported textures (Unreal, Godot, Unity).
+- Effects keep their shape whichever way the Target is, and still play when Target sits on Source. Components already in a saved
+  effect keep the old behaviour; insert them again to get this.
+- Moving the Target farther at a set speed lengthens the effect; extra anchors can be removed.
+- Unreal: heavy effects (lightning, lances, slash crescent, water, wind) stay within 50 Niagara emitters, and `-Replace` imports
+  a newer export over an older one.
 - Every engine package includes a `report.md` listing what it approximates or leaves out.
 
 ### For AI agents

@@ -4,6 +4,7 @@
 // browser store for saved components lives in model/assetStore.ts (openProjectStorage).
 import type { AnchorDefinition, AssetReference, EffectDocumentV2, GraphDefinition, PublicControl } from '../model/types.ts';
 import { GROUP_NODE_TYPE } from '../model/controls.ts';
+import { fitId, freshStoredId, MAX_ID_LENGTH } from '../model/ids.ts';
 
 export type UserComponent = {
   id: string; name: string; savedAt: string;
@@ -54,11 +55,20 @@ export function insertUserComponent(doc: EffectDocumentV2, comp: UserComponent, 
   const d = structuredClone(doc);
   const target = d.graphs.find(g => g.id === graphId);
   if (!target) throw new Error(`Graph "${graphId}" does not exist.`);
-  const taken = new Set([...d.graphs.flatMap(g => [g.id, ...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)]), ...d.controls.map(c => c.id)]);
-  const base = safe(comp.name);
+  const taken = [...d.graphs.flatMap(g => [g.id, ...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)]), ...d.controls.map(c => c.id)];
+  const base = fitId(safe(comp.name), 40);
   let p = base;
-  for (let i = 2; taken.has(p) || comp.graphs.some(g => taken.has(`${p}-${g.id}`)); i++) p = `${base}-${i}`;
-  const gid = (id: string) => `${p}-${id}`, nid = (id: string) => `${p}-${id}`, cid = (id: string) => `${p}-${id}`;
+  for (let i = 2; taken.some(t => t === p || t === `graph-${p}` || t.startsWith(`${p}-`) || t.startsWith(`ctl-${p}-`)); i++) p = `${base}-${i}`;
+  // The copy is named the way insertComponent names a fresh one (graph-<p>, <p>-<node>, ctl-<p>-<knob>): the timeline
+  // finds a component's lane by those names, and a copy of a copy does not pile up prefixes.
+  const own = /^graph-(.+)$/.exec(comp.graphs[0].id)?.[1];
+  const without = (id: string, prefix: string) => (own && id.startsWith(prefix) ? id.slice(prefix.length) : undefined);
+  const nodeIds = new Map<string, string>(), usedNodeIds = new Set<string>();
+  for (const n of comp.graphs.flatMap(g => g.nodes)) nodeIds.set(n.id, freshStoredId(`${p}-${without(n.id, `${own}-`) ?? n.id}`, usedNodeIds));
+  const nid = (id: string) => nodeIds.get(id) ?? fitId(`${p}-${id}`);
+  const gid = (id: string) => (id === comp.graphs[0].id ? `graph-${p}` : fitId(`${p}-${id}`, MAX_ID_LENGTH));
+  const eid = (id: string) => fitId(`${p}-${without(id, `${own}-`) ?? id}`, MAX_ID_LENGTH);
+  const cid = (id: string) => { const knob = without(id, `ctl-${own}-`); return fitId(knob === undefined ? `${p}-${id}` : `ctl-${p}-${knob}`, MAX_ID_LENGTH); };
   const graphIds = new Set(comp.graphs.map(g => g.id));
   const groupNodeIds = new Set(comp.graphs.flatMap(g => g.nodes.filter(n => n.type === GROUP_NODE_TYPE).map(n => n.id)));
   for (const g of comp.graphs) {
@@ -68,7 +78,7 @@ export function insertUserComponent(doc: EffectDocumentV2, comp: UserComponent, 
         ...structuredClone(n), id: nid(n.id), randomStreamId: `rs-${nid(n.id)}`,
         params: n.type === GROUP_NODE_TYPE && typeof n.params.graphId === 'string' && graphIds.has(n.params.graphId) ? { ...structuredClone(n.params), graphId: gid(n.params.graphId) } : structuredClone(n.params),
       })),
-      edges: g.edges.map(e => ({ ...structuredClone(e), id: `${p}-${e.id}`, source: { ...e.source, nodeId: nid(e.source.nodeId) }, target: { ...e.target, nodeId: nid(e.target.nodeId) } })),
+      edges: g.edges.map(e => ({ ...structuredClone(e), id: eid(e.id), source: { ...e.source, nodeId: nid(e.source.nodeId) }, target: { ...e.target, nodeId: nid(e.target.nodeId) } })),
     });
     d.editor.graphs[gid(g.id)] = { nodes: Object.fromEntries(Object.entries(comp.layouts[g.id] ?? {}).map(([k, v]) => [nid(k), { ...v }])), viewport: { x: 0, y: 0, zoom: 1 } };
   }
@@ -89,7 +99,7 @@ export function insertUserComponent(doc: EffectDocumentV2, comp: UserComponent, 
   if (out) for (const port of comp.graphs[0].outputs) {
     if (port.type !== 'visual' && port.type !== 'presentation') continue;
     const order = target.edges.filter(e => e.target.nodeId === out.id && e.target.port === port.type).length;
-    target.edges.push({ id: `${p}-e-out-${port.id}`, source: { nodeId: groupNodeId, port: port.id }, target: { nodeId: out.id, port: port.type }, order });
+    target.edges.push({ id: eid(`e-group-${port.id}`), source: { nodeId: groupNodeId, port: port.id }, target: { nodeId: out.id, port: port.type }, order });
   }
   const layout = d.editor.graphs[graphId]?.nodes;
   // Source/Target anchor inputs (components.ts) start wired to this graph's Anchor node of the same name.
@@ -102,7 +112,7 @@ export function insertUserComponent(doc: EffectDocumentV2, comp: UserComponent, 
       if (layout) layout[a] = { x: -600, y: Math.max(0, ...Object.values(layout).map(v => v.y)) + 160 };
     }
     if (!d.anchors.some(x => x.id === port.id)) d.anchors.push({ id: port.id, name: port.id, position: port.id === 'source' ? [-2, 1, 0] : [2, 1, 0] });
-    target.edges.push({ id: `${p}-e-in-${port.id}`, source: { nodeId: a, port: 'out' }, target: { nodeId: groupNodeId, port: port.id }, order: 0 });
+    target.edges.push({ id: eid(`e-${port.id}-in`), source: { nodeId: a, port: 'out' }, target: { nodeId: groupNodeId, port: port.id }, order: 0 });
   }
   if (layout) layout[groupNodeId] = { x: -300, y: Math.max(0, ...Object.values(layout).map(v => v.y)) + 160 };
   if (comp.durationTicks > d.durationTicks) d.durationTicks = comp.durationTicks;

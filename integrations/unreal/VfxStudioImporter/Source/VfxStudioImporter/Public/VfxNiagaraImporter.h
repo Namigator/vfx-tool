@@ -27,9 +27,10 @@ class VFXSTUDIOIMPORTER_API UVfxNiagaraImporter : public UBlueprintFunctionLibra
 public:
 	/** Imports the package at PackageDir (a folder containing effect.json and Textures/) into DestPath
 	 *  (e.g. /Game/VFXStudio/flamethrower). Returns true on a fully successful import (system created,
-	 *  compiled and saved); check the log (category LogVfxImporter) for per-emitter detail either way. */
+	 *  compiled and saved); check the log (category LogVfxImporter) for per-emitter detail either way. bReplace imports over an earlier import (its
+	 *  NiagaraSystem is replaced, with any edits made to it); without it the editor asks and a headless run refuses. */
 	UFUNCTION(BlueprintCallable, Category = "VfxStudioImporter")
-	static bool ImportPackage(const FString& PackageDir, const FString& DestPath);
+	static bool ImportPackage(const FString& PackageDir, const FString& DestPath, bool bReplace = false);
 
 	/** Logs every node (class, title, data interface) of the stock emitter templates' spawn/update graphs. */
 	static void DumpTemplates();

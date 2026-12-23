@@ -3,7 +3,7 @@
 
 # MCP tool reference
 
-All 55 tools of the VFX Studio MCP server (server name "vfx-studio"), in registration order, read from the running server's registry (mcp/server.ts). Parameters use JSON types; object parameters show their fields inline, `?` marks an optional field. Documents are addressed by id; every successful change is mirrored to work/mcp/<id>.json and the editor can open it. Tools reject invalid changes and leave the document unchanged.
+All 57 tools of the VFX Studio MCP server (server name "vfx-studio"), in registration order, read from the running server's registry (mcp/server.ts). Parameters use JSON types; object parameters show their fields inline, `?` marks an optional field. Documents are addressed by id; every successful change is mirrored to work/mcp/<id>.json and the editor can open it. Tools reject invalid changes and leave the document unchanged.
 
 ## Contents
 
@@ -18,6 +18,8 @@ All 55 tools of the VFX Studio MCP server (server name "vfx-studio"), in registr
 - [vfx_get_document](#vfx_get_document)
 - [vfx_set_document](#vfx_set_document)
 - [vfx_set_anchor](#vfx_set_anchor)
+- [vfx_remove_anchor](#vfx_remove_anchor)
+- [vfx_set_component_anchor](#vfx_set_component_anchor)
 - [vfx_undo](#vfx_undo)
 - [vfx_redo](#vfx_redo)
 - [vfx_list_documents](#vfx_list_documents)
@@ -168,6 +170,26 @@ Create or move a document anchor (world meters).
 | `anchorId` | string matching ^[A-Za-z][A-Za-z0-9_-]{0,63}$ | required | — |
 | `position` | array of any (min 3) (max 3) | required | — |
 | `name` | string | optional | — |
+
+## vfx_remove_anchor
+
+Remove an extra anchor and its unused Anchor nodes, like the × in the editor's Anchors list. Refused while something is still connected to it; Source and Target stay.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `docId` | string | required | — |
+| `anchorId` | string | required | — |
+
+## vfx_set_component_anchor
+
+Choose which anchor an inserted component (Group node) starts from (role "source") or aims at (role "target"), like the From / To pickers in the editor.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `docId` | string | required | — |
+| `groupNodeId` | string | required | — |
+| `role` | "source" \| "target" | required | — |
+| `anchorId` | string | required | — |
 
 ## vfx_undo
 
@@ -486,7 +508,7 @@ Import a self-contained .glb (project path; ≤20 MiB, ≤50k triangles, no anim
 
 ## vfx_export_roblox
 
-Export the effect for Roblox: a .rbxmx model (ParticleEmitters, Beams, PointLights + an EffectPlayer script that replays the timeline) and a conversion report (.md) listing what was approximated or left out. Textures use rbxassetid ids from work/roblox/asset-ids.json (sheet file -> id) when present; missing ids fall back to the fire/smoke/sparkles textures (flipbook off). The report (.md, next to the model) lists every approximation and missing texture. In game, aim it with EffectPlayer.play(model, nil, {source, target, speed|travelTime, scale}); the returned handle has setTarget(pos) (follow a moving target) and hit(pos) (jump to the impact now). See the guide chapter export. Default path work/roblox/<docId>.rbxmx.
+Export the effect for Roblox: a .rbxmx model (ParticleEmitters, Beams, PointLights + an EffectPlayer script that replays the timeline) and a conversion report (.md) listing what was approximated or left out. Textures use rbxassetid ids from work/roblox/asset-ids.json (sheet file -> id) when present, then the ids shipped for the included sprites; missing ids fall back to the fire/smoke/sparkles textures (flipbook off). The report (.md, next to the model) lists every approximation and missing texture. In game, aim it with EffectPlayer.play(model, nil, {source, target, speed|travelTime, scale}); the returned handle has setTarget(pos) (follow a moving target) and hit(pos) (jump to the impact now). See the guide chapter export. Default path work/roblox/<docId>.rbxmx.
 
 | parameter | type | required | description / constraints |
 |---|---|---|---|
@@ -495,7 +517,7 @@ Export the effect for Roblox: a .rbxmx model (ParticleEmitters, Beams, PointLigh
 
 ## vfx_export_godot
 
-Export the effect for Godot 4: a folder (default work/godot/<docId>/) with <name>.tscn (GPUParticles3D emitters + an autoplaying AnimationPlayer for timing, bursts, moving sources and light intensity; size/colour/alpha over life as exact Godot curves), Textures/*.png, README.md and report.md. Copy the folder to res://vfx_studio/<name>/ in a Godot project and instance the scene at the caster (its origin is the Source anchor). Beams/ribbons, meshes, attraction, vortex and collision are not exported yet (listed in report.md).
+Export the effect for Godot 4: a folder (default work/godot/<docId>/) with <name>.tscn (GPUParticles3D emitters + an autoplaying AnimationPlayer for timing, bursts, moving sources and light intensity; size/colour/alpha over life as exact Godot curves), Textures/*.png, README.md and report.md. Copy the folder to res://vfx_studio/<name>/ in a Godot project and instance the scene at the caster (its origin is the Source anchor). Beams/ribbons, trails, meshes, attraction, vortex, ground collision and screen flashes are included; report.md lists what was approximated or left out.
 
 | parameter | type | required | description / constraints |
 |---|---|---|---|
@@ -504,7 +526,7 @@ Export the effect for Godot 4: a folder (default work/godot/<docId>/) with <name
 
 ## vfx_export_unity
 
-Export the effect for Unity 6: a folder (default work/unity/<docId>/) with effect.unity.json, Textures/*.png, README.md and report.md. Import with integrations/unity/VfxStudio (copy to Assets/VfxStudio, then Tools > VFX Studio > Import Effect... or the ImportCli batch method); it builds a prefab of Particle Systems + Lights + a VfxStudioEffect player (timing, bursts, moving sources, beams via LineRenderers). Metres, +Y up, Z mirrored (Unity is left-handed); light intensity = preview x 0.1. See report.md for what is approximated or left out.
+Export the effect for Unity 6: a folder (default work/unity/<docId>/) with effect.unity.json, Textures/*.png, README.md and report.md. Import with integrations/unity/VfxStudio (copy to Assets/VfxStudio, then Tools > VFX Studio > Import Effect... or the ImportCli batch method); it builds a prefab of Particle Systems + Lights + a VfxStudioEffect player (timing, bursts, moving sources, beams via LineRenderers). Metres, +Y up, Z mirrored (Unity is left-handed); light intensity = preview x 0.15. See report.md for what is approximated or left out.
 
 | parameter | type | required | description / constraints |
 |---|---|---|---|
@@ -513,7 +535,7 @@ Export the effect for Unity 6: a folder (default work/unity/<docId>/) with effec
 
 ## vfx_export_unreal
 
-Export the effect for Unreal Engine (Niagara): a folder package (default work/unreal/<docId>/) with effect.json (engine-neutral IR: emitters, ribbons, lights, curves — units cm, +Z up; see effect.json report.scale for the axis mapping), Textures/*.png (library sheets used), README.md (import steps) and report.md (every approximation or drop versus the VFX Studio preview). Today the importer applies rates, bursts, lifetime, speed/direction, gravity, drag, exact opacity over life, life-average size and colour, first flipbook frame and velocity alignment; curl noise, attraction, vortex, collision, ribbons and lights stay in effect.json only (report.md lists everything). Import with the VfxStudioImporter plugin in integrations/unreal/VfxStudioImporter (copy into <Project>/Plugins, then run the VfxStudioImport commandlet or the Python import_package call — see README.md). See the guide chapter export.
+Export the effect for Unreal Engine (Niagara): a folder package (default work/unreal/<docId>/) with effect.json (engine-neutral IR: emitters, ribbons, lights, curves — units cm, +Z up; see effect.json report.scale for the axis mapping), Textures/*.png (library sheets used), README.md (import steps) and report.md (every approximation or drop versus the VFX Studio preview). The importer builds emitters (bursts, forces, collision, curves over life), ribbons and beams (baked meshes), mesh particles, lights and screen flashes; report.md lists what is approximated or left out. Import with the VfxStudioImporter plugin in integrations/unreal/VfxStudioImporter (copy into <Project>/Plugins, then run the VfxStudioImport commandlet or the Python import_package call — see README.md). See the guide chapter export.
 
 | parameter | type | required | description / constraints |
 |---|---|---|---|

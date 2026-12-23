@@ -78,7 +78,8 @@
      0.9900000000000001,
      0
     ],
-    "samples": 64
+    "samples": 64,
+    "turnWithTarget": true
    }
   }
  ],

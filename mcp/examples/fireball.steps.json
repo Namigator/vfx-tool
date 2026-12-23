@@ -54,7 +54,8 @@
      1.2,
      0
     ],
-    "samples": 48
+    "samples": 48,
+    "turnWithTarget": true
    }
   }
  ],

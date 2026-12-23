@@ -150,13 +150,17 @@ test('box emitters keep their box (they fell through to a point; feature grid 20
   assert.deepEqual(unityEffectFrom(r.value).effect.emitters[0].boxSize, [1.4, 1.4, 1.4]);
 });
 
-test('Unity: drops worded for Unreal are still reported (mesh layers vanished silently; feature grid 2026-10-29)', () => {
+test('Unity: a shared report item stays, unless it is about Unreal only or a setting Unity draws', () => {
   const ir = irOf('flamethrower');
-  ir.report = [...ir.report, { level: 'dropped', item: 'decals', message: '2 decal layer(s) are not exported; see report for manual Niagara Mesh Renderer setup.' }];
-  const { report } = unityEffectFrom(ir);
-  const m = report.find(x => x.item === 'decals');
-  assert.ok(m && m.level === 'dropped');
-  assert.equal(m.message, '2 decal layer(s) are not exported.');
+  ir.report = [
+    { level: 'dropped', item: 'decals', message: '2 decal layer(s) are not exported.' },
+    { level: 'approximated', item: 'x', only: 'unreal', message: 'About a Niagara module.' },
+    { level: 'approximated', item: 'y', code: 'forceGain', message: 'Exported at full strength.' },
+    { level: 'dropped', item: 'z', code: 'depthTest', message: 'Depth test off is not exported.' },
+  ];
+  const items = unityEffectFrom(ir).report.map(x => x.item);
+  assert.ok(items.includes('decals') && items.includes('z'));
+  assert.ok(!items.includes('x') && !items.includes('y'));
 });
 
 test('flat (world-axis) quads stay flat: Unity Horizontal Billboard, Godot Y-facing quad (they stood upright; feature grid 2026-10-29)', async () => {
@@ -214,7 +218,7 @@ test('Godot: bursts at their own positions become one-shot nodes there (children
   assert.match(node('kids_b1'), /one_shot = true/);
   assert.match(node('kids_b1'), /position = Vector3\(1(\.0)?, 2(\.0)?, -?0(\.0)?\)/);
   assert.match(node('kids_b2'), /position = Vector3\(2(\.0)?, 2\.5, -?0(\.0)?\)/);
-  assert.doesNotMatch(g.tscn, /\[node name="kids" /);
+  assert.doesNotMatch(node('kids'), /one_shot = true/, 'the stream is a node of its own');
 });
 
 test('mesh particles: the IR carries them, Unity and Godot draw the built-in mesh from Meshes/*.obj (they were dropped)', async () => {

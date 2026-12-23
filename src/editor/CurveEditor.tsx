@@ -5,6 +5,7 @@
 // the value is rejected; the reason is shown by the inspector).
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ColorValue, CurveValue, GradientValue } from '../model/types.ts';
+import { NumberField } from './NumberField.tsx';
 
 const W = 240, H = 110, PAD = 8;
 const MAX_KEYS = 16, MAX_STOPS = 8;
@@ -29,9 +30,7 @@ export function CurveEditor({ id, value, yMin, yMax, durationSeconds, disabled, 
   const px = (x: number) => PAD + ((x - x0) / (x1 - x0 || 1)) * (W - 2 * PAD);
   const py = (y: number) => H - PAD - ((y - lo) / (hi - lo || 1)) * (H - 2 * PAD);
   const sorted = (c: CurveValue): CurveValue => ({ ...c, keys: [...c.keys].sort((a, b) => a.x - b.x) });
-  // A refused edit bumps rev, which re-mounts the table rows so the fields show the kept value, not the refused text.
-  const [rev, setRev] = useState(0);
-  const commit = (c: CurveValue) => { const s = sorted(c); setDraft(s); if (!onCommit(s)) { setDraft(value); setRev(r => r + 1); } };
+  const commit = (c: CurveValue) => { const s = sorted(c); setDraft(s); if (!onCommit(s)) setDraft(value); };
 
   const path = draft.keys.map((k, i) => {
     if (i === 0) return `M${px(k.x)},${py(k.y)}`;
@@ -62,11 +61,7 @@ export function CurveEditor({ id, value, yMin, yMax, durationSeconds, disabled, 
     const a = draft.keys[g], b = draft.keys[g + 1], x = round((a.x + b.x) / 2);
     commit({ ...draft, keys: [...draft.keys, { x, y: draft.interpolation === 'hold' ? a.y : round((a.y + b.y) / 2) }] });
   };
-  const setKey = (i: number, field: 'x' | 'y', text: string) => {
-    const v = Number(text);
-    if (!Number.isFinite(v)) { setDraft(value); setRev(r => r + 1); return; }
-    commit({ ...draft, keys: draft.keys.map((k, j) => (j === i ? { ...k, [field]: v } : k)) });
-  };
+  const setKey = (i: number, field: 'x' | 'y', v: number) => commit({ ...draft, keys: draft.keys.map((k, j) => (j === i ? { ...k, [field]: v } : k)) });
 
   return (
     <div className="ce" role="group" aria-label={`${label} curve`}>
@@ -91,11 +86,9 @@ export function CurveEditor({ id, value, yMin, yMax, durationSeconds, disabled, 
         <thead><tr><th>{draft.domain === 'effectSeconds' ? 'Time (s)' : 'Position'}</th><th>Value</th><th /></tr></thead>
         <tbody>
           {draft.keys.map((k, i) => (
-            <tr key={`${rev}-${i}-${k.x}`}>
-              <td><input type="number" step="any" defaultValue={k.x} disabled={disabled || i === 0 || i === draft.keys.length - 1} aria-label={`Key ${i + 1} position`}
-                onBlur={e => { if (Number(e.target.value) !== k.x) setKey(i, 'x', e.target.value); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></td>
-              <td><input type="number" step="any" defaultValue={k.y} disabled={disabled} aria-label={`Key ${i + 1} value`}
-                onBlur={e => { if (Number(e.target.value) !== k.y) setKey(i, 'y', e.target.value); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></td>
+            <tr key={i}>
+              <td><NumberField className="" value={k.x} disabled={disabled || i === 0 || i === draft.keys.length - 1} label={`Key ${i + 1} position`} onCommit={v => setKey(i, 'x', v)} /></td>
+              <td><NumberField className="" value={k.y} disabled={disabled} label={`Key ${i + 1} value`} onCommit={v => setKey(i, 'y', v)} /></td>
               <td><button type="button" disabled={disabled || draft.keys.length <= 2 || i === 0 || i === draft.keys.length - 1} aria-label={`Delete key ${i + 1}`}
                 onClick={() => commit({ ...draft, keys: draft.keys.filter((_, j) => j !== i) })}>✕</button></td>
             </tr>
@@ -113,8 +106,7 @@ export function GradientEditor({ id, value, disabled, label, onCommit }: {
 }) {
   const [draft, setDraft] = useState<GradientValue>(value);
   useEffect(() => setDraft(value), [value]);
-  const [rev, setRev] = useState(0);
-  const commit = (g: GradientValue) => { const s = { ...g, stops: [...g.stops].sort((a, b) => a.position - b.position) }; setDraft(s); if (!onCommit(s)) { setDraft(value); setRev(r => r + 1); } };
+  const commit = (g: GradientValue) => { const s = { ...g, stops: [...g.stops].sort((a, b) => a.position - b.position) }; setDraft(s); if (!onCommit(s)) setDraft(value); };
   const setStop = (i: number, patch: Partial<{ position: number; color: ColorValue }>) => commit({ ...draft, stops: draft.stops.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const addStop = () => {
     if (draft.stops.length >= MAX_STOPS) return;
@@ -130,14 +122,12 @@ export function GradientEditor({ id, value, disabled, label, onCommit }: {
         <thead><tr><th>Position</th><th>Colour</th><th>Alpha</th><th /></tr></thead>
         <tbody>
           {draft.stops.map((s, i) => (
-            <tr key={`${rev}-${i}-${s.position}`}>
-              <td><input id={i === 0 ? id : undefined} type="number" step="any" min={0} max={1} defaultValue={s.position} aria-label={`Stop ${i + 1} position`}
-                disabled={disabled || i === 0 || i === draft.stops.length - 1}
-                onBlur={e => { const v = Number(e.target.value); if (Number.isFinite(v) && v !== s.position) setStop(i, { position: v }); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></td>
+            <tr key={i}>
+              <td><NumberField className="" id={i === 0 ? id : undefined} min={0} max={1} value={s.position} label={`Stop ${i + 1} position`}
+                disabled={disabled || i === 0 || i === draft.stops.length - 1} onCommit={v => setStop(i, { position: v })} /></td>
               <td><input type="color" value={s.color.srgb.toLowerCase()} disabled={disabled} aria-label={`Stop ${i + 1} colour`}
                 onChange={e => setStop(i, { color: { ...s.color, srgb: e.target.value.toUpperCase() } })} /></td>
-              <td><input type="number" step="0.05" min={0} max={1} defaultValue={s.color.alpha} disabled={disabled} aria-label={`Stop ${i + 1} alpha`}
-                onBlur={e => { const v = Number(e.target.value); if (Number.isFinite(v) && v !== s.color.alpha) setStop(i, { color: { ...s.color, alpha: v } }); }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></td>
+              <td><NumberField className="" step={0.05} min={0} max={1} value={s.color.alpha} disabled={disabled} label={`Stop ${i + 1} alpha`} onCommit={v => setStop(i, { color: { ...s.color, alpha: v } })} /></td>
               <td><button type="button" aria-label={`Delete stop ${i + 1}`} disabled={disabled || draft.stops.length <= 2 || i === 0 || i === draft.stops.length - 1}
                 onClick={() => commit({ ...draft, stops: draft.stops.filter((_, j) => j !== i) })}>✕</button></td>
             </tr>

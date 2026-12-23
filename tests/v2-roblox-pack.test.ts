@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { insertComponent } from '../src/graph/components.ts';
 import { createBlankDocument } from '../src/graph/fixtures.ts';
+import { tempDir } from './tempDir.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('Roblox pack: README is XML-escaped StringValue documentation, not a disabled Script', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'vfx-roblox-pack-'));
+  const tmp = tempDir('vfx-roblox-pack-');
   try {
     const doc = join(tmp, 'effect.json');
     const readme = join(tmp, 'README.md');

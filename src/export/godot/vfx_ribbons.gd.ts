@@ -23,6 +23,7 @@ uniform float tile = 0.0;
 uniform vec2 scroll = vec2(0.0);
 uniform float emission = 0.0;
 uniform float fade = 0.0;
+uniform bool keep_head = false;
 uniform float time_s = 0.0;
 vec3 to_linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 void fragment() {
@@ -47,7 +48,7 @@ void fragment() {
 	}
 	float fl = fade * len;
 	if (fl > 0.000001) {
-		float e = min(1.0, min(UV.x, len - UV.x) / fl);
+		float e = min(1.0, (keep_head ? UV.x : min(UV.x, len - UV.x)) / fl);
 		a *= e * e * (3.0 - 2.0 * e);
 	}
 	ALBEDO = rgb * (1.0 + emission);
@@ -58,6 +59,7 @@ void fragment() {
 var _layers: Array = []
 
 func _ready() -> void:
+	process_priority = 1 # after the AnimationPlayer: beams would be drawn one frame behind the lights and flashes
 	var f := FileAccess.open(data_path, FileAccess.READ)
 	if f == null:
 		push_warning("vfx_ribbons: cannot read %s" % data_path)
@@ -75,7 +77,9 @@ func _ready() -> void:
 			shaders[blend] = sh
 		var mat := ShaderMaterial.new()
 		mat.shader = shaders[blend]
+		mat.render_priority = int(layer.get("priority", 0))
 		mat.set_shader_parameter("fade", float(layer.endFade))
+		mat.set_shader_parameter("keep_head", bool(layer.get("keepHead", false)))
 		mat.set_shader_parameter("emission", float(layer.get("emission", 0.0)))
 		mat.set_shader_parameter("softness", float(layer.get("softness", 0.0)))
 		var cell := 0
@@ -95,13 +99,14 @@ func _ready() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		var c: Array = layer.color
-		_layers.append({"frames": layer.frames, "mesh": mesh, "mat": mat, "color": Color(c[0], c[1], c[2], c[3]), "cell": cell})
+		_layers.append({"frames": layer.frames, "mesh": mesh, "mat": mat, "color": Color(c[0], c[1], c[2], c[3]), "cell": cell, "at": 0})
 
 func _process(_delta: float) -> void:
 	var player := get_node_or_null(player_path) as AnimationPlayer
 	var tick := -1
 	if player != null and player.is_playing():
-		tick = int(floor(player.current_animation_position * 60.0))
+		# The small offset: tick 25 is stored as 24.99999, which drew every shape one frame late.
+		tick = int(floor(player.current_animation_position * 60.0 + 0.01))
 	var cam := get_viewport().get_camera_3d()
 	for layer in _layers:
 		var mesh: ImmediateMesh = layer.mesh
@@ -109,14 +114,16 @@ func _process(_delta: float) -> void:
 		if tick < 0 or cam == null:
 			continue
 		layer.mat.set_shader_parameter("time_s", tick / 60.0)
-		var frame = null
-		for fr in layer.frames:
-			if int(fr.tick) <= tick:
-				frame = fr
-			else:
-				break
-		if frame == null:
+		var frames: Array = layer.frames
+		var at: int = layer.at
+		if at >= frames.size() or int(frames[at].tick) > tick:
+			at = 0
+		while at + 1 < frames.size() and int(frames[at + 1].tick) <= tick:
+			at += 1
+		layer.at = at
+		if frames.is_empty() or int(frames[at].tick) > tick:
 			continue
+		var frame: Dictionary = frames[at]
 		var cam_local := global_transform.affine_inverse() * cam.global_position
 		for path in frame.paths:
 			# A random cell per path (cell -1 in the editor) comes baked per path as "c".

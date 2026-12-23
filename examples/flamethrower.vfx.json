@@ -1182,7 +1182,8 @@
               0.25,
               0,
               0
-            ]
+            ],
+            "tilt": true
           }
         },
         {
@@ -1289,7 +1290,8 @@
               1.2,
               0.3,
               0
-            ]
+            ],
+            "tilt": true
           }
         },
         {
@@ -1348,7 +1350,8 @@
               3,
               0.3,
               0
-            ]
+            ],
+            "tilt": true
           }
         },
         {
@@ -1451,7 +1454,8 @@
               -0.85,
               -0.05,
               0
-            ]
+            ],
+            "tilt": true
           }
         },
         {
@@ -2480,6 +2484,54 @@
             "port": "in"
           },
           "order": 11
+        },
+        {
+          "id": "flamethrower-muzzle-aim",
+          "source": {
+            "nodeId": "flamethrower-target",
+            "port": "out"
+          },
+          "target": {
+            "nodeId": "flamethrower-muzzle",
+            "port": "aim"
+          },
+          "order": 0
+        },
+        {
+          "id": "flamethrower-lamp0-aim",
+          "source": {
+            "nodeId": "flamethrower-target",
+            "port": "out"
+          },
+          "target": {
+            "nodeId": "flamethrower-lamp0",
+            "port": "aim"
+          },
+          "order": 0
+        },
+        {
+          "id": "flamethrower-lamp1-aim",
+          "source": {
+            "nodeId": "flamethrower-target",
+            "port": "out"
+          },
+          "target": {
+            "nodeId": "flamethrower-lamp1",
+            "port": "aim"
+          },
+          "order": 0
+        },
+        {
+          "id": "flamethrower-legtop-aim",
+          "source": {
+            "nodeId": "flamethrower-target",
+            "port": "out"
+          },
+          "target": {
+            "nodeId": "flamethrower-legtop",
+            "port": "aim"
+          },
+          "order": 0
         }
       ]
     }

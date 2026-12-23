@@ -1514,7 +1514,8 @@
      0.25,
      0,
      0
-    ]
+    ],
+    "tilt": true
    }
   }
  ],
@@ -1524,6 +1525,14 @@
    "docId": "flamethrower",
    "from": "node-source.out",
    "to": "muzzle.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "flamethrower",
+   "from": "node-target.out",
+   "to": "muzzle.aim"
   }
  ],
  [
@@ -1677,7 +1686,8 @@
      1.2,
      0.3,
      0
-    ]
+    ],
+    "tilt": true
    }
   }
  ],
@@ -1687,6 +1697,14 @@
    "docId": "flamethrower",
    "from": "node-source.out",
    "to": "lamp0.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "flamethrower",
+   "from": "node-target.out",
+   "to": "lamp0.aim"
   }
  ],
  [
@@ -1768,7 +1786,8 @@
      3,
      0.3,
      0
-    ]
+    ],
+    "tilt": true
    }
   }
  ],
@@ -1778,6 +1797,14 @@
    "docId": "flamethrower",
    "from": "node-source.out",
    "to": "lamp1.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "flamethrower",
+   "from": "node-target.out",
+   "to": "lamp1.aim"
   }
  ],
  [
@@ -1888,7 +1915,12 @@
     "mesh": "cylinder",
     "size": 0.11,
     "length": 1.1,
-    "pivot": "end"
+    "pivot": "end",
+    "direction": [
+     1,
+     0,
+     0
+    ]
    }
   }
  ],
@@ -1943,7 +1975,8 @@
      -0.85,
      -0.05,
      0
-    ]
+    ],
+    "tilt": true
    }
   }
  ],
@@ -1953,6 +1986,14 @@
    "docId": "flamethrower",
    "from": "node-source.out",
    "to": "legtop.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "flamethrower",
+   "from": "node-target.out",
+   "to": "legtop.aim"
   }
  ],
  [

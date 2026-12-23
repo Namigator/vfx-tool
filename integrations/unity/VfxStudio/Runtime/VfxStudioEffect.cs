@@ -23,7 +23,12 @@ namespace VfxStudio
         public bool playOnEnable = true;
         public bool loop;
         [Min(0f)] public float speed = 1f;
-        [Tooltip("Camera that shows the effect's screen flashes (empty = Camera.main).")] public Camera flashCamera;
+        [Tooltip("Camera that shows the effect's screen flashes and shake (empty = Camera.main).")] public Camera flashCamera;
+        [Tooltip("Strength of the effect's camera shake (0 = off).")] [Min(0f)] public float cameraShake = 1f;
+        [Tooltip("Metres from the effect to the camera: full shake up to X, none from Y on.")] public Vector2 shakeDistance = new Vector2(20f, 60f);
+
+        /// <summary>Our curl noise is an acceleration (m/s²); the Noise module offsets velocity: strength ~ amplitude x this.</summary>
+        public const float NoiseStrength = 0.15f;
 
         VfxEffectData _data;
         Vector3[] _homes = new Vector3[0];
@@ -42,6 +47,7 @@ namespace VfxStudio
         public bool ManualSimulation { get; set; }
 
         void OnEnable() { if (playOnEnable && Application.isPlaying) Play(); }
+        void OnDisable() => _shake.Set(null, Vector3.zero, 0f);
 
         public void Play()
         {
@@ -60,6 +66,7 @@ namespace VfxStudio
             foreach (var ps in systems) if (ps) { SetRate(ps, 0f); if (clear) ps.Clear(true); }
             foreach (var l in lights) if (l) l.intensity = 0f;
             HideRibbons();
+            _shake.Set(null, Vector3.zero, 0f);
         }
 
         void Update() { if (!ManualSimulation && _playing) Step(Time.deltaTime * speed, false); }
@@ -85,6 +92,16 @@ namespace VfxStudio
             if (simulate && target > _time) Simulate(target - _time);
             _time = target;
             if (_tick >= 0 && _playing) Move(_time * tps);
+            Shake(_playing ? _time * tps : -1f);
+        }
+
+        readonly VfxCameraShake _shake = new VfxCameraShake();
+        void Shake(float tick)
+        {
+            var cam = flashCamera ? flashCamera : Camera.main;
+            if (!cam || cameraShake <= 0f || !Data.ShakeAt(tick, out var offset, out var roll)) { _shake.Set(null, Vector3.zero, 0f); return; }
+            float near = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(shakeDistance.x, shakeDistance.y, Vector3.Distance(cam.transform.position, transform.position)));
+            _shake.Set(cam, transform.TransformDirection(offset) * (cameraShake * near), roll * cameraShake * near);
         }
 
         void Simulate(float dt) { foreach (var ps in systems) if (ps) ps.Simulate(dt, false, false, false); }
@@ -107,6 +124,7 @@ namespace VfxStudio
                 Vector3 D(Vector3 v) => world ? transform.TransformDirection(v) : ps.transform.InverseTransformDirection(transform.TransformDirection(v));
                 Vector3 ac = P(VfxEffectData.V(e.attractPosition)), vc = P(VfxEffectData.V(e.vortexPosition)), ax = D(VfxEffectData.V(e.vortexAxis)).normalized;
                 float soft2 = e.attractSoftRadius * e.attractSoftRadius;
+                float pull = e.attractAccel * e.Gain("attract", _tick), swirl = e.Gain("vortex", _tick);
                 for (int k = 0; k < n; k++)
                 {
                     var p = _buf[k]; var x = p.position; var a = Vector3.zero;
@@ -114,20 +132,32 @@ namespace VfxStudio
                     {
                         var r = x - ac; float dd = r.magnitude;
                         if (e.attractKillRadius > 0f && dd < e.attractKillRadius) { p.remainingLifetime = 0f; _buf[k] = p; continue; }
-                        if (dd > 1e-9f) a += r * (-e.attractAccel / Mathf.Sqrt(dd * dd + soft2));
+                        if (dd > 1e-9f) a += r * (-pull / Mathf.Sqrt(dd * dd + soft2));
                     }
                     if (e.hasVortex)
                     {
                         var r = x - vc; var q = r - ax * Vector3.Dot(r, ax); float rho = q.magnitude;
                         if (rho > 1e-9f)
                         {
-                            var u = q / rho; float fall = Mathf.Exp(-rho / e.vortexFalloff);
+                            var u = q / rho; float fall = swirl * Mathf.Exp(-rho / e.vortexFalloff);
                             a += fall * (e.vortexTangential * Vector3.Cross(ax, u) - e.vortexInward * u);
                         }
                     }
                     p.velocity += a * dt; _buf[k] = p;
                 }
                 ps.SetParticles(_buf, n);
+            }
+        }
+
+        /// <summary>Forces the Particle System applies itself, at their strength for this tick.</summary>
+        static void SetForces(ParticleSystem ps, VfxEmitterData e, int tick)
+        {
+            foreach (var g in e.gains)
+            {
+                float k = e.Gain(g.force, tick);
+                if (g.force == "gravity") { var f = ps.forceOverLifetime; var a = VfxEffectData.V(e.acceleration) * k; f.x = a.x; f.y = a.y; f.z = a.z; }
+                else if (g.force == "drag") { var lv = ps.limitVelocityOverLifetime; lv.drag = e.drag * k; }
+                else if (g.force == "noise") { var n = ps.noise; n.strength = e.noiseAmplitude * NoiseStrength * k; }
             }
         }
 
@@ -143,6 +173,7 @@ namespace VfxStudio
                 var ps = systems[i]; if (!ps) continue;
                 var e = d.emitters[i];
                 SetRate(ps, VfxEffectData.Step(e.rateTicks, e.rateValues, tick));
+                if (e.HasGains) SetForces(ps, e, tick);
                 MoveEmitter(i, e, fractionalTick);
                 if (e.burstTicks == null) continue;
                 for (int b = 0; b < e.burstTicks.Length; b++)
@@ -150,6 +181,8 @@ namespace VfxStudio
                     if (e.burstTicks[b] <= from || e.burstTicks[b] > tick) continue;
                     var t = ps.transform; var keep = t.localPosition;
                     if (e.burstHasPosition != null && b < e.burstHasPosition.Length && e.burstHasPosition[b] == 1) t.localPosition = VfxEffectData.V(e.burstPositions, b);
+                    // Simulate() leaves the system paused, and Emit() on a paused system switches its stream off for good.
+                    if (ManualSimulation && !ps.isPlaying) ps.Play(false);
                     ps.Emit(e.burstCounts[b]);
                     t.localPosition = keep;
                 }
@@ -279,6 +312,7 @@ namespace VfxStudio
             var go = new GameObject(layer.name);
             go.transform.SetParent(_ribbonRoot, false);
             var lr = go.AddComponent<LineRenderer>();
+            lr.sortingOrder = layer.order;
             lr.useWorldSpace = false;
             lr.alignment = LineAlignment.View;
             lr.textureMode = layer.tile > 0f ? LineTextureMode.Tile : LineTextureMode.Stretch; // Tile: u = metres along the line

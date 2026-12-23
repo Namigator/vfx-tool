@@ -62,6 +62,9 @@
 #include "ViewModels/Stack/NiagaraParameterHandle.h"
 
 #include "Factories/TextureFactory.h"
+#include "ObjectTools.h"
+#include "Misc/App.h"
+#include "Misc/PackageName.h"
 #include "Engine/Texture2D.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceConstant.h"
@@ -89,6 +92,23 @@ namespace
 		const bool bSaved = UPackage::SavePackage(Package, Asset, *PackageFileName, SaveArgs);
 		UE_LOG(LogVfxImporter, Warning, TEXT("Save %s -> %s : %s"), *Asset->GetName(), *PackageFileName, bSaved ? TEXT("OK") : TEXT("FAILED"));
 		return bSaved;
+	}
+
+	/** The static mesh asset to build into: a previous import's mesh, emptied, else a new one. The old package is loaded
+	 *  first because SaveAssetObj's FullyLoad otherwise reads the old file over the mesh just built (a re-import kept the
+	 *  old beams, 2026-12-23). */
+	UStaticMesh* OpenStaticMesh(const FString& PackageName, const FString& AssetName)
+	{
+		UPackage* Package = CreatePackage(*PackageName);
+		Package->FullyLoad();
+		UStaticMesh* Mesh = FindObject<UStaticMesh>(Package, *AssetName);
+		if (!Mesh) return NewObject<UStaticMesh>(Package, FName(*AssetName), RF_Public | RF_Standalone);
+		Mesh->PreEditChange(nullptr);
+		Mesh->SetNumSourceModels(0);
+		Mesh->GetStaticMaterials().Empty();
+		Mesh->GetSectionInfoMap().Clear();
+		Mesh->GetOriginalSectionInfoMap().Clear();
+		return Mesh;
 	}
 
 	FVector JsonVec3(const TArray<TSharedPtr<FJsonValue>>* Arr)
@@ -393,8 +413,10 @@ namespace
 		return Mat;
 	}
 
-	/** One ribbon path: points [x,y,z,width] in cm and its opacity. */
-	struct FRibbonPath { TArray<FVector4> Points; double Alpha = 1.0; };
+	/** One ribbon path: points [x,y,z,width] in cm, its opacity and which of the layer's styles it is drawn in. */
+	struct FRibbonPath { TArray<FVector4> Points; double Alpha = 1.0; int32 Style = 0; };
+	/** How a strip looks. Tint = the vertex colour (linear, 0..1); the particle colour carries the HDR rest. */
+	struct FRibbonStyle { FLinearColor Color = FLinearColor::White; FLinearColor Tint = FLinearColor::White; double EndFade = 0.0; TArray<FVector2D> Cross; };
 	struct FRibbonFrame { int32 Tick = 0; int32 End = 0; TArray<FRibbonPath> Paths; double MaxAlpha = 0.0; double Sum = 0.0; };
 
 	/** Bakes the paths of one frame into a static mesh: each path is a cross of two perpendicular strips (visible from
@@ -402,22 +424,10 @@ namespace
 	 *  NormAlpha x end fade x the cross-section. Cross = (offset 0..1 of the half-width, alpha) from the centreline out,
 	 *  mirrored into vertex rows across the strip: the ribbon material has no texture, so the editor's soft edge and a
 	 *  line sheet's thin bright line live in vertex alpha. Empty = one uniform row pair at the edges. */
-	UStaticMesh* BuildRibbonMesh(const FString& DestRoot, const FString& AssetName, const FRibbonFrame& F, double NormAlpha, double EndFade, UMaterialInterface* Mat, const TArray<FVector2D>& Cross)
+	UStaticMesh* BuildRibbonMesh(const FString& DestRoot, const FString& AssetName, const FRibbonFrame& F, double NormAlpha, const TArray<FRibbonStyle>& Styles, UMaterialInterface* Mat)
 	{
-		// Rows across the strip, -edge .. 0 .. +edge, with their alpha (trailing zero-alpha samples trimmed to one).
-		TArray<FVector2D> Rows;
-		if (Cross.Num() >= 2)
-		{
-			int32 Last = Cross.Num() - 1;
-			for (int32 j = 0; j < Cross.Num(); j++) if (Cross[j].Y <= 0.0) { Last = j; break; }
-			for (int32 j = Last; j >= 1; j--) Rows.Add(FVector2D(-Cross[j].X, Cross[j].Y));
-			for (int32 j = 0; j <= Last; j++) Rows.Add(FVector2D(Cross[j].X, Cross[j].Y));
-		}
-		else { Rows.Add(FVector2D(-1.0, 1.0)); Rows.Add(FVector2D(1.0, 1.0)); }
-		const int32 R = Rows.Num();
 		const FString PackagePath = DestRoot / TEXT("Meshes");
-		UPackage* Package = CreatePackage(*(PackagePath / AssetName));
-		UStaticMesh* Mesh = NewObject<UStaticMesh>(Package, FName(*AssetName), RF_Public | RF_Standalone);
+		UStaticMesh* Mesh = OpenStaticMesh(PackagePath / AssetName, AssetName);
 		Mesh->GetStaticMaterials().Add(FStaticMaterial(Mat, FName("Ribbon"), FName("Ribbon")));
 		FStaticMeshSourceModel& Src = Mesh->AddSourceModel();
 		Src.BuildSettings.bRecomputeNormals = false;
@@ -438,6 +448,23 @@ namespace
 		for (const FRibbonPath& Src0 : F.Paths)
 		{
 			if (Src0.Points.Num() < 2 || Src0.Alpha <= 0.0) continue;
+			const FRibbonStyle& Style = Styles[Styles.IsValidIndex(Src0.Style) ? Src0.Style : 0];
+			const TArray<FVector2D>& Cross = Style.Cross;
+			const double EndFade = Style.EndFade;
+			// Rows across the strip, -edge .. 0 .. +edge, with their alpha (trailing zero-alpha samples trimmed to one).
+			TArray<FVector2D> Rows;
+			if (Cross.Num() >= 2)
+			{
+				int32 Last = Cross.Num() - 1;
+				for (int32 j = 0; j < Cross.Num(); j++) if (Cross[j].Y <= 0.0) { Last = j; break; }
+				for (int32 j = Last; j >= 1; j--) Rows.Add(FVector2D(-Cross[j].X, Cross[j].Y));
+				for (int32 j = 0; j <= Last; j++) Rows.Add(FVector2D(Cross[j].X, Cross[j].Y));
+			}
+			else { Rows.Add(FVector2D(-1.0, 1.0)); Rows.Add(FVector2D(1.0, 1.0)); }
+			const int32 R = Rows.Num();
+			// The mesh build stores vertex colours sRGB-encoded and the material reads the bytes as they are: write the
+			// value whose encoding is the tint.
+			const FLinearColor Vertex = FLinearColor(Style.Tint.ToFColor(false));
 			// The end fade lives in vertex alpha: a 2-point path (Helix core/haze, Pulse rays) had alpha 0 at both of its
 			// only vertices and vanished. Short paths are resampled so the fade has interior vertices.
 			FRibbonPath P = Src0;
@@ -481,7 +508,7 @@ namespace
 						Positions[V] = FVector3f(Pt + Off * Rows[k].X);
 						const FVertexInstanceID VI = MD->CreateVertexInstance(V);
 						Uvs.Set(VI, 0, FVector2f((float)U, (float)(0.5 + 0.5 * Rows[k].X)));
-						Colors[VI] = FVector4f(1.f, 1.f, 1.f, (float)(A * Edge * Rows[k].Y));
+						Colors[VI] = FVector4f(Vertex.R, Vertex.G, Vertex.B, (float)(A * Edge * Rows[k].Y));
 						Normals[VI] = Normal;
 						Tangents[VI] = FVector3f(T);
 						Signs[VI] = 1.f;
@@ -509,12 +536,14 @@ namespace
 
 	/** One time slice of a ribbon layer: a baked mesh shown by one particle from Start for Life ticks, its opacity
 	 *  following the layer's per-frame alpha through Scale Alpha. */
-	struct FRibbonSlice { FString Name; UStaticMesh* Mesh = nullptr; int32 Start = 0; int32 Life = 1; FLinearColor Color; TArray<TSharedPtr<FJsonValue>> AlphaKeys; };
+	struct FRibbonSlice { FString Name; int32 Order = 0; UStaticMesh* Mesh = nullptr; int32 Start = 0; int32 Life = 1; FLinearColor Color; TArray<TSharedPtr<FJsonValue>> AlphaKeys; };
 
 	/** Most baked meshes per ribbon layer (each is one emitter, one per shape the layer takes; flicker stays in the alpha).
 	 *  Above this, neighbouring shapes merge (a 100-shape helix rib holds each for ~4 ticks). Each slice compiles as its own
 	 *  emitter: 64 per layer (Helix: ~130 emitters) ran the import past its 10-minute limit (2026-11-02). */
 	constexpr int32 MaxRibbonSlices = 24;
+	/** The same for a layer that holds the strips of many layers (IR `styles`), usually the only one in its effect. */
+	constexpr int32 MaxMergedSlices = 48;
 
 	/** Preview intensity -> light colour scale and falloff exponent. Colour x peak (x1, exponent 2) lit a pool much wider and
 	 *  brighter than the editor's (feature grid light row and the Arcane side-by-side, 2026-10-30). */
@@ -525,25 +554,40 @@ namespace
 		const FString RName = R->GetStringField(TEXT("name"));
 		const bool bAdditive = R->GetStringField(TEXT("blend")) == TEXT("additive");
 		UMaterial* Mat = GetOrCreateRibbonMaterial(DestRoot, bAdditive);
-		double EndFade = 0.0; R->TryGetNumberField(TEXT("endFade"), EndFade);
-		TArray<FVector2D> Cross;
-		const TArray<TSharedPtr<FJsonValue>>* CrossJson = nullptr;
-		if (R->TryGetArrayField(TEXT("crossSection"), CrossJson))
-			for (const auto& V : *CrossJson) { const auto& Q = V->AsArray(); if (Q.Num() >= 2) Cross.Add(FVector2D(Q[0]->AsNumber(), Q[1]->AsNumber())); }
-		FLinearColor Color = FLinearColor::White;
-		const TSharedPtr<FJsonObject>* C = nullptr;
-		if (R->TryGetObjectField(TEXT("color"), C))
+		const auto ReadStyle = [](const TSharedPtr<FJsonObject>& J) {
+			FRibbonStyle St;
+			J->TryGetNumberField(TEXT("endFade"), St.EndFade);
+			const TArray<TSharedPtr<FJsonValue>>* CrossJson = nullptr;
+			if (J->TryGetArrayField(TEXT("crossSection"), CrossJson))
+				for (const auto& V : *CrossJson) { const auto& Q = V->AsArray(); if (Q.Num() >= 2) St.Cross.Add(FVector2D(Q[0]->AsNumber(), Q[1]->AsNumber())); }
+			const TSharedPtr<FJsonObject>* C = nullptr;
+			if (J->TryGetObjectField(TEXT("color"), C))
+			{
+				// RGB only: each frame's path alpha (the Scale Alpha track) already includes the layer opacity, and the colour's
+				// own alpha applied it twice (Helix core 0.35 -> 0.12, haze 0.1 -> 0.01: invisible). Emission is the editor's
+				// colour x (1 + emission) gain (HDR colour).
+				double Emission = 0.0; J->TryGetNumberField(TEXT("emission"), Emission);
+				const float Gain = (float)(1.0 + FMath::Max(0.0, Emission));
+				// The IR colour is sRGB: decode it like the sprites do (FLinearColor(FColor)). Raw sRGB values as linear washed
+				// every beam toward white (purple #B48CFF drew lavender; feature grid ribbon rows, 2026-10-30).
+				const auto Byte = [&](const TCHAR* K) { return (uint8)FMath::Clamp(FMath::RoundToInt((*C)->GetNumberField(K) * 255.0), 0, 255); };
+				St.Color = FLinearColor(FColor(Byte(TEXT("r")), Byte(TEXT("g")), Byte(TEXT("b")))) * Gain;
+				St.Color.A = 1.f;
+			}
+			return St;
+		};
+		TArray<FRibbonStyle> Styles;
+		const TArray<TSharedPtr<FJsonValue>>* StylesJson = nullptr;
+		if (R->TryGetArrayField(TEXT("styles"), StylesJson)) for (const auto& V : *StylesJson) Styles.Add(ReadStyle(V->AsObject()));
+		const bool bMerged = Styles.Num() > 0;
+		if (!bMerged) Styles.Add(ReadStyle(R));
+		FLinearColor Color = Styles[0].Color;
+		if (bMerged)
 		{
-			// RGB only: each frame's path alpha (the Scale Alpha track) already includes the layer opacity, and the colour's
-			// own alpha applied it twice (Helix core 0.35 -> 0.12, haze 0.1 -> 0.01: invisible). Emission is the editor's
-			// colour x (1 + emission) gain (HDR colour).
-			double Emission = 0.0; R->TryGetNumberField(TEXT("emission"), Emission);
-			const float Gain = (float)(1.0 + FMath::Max(0.0, Emission));
-			// The IR colour is sRGB: decode it like the sprites do (FLinearColor(FColor)). Raw sRGB values as linear washed
-			// every beam toward white (purple #B48CFF drew lavender; feature grid ribbon rows, 2026-10-30).
-			const auto Byte = [&](const TCHAR* K) { return (uint8)FMath::Clamp(FMath::RoundToInt((*C)->GetNumberField(K) * 255.0), 0, 255); };
-			Color = FLinearColor(FColor(Byte(TEXT("r")), Byte(TEXT("g")), Byte(TEXT("b")))) * Gain;
-			Color.A = 1.f;
+			float Peak = 1e-3f;
+			for (const FRibbonStyle& St : Styles) Peak = FMath::Max(Peak, FMath::Max3(St.Color.R, St.Color.G, St.Color.B));
+			for (FRibbonStyle& St : Styles) { St.Tint = St.Color * (1.f / Peak); St.Tint.A = 1.f; }
+			Color = FLinearColor(Peak, Peak, Peak, 1.f);
 		}
 		const TArray<TSharedPtr<FJsonValue>>* Frames = nullptr;
 		if (!R->TryGetArrayField(TEXT("frames"), Frames)) return;
@@ -564,6 +608,7 @@ namespace
 				{
 					const TSharedPtr<FJsonObject> PO = PV->AsObject();
 					FRibbonPath P; P.Points = ReadPoints(PO->GetArrayField(TEXT("points"))); P.Alpha = PO->GetNumberField(TEXT("alpha"));
+					double StyleIndex = 0.0; if (PO->TryGetNumberField(TEXT("style"), StyleIndex)) P.Style = (int32)StyleIndex;
 					if (P.Points.Num() >= 2 && P.Alpha > 0.0) F.Paths.Add(P);
 				}
 			}
@@ -588,7 +633,7 @@ namespace
 			for (int32 p = 0; p < X.Paths.Num(); p++)
 			{
 				const FRibbonPath &PX = X.Paths[p], &PY = Y.Paths[p];
-				if (PX.Points.Num() != PY.Points.Num() || !FMath::IsNearlyEqual(PX.Alpha / X.MaxAlpha, PY.Alpha / Y.MaxAlpha, 0.01)) return false;
+				if (PX.Style != PY.Style || PX.Points.Num() != PY.Points.Num() || !FMath::IsNearlyEqual(PX.Alpha / X.MaxAlpha, PY.Alpha / Y.MaxAlpha, 0.01)) return false;
 				for (int32 q = 0; q < PX.Points.Num(); q++) if (!PX.Points[q].Equals(PY.Points[q], 0.05)) return false;
 			}
 			return true;
@@ -603,7 +648,8 @@ namespace
 			else Runs.Add({ i, Fs[i].Tick, Fs[i].End });
 		}
 		double WantSlices = 0.0;
-		const int32 Cap = R->TryGetNumberField(TEXT("maxSlices"), WantSlices) && WantSlices > 0.0 ? FMath::Min(MaxRibbonSlices, (int32)WantSlices) : MaxRibbonSlices;
+		const int32 Hard = bMerged ? MaxMergedSlices : MaxRibbonSlices;
+		const int32 Cap = R->TryGetNumberField(TEXT("maxSlices"), WantSlices) && WantSlices > 0.0 ? FMath::Min(Hard, (int32)WantSlices) : Hard;
 		const int32 N = FMath::Min(Cap, Runs.Num());
 		for (int32 k = 0; k < N; k++)
 		{
@@ -613,7 +659,8 @@ namespace
 			const FRibbonFrame* Rep = &Fs[R0.First];
 			FRibbonSlice Slice;
 			Slice.Name = FString::Printf(TEXT("%s_s%d"), *RName, k);
-			Slice.Mesh = BuildRibbonMesh(DestRoot, TEXT("SM_") + Slice.Name, *Rep, Rep->MaxAlpha, EndFade, Mat, Cross);
+			R->TryGetNumberField(TEXT("order"), Slice.Order);
+			Slice.Mesh = BuildRibbonMesh(DestRoot, TEXT("SM_") + Slice.Name, *Rep, Rep->MaxAlpha, Styles, Mat);
 			if (!Slice.Mesh) continue;
 			Slice.Start = A; Slice.Life = B - A; Slice.Color = Color;
 			// Step track of each frame's peak path alpha over the slice (normalized age).
@@ -1015,8 +1062,7 @@ namespace
 			}
 		}
 		if (!FacesV.Num()) return nullptr;
-		UPackage* Package = CreatePackage(*((DestRoot / TEXT("Meshes")) / AssetName));
-		UStaticMesh* Mesh = NewObject<UStaticMesh>(Package, FName(*AssetName), RF_Public | RF_Standalone);
+		UStaticMesh* Mesh = OpenStaticMesh(DestRoot / TEXT("Meshes") / AssetName, AssetName);
 		Mesh->GetStaticMaterials().Add(FStaticMaterial(Mat, FName("Surface"), FName("Surface")));
 		FStaticMeshSourceModel& Src = Mesh->AddSourceModel();
 		Src.BuildSettings.bRecomputeNormals = N.Num() == 0;
@@ -1821,7 +1867,7 @@ namespace
 	}
 }
 
-bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString& DestPath)
+bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString& DestPath, bool bReplace)
 {
 	UE_LOG(LogVfxImporter, Warning, TEXT("=== ImportPackage(%s -> %s) ==="), *PackageDir, *DestPath);
 
@@ -1842,6 +1888,13 @@ bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString
 	const FString Name = Root->GetStringField(TEXT("name"));
 	GDocTicks = (int32)Root->GetNumberField(TEXT("durationTicks"));
 	UE_LOG(LogVfxImporter, Warning, TEXT("Effect: %s"), *Name);
+	const FString SystemName = TEXT("NS_") + Name, SystemPackage = DestPath / SystemName;
+	// Without a user to ask, CreateAsset refuses to overwrite, but only after the meshes below were already rebuilt.
+	if (!bReplace && (IsRunningCommandlet() || FApp::IsUnattended()) && FPackageName::DoesPackageExist(SystemPackage))
+	{
+		UE_LOG(LogVfxImporter, Error, TEXT("%s already exists. Nothing was changed: add -Replace to import over it (your own edits to it are lost), or choose another -Dest."), *SystemPackage);
+		return false;
+	}
 
 	// --- Textures ---
 	TMap<FString, UTexture2D*> Textures;
@@ -1971,8 +2024,24 @@ bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString
 		}
 	}
 	IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>("AssetTools").Get();
-	const FString SystemName = TEXT("NS_") + Name;
-	UObject* NewAsset = AssetTools.CreateAsset(SystemName, DestPath, UNiagaraSystem::StaticClass(), SysFactory);
+	UNiagaraSystem* Old = bReplace ? LoadObject<UNiagaraSystem>(nullptr, *(SystemPackage + TEXT(".") + SystemName), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	UObject* NewAsset = nullptr;
+	if (Old)
+	{
+		// Move the old system out of its package and build the new one there. (Deleting it first left the package
+		// registered now and then, and CreateAsset refused.)
+		UPackage* Package = Old->GetOutermost();
+		Package->FullyLoad();
+		Old->ClearFlags(RF_Public | RF_Standalone);
+		Old->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
+		NewAsset = static_cast<UFactory*>(SysFactory)->FactoryCreateNew(UNiagaraSystem::StaticClass(), Package, FName(*SystemName), RF_Public | RF_Standalone | RF_Transactional, nullptr, GWarn);
+		if (NewAsset && !IsRunningCommandlet())
+		{
+			TArray<UObject*> Replaced = { Old };
+			ObjectTools::ForceReplaceReferences(NewAsset, Replaced); // open levels keep playing the effect
+		}
+	}
+	else NewAsset = AssetTools.CreateAsset(SystemName, DestPath, UNiagaraSystem::StaticClass(), SysFactory);
 	SysFactory->RemoveFromRoot();
 	UNiagaraSystem* System = Cast<UNiagaraSystem>(NewAsset);
 	if (!System) { UE_LOG(LogVfxImporter, Error, TEXT("CreateAsset(NiagaraSystem) failed (may already exist at %s/%s)"), *DestPath, *SystemName); return false; }
@@ -2060,6 +2129,15 @@ bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString
 		if (Pending[i].Mesh.IsValid()) ConfigureMeshParticles(Handle, Data, Pending[i].Mesh, E, PackageDir, DestPath);
 
 		EmitterCount++;
+	}
+
+	// The editor's draw order (IR "order"): Niagara would draw emitters in the order they were added, sprites before ribbons.
+	for (int32 i = 0; i < FMath::Min(Handles.Num(), Pending.Num()); i++)
+	{
+		int32 Order = Pending[i].Slice >= 0 ? Slices[Pending[i].Slice].Order : 0;
+		if (Pending[i].E.IsValid()) Pending[i].E->TryGetNumberField(TEXT("order"), Order);
+		if (FVersionedNiagaraEmitterData* Data = Handles[i].GetEmitterData())
+			for (UNiagaraRendererProperties* R : Data->GetRenderers()) if (R) R->SortOrderHint = Order;
 	}
 
 	System->RequestCompile(true);

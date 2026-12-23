@@ -75,6 +75,14 @@
   }
  ],
  [
+  "vfx_connect",
+  {
+   "docId": "windwhirl",
+   "from": "node-target.out",
+   "to": "axisend.aim"
+  }
+ ],
+ [
   "vfx_add_node",
   {
    "docId": "windwhirl",
@@ -1133,6 +1141,14 @@
    "docId": "windwhirl",
    "from": "node-source.out",
    "to": "swirl.anchor"
+  }
+ ],
+ [
+  "vfx_connect",
+  {
+   "docId": "windwhirl",
+   "from": "node-target.out",
+   "to": "swirl.aim"
   }
  ],
  [

@@ -1,8 +1,13 @@
 // Unity export: the engine-neutral IR (src/export/unreal/fromPlan.ts, also behind the Godot export) converted to
 // Unity units and axes (types.ts header): Unreal cm, (x, y=our z, z=our y) -> Unity m, (x, y, -z).
-import type { UeColorKey, UeEmitter, UeFloatKey, UeLight, UeParticleTrail, UeRibbon, UnrealEffect, Vec3Width } from '../unreal/types.ts';
+import { headTrailRibbon } from '../headTrail.ts';
+import type { UeColorKey, UeEmitter, UeFloatKey, UeLight, UeRibbon, UnrealEffect, Vec3Width } from '../unreal/types.ts';
 import type { UnityEffect, UnityEmitter, UnityLight, UnityReportItem, UnityRibbon } from './types.ts';
 import { builtinMeshObj, isBuiltinMesh } from '../meshObj.ts';
+import { reportSections, sharedReport, type SettingCode } from '../report.ts';
+
+/** Settings Unity draws, so the shared format's "not exported" items for them do not apply. */
+const HANDLES: SettingCode[] = ['spinOverLife', 'forceGain', 'shake'];
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
 /** Unreal cm (x, our z, our y) -> Unity m (x, y, -z). */
@@ -32,7 +37,7 @@ function emitterFrom(e: UeEmitter, report: UnityReportItem[]): UnityEmitter {
   if (e.facingAxis && !flatQuad) report.push({ level: 'approximated', item: e.name, message: 'A flat quad facing a sideways axis is drawn facing the camera (Unity billboards lie flat only on the ground).' });
   if (e.groundCollision) report.push({ level: 'approximated', item: e.name, message: 'Ground collision becomes the Collision module against a world plane at the floor height.' });
   return {
-    name: e.name, position: pos(e.position), direction: dir(e.direction),
+    name: e.name, ...(e.order ? { order: e.order } : {}), position: pos(e.position), direction: dir(e.direction),
     shape: s.kind === 'cylinder' ? 'sphere' : s.kind,
     radius: r4(('radiusCm' in s ? s.radiusCm : 0) / 100), angleDeg: s.kind === 'cone' ? r4(s.angleDeg) : 0,
     boxSize: s.kind === 'box' ? pos(s.extentsCm).map(v => r4(Math.abs(v) * 2)) : [0, 0, 0],
@@ -50,12 +55,14 @@ function emitterFrom(e: UeEmitter, report: UnityReportItem[]): UnityEmitter {
     vortexStrength: r4((e.vortex?.strengthCmS2 ?? 0) / 100), vortexInward: r4((e.vortex?.inwardCmS2 ?? 0) / 100),
     // Unity space mirrors Z, which flips the handedness of the swirl's cross product: negate to keep the editor's spin.
     vortexTangential: r4(-(e.vortex?.strengthCmS2 ?? 0) / 100), vortexFalloff: r4(Math.max(0.01, (e.vortex?.falloffCm ?? 100) / 100)),
+    gains: Object.entries(e.forceGain ?? {}).map(([force, track]) => ({ force: force as UnityEmitter['gains'][number]['force'], ticks: track.map(([t]) => t), values: track.map(([, v]) => r4(v)) })),
     hasCollision: !!e.groundCollision, groundY: r4((e.groundCollision?.groundZCm ?? 0) / 100), restitution: r4(e.groundCollision?.restitution ?? 0),
     collisionMode: e.groundCollision?.mode ?? '',
     sizeMin: r4(e.sizeCmMin / 100), sizeMax: r4(e.sizeCmMax / 100), sizeKeysT: size.t, sizeKeysV: size.v,
     colorKeysT: colors.map(k => r4(k.t)), colorKeysRgb: colors.flatMap(k => [r4(k.r), r4(k.g), r4(k.b)]),
     alphaKeysT: alpha.t, alphaKeysV: alpha.v,
     spinMinDeg: r4(e.spinDegMin), spinMaxDeg: r4(e.spinDegMax), angularVelocityMinDeg: r4(e.angularVelocityDegSMin), angularVelocityMaxDeg: r4(e.angularVelocityDegSMax),
+    spinKeysT: (e.spinOverLife ?? []).map(k => r4(k.t)), spinKeysV: (e.spinOverLife ?? []).map(k => r4(k.v)),
     alignment: flatQuad ? 'flat' : e.facingAxis ? 'camera' : e.alignment === 'worldUpCameraFacing' ? 'worldUp' : e.alignment, stretchRatio: r4(e.stretchRatio), blend: e.blend, emission: r4(e.emission ?? 0),
     texture: e.textureFile ?? '',
     // Variants sheets (soft-glow: dot, ring, ...) are one static cell per particle, never animated (as Godot/Unreal):
@@ -93,69 +100,21 @@ export function resampleForFade(points: Vec3Width[], endFade: number): Vec3Width
 }
 
 function ribbonFrom(b: UeRibbon): UnityRibbon {
+  // A trail's tail fades over its first points, which are dense enough as they are.
+  const shaped = b.keepHead ? (p: Vec3Width[]) => p : (p: Vec3Width[]) => resampleForFade(p, b.endFade ?? 0);
   const r3 = (x: number) => Math.round(x * 1000) / 1000;
   const textured = !!b.textureFile, cell = textured ? Math.max(0, b.cell ?? 0) : 0;
   return {
-    name: b.name, color: [r4(b.color.r), r4(b.color.g), r4(b.color.b)], additive: b.blend === 'additive', emission: r4(b.emission ?? 0), texture: b.textureFile ?? '', endFade: r4(b.endFade ?? 0),
+    name: b.name, ...(b.order ? { order: b.order } : {}), color: [r4(b.color.r), r4(b.color.g), r4(b.color.b)], additive: b.blend === 'additive', emission: r4(b.emission ?? 0), texture: b.textureFile ?? '', endFade: r4(b.endFade ?? 0), ...(b.keepHead ? { keepHead: true } : {}),
     grid: textured ? [...(b.sheetGrid ?? [1, 1])] : [1, 1], cell, tile: textured ? r4((b.tileCm ?? 0) / 100) : 0,
     scroll: textured && b.scroll ? [r4(b.scroll[0]), r4(b.scroll[1])] : [0, 0], softness: textured ? 0 : r4(b.softness ?? 0),
     frames: b.frames.map(f => ({
       tick: f.tick,
       paths: (f.paths ?? (f.points.length ? [{ points: f.points, alpha: 1 }] : [])).map(p => ({
         alpha: r4(p.alpha), cell: textured && 'cell' in p && p.cell !== undefined ? Math.max(0, p.cell) : cell,
-        points: resampleForFade(p.points, b.endFade ?? 0).flatMap(q => [r3(q[0] / 100), r3(q[2] / 100), r3(-q[1] / 100), r3(q[3] / 100)]),
+        points: shaped(p.points).flatMap(q => [r3(q[0] / 100), r3(q[2] / 100), r3(-q[1] / 100), r3(q[3] / 100)]),
       })),
     })),
-  };
-}
-
-/** Linear interpolation of float keys at t (clamped to the end keys; 1 when there are none). */
-function keyAt(keys: UeFloatKey[], t: number): number {
-  if (!keys.length) return 1;
-  if (t <= keys[0].t) return keys[0].v;
-  for (let i = 1; i < keys.length; i++) if (t <= keys[i].t) { const a = keys[i - 1], b = keys[i]; return a.v + (b.v - a.v) * ((t - a.t) / Math.max(1e-6, b.t - a.t)); }
-  return keys[keys.length - 1].v;
-}
-
-/**
- * A moving-head particle trail (Bolt/Needle/Orb streak, Summon/Nova strokes) baked into a ribbon layer, like the
- * Unreal importer builds one ribbon per head: each tick the path is the head's track over the last lifetimeSec, oldest
- * tail first, width = widthCm x widthOverTrail, the tail-only fade as endFade with keepHead. The head lives from its first
- * burst for lifetimeSecMax; after it dies the remaining trail drains away. Trails without a track (many-particle
- * spark/shed trails) return null.
- */
-export function trailRibbonFrom(tr: UeParticleTrail, durationTicks: number): UnityRibbon | null {
-  const track = tr.emitter.sourceTrack ?? [];
-  if (track.length < 2) return null;
-  const at = (tick: number): number[] => {
-    if (tick <= track[0][0]) return pos(track[0][1]);
-    for (let i = 1; i < track.length; i++) if (tick <= track[i][0]) {
-      const [t0, a] = track[i - 1], [t1, b] = track[i], f = (tick - t0) / Math.max(1, t1 - t0);
-      return pos([0, 1, 2].map(k => a[k] + (b[k] - a[k]) * f));
-    }
-    return pos(track[track.length - 1][1]);
-  };
-  const born = tr.emitter.bursts.length ? Math.min(...tr.emitter.bursts.map(b => b.tick)) : track[0][0];
-  const dies = tr.emitter.bursts.length ? born + Math.round(tr.emitter.lifetimeSecMax * 60) : durationTicks;
-  const history = Math.max(1, Math.round(tr.lifetimeSec * 60));
-  const step = Math.max(1, Math.ceil(history / Math.max(2, tr.maxPoints)));
-  const peak = Math.max(...tr.opacityOverTrail.map(k => k.v), 0) || 1;
-  const frames: UnityRibbon['frames'] = [];
-  const r3 = (x: number) => Math.round(x * 1000) / 1000;
-  for (let tick = born; tick <= Math.min(durationTicks, dies + history + 1); tick++) {
-    const from = Math.max(born, tick - history), to = Math.min(tick, dies);
-    const pts: number[][] = [];
-    for (let k = from; k <= to; k += step) pts.push(at(k));
-    if (to > from && (to - from) % step) pts.push(at(to));
-    const dedup = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]) > 1e-4);
-    const n = dedup.length;
-    const points = n < 2 ? [] : dedup.flatMap((p, i) => [r3(p[0]), r3(p[1]), r3(p[2]), r3(tr.widthCm / 100 * keyAt(tr.widthOverTrail, i / (n - 1)))]);
-    frames.push({ tick, paths: points.length ? [{ alpha: r4(Math.min(1, peak)), cell: 0, points }] : [] });
-  }
-  const c = tr.colorOverTrail[tr.colorOverTrail.length - 1] ?? { r: 1, g: 1, b: 1 };
-  return {
-    name: tr.name, color: [r4(c.r), r4(c.g), r4(c.b)], additive: tr.blend === 'additive', emission: r4(tr.emission ?? 0), texture: tr.textureFile ?? '',
-    endFade: r4(Math.min(0.5, tr.endFade)), keepHead: true, grid: [1, 1], cell: 0, tile: 0, scroll: [0, 0], softness: tr.textureFile ? 0 : 1, frames,
   };
 }
 
@@ -164,12 +123,12 @@ export function unityEffectFrom(e: UnrealEffect): { effect: UnityEffect; report:
   const report: UnityReportItem[] = [];
   const trailRibbons: UnityRibbon[] = [], trailEmitters: UnityEmitter[] = [];
   for (const t of e.trails ?? []) {
-    const r = trailRibbonFrom(t, e.durationTicks);
-    if (r) { trailRibbons.push(r); continue; }
+    const r = headTrailRibbon(t, e.durationTicks);
+    if (r) { trailRibbons.push(ribbonFrom(r)); continue; }
     // Trails left by many particles (sparks): Unity's own per-particle Trails module on a copy of the spawning emitter
     // (same seed name as its billboard so both draw the same particles). They were dropped before (feature grid 2026-10-29).
     const em = emitterFrom(t.emitter, report), flip = (keys: { t: number }[]) => [...keys].reverse().map(k => r4(1 - k.t));
-    trailEmitters.push({ ...em, name: `${t.name}_Trail`, trail: {
+    trailEmitters.push({ ...em, name: `${t.name}_Trail`, order: t.order, trail: {
       lifetime: r4(t.lifetimeSec), width: r4(t.widthCm / 100),
       widthKeysT: flip(t.widthOverTrail), widthKeysV: [...t.widthOverTrail].reverse().map(k => r4(k.v)),
       colorKeysT: flip(t.colorOverTrail), colorKeysRgb: [...t.colorOverTrail].reverse().flatMap(k => [r4(k.r), r4(k.g), r4(k.b)]),
@@ -192,34 +151,20 @@ export function unityEffectFrom(e: UnrealEffect): { effect: UnityEffect; report:
     format: 'vfx-studio-unity', version: 1, name: e.name, durationTicks: e.durationTicks, ticksPerSecond: 60, sourceHeight: r4((e.sourceHeightCm ?? 0) / 100),
     emitters: [...e.emitters.map(x => emitterFrom(x, report)), ...trailEmitters, ...meshEmitters], lights: e.lights.map(lightFrom), ribbons: [...e.ribbons.map(ribbonFrom), ...trailRibbons], textures: e.textures, meshes: [...meshFiles],
     flashes: (e.flashes ?? []).map(f => ({ tick: f.tick, durationTicks: f.durationTicks, color: f.color.map(r4), alpha: r4(f.alpha) })),
+    // Z mirrors with the axes; a roll about the view axis looks the same in both.
+    shakes: (e.shake ?? []).map(t => ({ tick: t.tick, frames: t.frames.flatMap(([x, y, z, roll]) => [x, y, r4(-z), r4((roll * 180) / Math.PI)]) })),
   };
-  // The shared IR's own notes that still apply (meshes, flashes, keyframes, multi-path...), minus Unreal-specific ones.
-  const ueOnly = /Niagara|Unreal|importer|UE 5|Shape Location|template/i;
-  for (const r of e.report) {
-    if (r.item === 'meshes' && meshEmitters.length) continue; // drawn here (the IR's drop is about the Unreal importer)
-    if (r.item === 'flashes') { report.push({ level: 'approximated', item: 'flashes', message: 'Screen flashes become a full-screen quad in front of the camera (VfxStudioEffect.flashCamera, else Camera.main).' }); continue; }
-    if (!ueOnly.test(r.message)) report.push(r);
-    // A drop is never hidden just because its wording names Unreal (meshes vanished silently; feature grid 2026-10-29).
-    else if (r.level === 'dropped') { const first = r.message.replace(/;.*$/s, '.'); report.push({ ...r, message: ueOnly.test(first) ? `${r.item} is not exported to Unity.` : first }); }
-  }
+  report.push(...sharedReport(e.report, HANDLES));
+  if (effect.flashes.length) report.push({ level: 'approximated', item: 'flashes', message: 'Screen flashes become a full-screen quad in front of the camera (VfxStudioEffect.flashCamera, else Camera.main).' });
+  if (effect.shakes.length) report.push({ level: 'info', item: 'camera shake', message: 'The effect shakes the camera it is seen by (VfxStudioEffect.flashCamera, else Camera.main), fully within 20 m and not beyond 60 m; set cameraShake to 0 to turn it off.' });
   if (trailRibbons.length) report.push({ level: 'approximated', item: 'trails', message: `${trailRibbons.length} particle trail(s) behind moving heads are baked as beam layers (head track over the trail history, width/fade like the editor; head stays full, tail fades).` });
   if (e.ribbons.length) report.push({ level: 'info', item: 'ribbons', message: `${e.ribbons.length} beam/ribbon layer(s) are drawn by LineRenderers from baked per-frame geometry (camera-facing; one sheet cell per path, tiled or stretched, UV scroll and soft edges like the editor; no distortion).` });
-  report.push({ level: 'info', item: 'scale', message: 'Unity uses metres and +Y up; Z is mirrored (Unity is left-handed). The prefab origin is the Source anchor. Light intensity = preview intensity x 0.1 (built-in pipeline scale).' });
+  report.push({ level: 'info', item: 'scale', message: `Unity uses metres and +Y up; Z is mirrored (Unity is left-handed). The prefab origin is the Source anchor. Light intensity = preview intensity x ${UNITY_LIGHT_SCALE} (built-in pipeline scale).` });
   return { effect, report, files: [...meshFiles].map(f => ({ path: `Meshes/${f}`, text: builtinMeshObj(f.replace(/\.obj$/, '') as Parameters<typeof builtinMeshObj>[0]) })) };
 }
 
 export function unityReportMarkdown(name: string, report: UnityReportItem[]): string {
-  const lines = [`# Unity export: ${name}`, ''];
-  for (const [level, title] of [['dropped', 'Left out'], ['approximated', 'Approximated'], ['info', 'Notes']] as const) {
-    const items = report.filter(r => r.level === level);
-    if (!items.length) continue;
-    lines.push(`## ${title}`, '');
-    const folded = new Map<string, string[]>();
-    for (const r of items) folded.set(r.message, [...(folded.get(r.message) ?? []), r.item]);
-    for (const [m, where] of folded) lines.push(`- ${m} (${[...new Set(where)].join(', ')})`);
-    lines.push('');
-  }
-  return lines.join('\n');
+  return [`# Unity export: ${name}`, '', ...reportSections(report, { dropped: 'Left out', approximated: 'Approximated', info: 'Notes' })].join('\n');
 }
 
 export function unityReadme(name: string): string {

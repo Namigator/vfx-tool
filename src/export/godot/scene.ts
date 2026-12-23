@@ -9,11 +9,16 @@
 import type { UeEmitter, UeLight, UeMeshEmitter, UeParticleTrail, UeRibbon, UnrealEffect } from '../unreal/types.ts';
 import { builtinMeshObj, isBuiltinMesh } from '../meshObj.ts';
 import { VFX_RIBBONS_GD } from './vfx_ribbons.gd.ts';
+import { VFX_SHAKE_GD } from './vfx_shake.gd.ts';
+import { mergedBurstsMessage, splitSpawns } from '../spawnSplit.ts';
+import { headTrailRibbon } from '../headTrail.ts';
+import { spriteShader, type SpriteShaderOptions } from './spriteShader.ts';
+import { reportSections, sharedReport, type ReportItem, type SettingCode } from '../report.ts';
 
 /** Linear -> sRGB encoding, also above 1 (Godot decodes source_color values with the same curve). */
 export const srgbEncode = (l: number) => (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055);
 
-/** A trail whose particle rides the moving source (a projectile's comet tail): drawn by the camera-facing rider shader. */
+/** A trail whose particle rides the moving source (a projectile's comet tail): baked into ribbons.json. */
 const ridesAnchor = (e: UeEmitter) => !!(e.attachToSource && e.sourceTrack?.length && e.shape.kind === 'point'
   && e.speedCmSMax === 0 && e.acceleration.every(v => v === 0) && !e.noise && !e.vortex && !e.attract);
 
@@ -25,24 +30,11 @@ function softBand(res: Resources): string {
   return res.add('GradientTexture2D', [`gradient = ${g}`, 'width = 64', 'height = 2', 'fill_from = Vector2(0, 0)', 'fill_to = Vector2(1, 0)']);
 }
 
-/** Feeds the camera position to the rider trails' process shaders, which turn each ribbon section to face it. */
-export const VFX_TRAILS_GD = `extends Node
-## VFX Studio export: keeps the particle trails' ribbons facing the camera like the editor's trail strips
-## (each listed trail's process shader turns its sections toward cam_pos).
-@export var trails: Array[NodePath] = []
-
-func _process(_delta: float) -> void:
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return
-	for p in trails:
-		var node := get_node_or_null(p) as GPUParticles3D
-		if node != null and node.process_material is ShaderMaterial:
-			(node.process_material as ShaderMaterial).set_shader_parameter("cam_pos", cam.global_position)
-`;
 const srgbDecode = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-export type GodotReportItem = { level: 'approximated' | 'dropped' | 'info'; item: string; message: string };
+export type GodotReportItem = ReportItem;
+/** Settings this exporter draws, so the shared format's "not exported" items for them do not apply. */
+const HANDLES: SettingCode[] = ['depthTest', 'groundFade', 'spinOverLife', 'forceGain', 'shake'];
 export type GodotScene = { name: string; tscn: string; textures: string[]; report: GodotReportItem[]; resPath: string;
   /** Extra text files of the package (beams: ribbons.json + vfx_ribbons.gd), relative to the package folder. */
   files: { path: string; text: string }[] };
@@ -110,6 +102,9 @@ type Track = { path: string; interp: 0 | 1; update: 0 | 1; keys: [number, string
 /** Mesh particles: the OBJ under Meshes/ as the draw pass (see godotSceneFrom). */
 type MeshPass = { file: string; orientation: UeMeshEmitter['orientation']; direction?: [number, number, number]; lit: boolean };
 
+/** Godot sorts see-through materials by priority (-128..127), then distance; the last places share 127. */
+const renderPriority = (order = 0): number => Math.min(127, order);
+
 function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: number, tracks: Track[], report: GodotReportItem[], trail?: UeParticleTrail, mesh?: MeshPass): string {
   const name = nodeName(trail ? `${trail.name}_Trail` : e.name);
   const lifeMax = Math.max(0.017, e.lifetimeSecMax), lifeMin = Math.min(lifeMax, Math.max(0.017, e.lifetimeSecMin));
@@ -124,12 +119,14 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
   else if (s.kind === 'disc') ppm.push('emission_shape = 6', `emission_ring_axis = ${vec3(dir)}`, `emission_ring_radius = ${n(s.radiusCm / 100)}`, 'emission_ring_inner_radius = 0.0', 'emission_ring_height = 0.0', 'spread = 0.0');
   else if (s.kind === 'cone') ppm.push(`spread = ${n(s.angleDeg)}`, ...(s.radiusCm > 0.5 ? ['emission_shape = 1', `emission_sphere_radius = ${n(s.radiusCm / 100)}`] : []));
   else ppm.push('spread = 0.0');
+  let damping = 0, noiseInfluence = [0, 0], vortexPeak = 0;
   if (e.drag > 0) {
     // Godot damping is a constant deceleration (m/s^2), ours is proportional to speed. Match the DISTANCE travelled over
     // a lifetime, v0 (1 - e^-kL) / k = v0^2 / 2d: matching the initial slow-down (d = k v0) stopped particles at half
     // the editor's reach, bunched at the start (feature grid drag row, 2026-10-29).
     const L = (lifeMin + lifeMax) / 2, reach = (1 - Math.exp(-e.drag * L)) / e.drag;
     const d = speedAvg / (2 * Math.max(1e-3, reach));
+    damping = d;
     ppm.push(`damping_min = ${n(d * 0.8)}`, `damping_max = ${n(d * 1.2)}`);
     report.push({ level: 'approximated', item: e.name, message: 'Drag (proportional to speed) becomes Godot damping (a constant deceleration matched to the distance travelled).' });
   }
@@ -138,8 +135,9 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
     // so keep the influence small: amplitude / 600 (6 m/s^2 -> 0.01). The grid noise row probed 0 / 0.01 / 0.03 / 0.05
     // (amp / 120 before): 0.05 held a rising column in a blob at the Source, 0.01 matched the editor (2026-10-29).
     const amp = e.noise.amplitudeCmS2 / 100;
+    noiseInfluence = [Math.min(0.08, amp / 600), Math.min(0.12, amp / 400)];
     ppm.push('turbulence_enabled = true', 'turbulence_noise_strength = 1.0', `turbulence_noise_scale = ${n(Math.max(0.5, Math.min(10, 1 / Math.max(0.05, e.noise.frequency))))}`,
-      `turbulence_influence_min = ${n(Math.min(0.08, amp / 600))}`, `turbulence_influence_max = ${n(Math.min(0.12, amp / 400))}`);
+      `turbulence_influence_min = ${n(noiseInfluence[0])}`, `turbulence_influence_max = ${n(noiseInfluence[1])}`);
     report.push({ level: 'approximated', item: e.name, message: 'Curl noise becomes Godot turbulence (strength matched roughly; check the look).' });
   }
   // Attraction: a GPUParticlesAttractorSphere3D at the point, attenuation 0 = the same pull everywhere inside its radius
@@ -161,7 +159,9 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
   // Vortex: Godot has no swirl force (orbit_velocity is 2D only), so the editor's field is sampled into a 3D texture
   // for a GPUParticlesAttractorVectorField3D on the emitter's own layer bit (feature grid 2026-10-30).
   if (e.vortex && layerBit) {
-    attractor = [attractor, vortexField(res, `${name}_vortex`, e.vortex, layerBit)].filter(Boolean).join('\n\n');
+    const field = vortexField(res, `${name}_vortex`, e.vortex, layerBit);
+    vortexPeak = field.strength;
+    attractor = [attractor, field.node].filter(Boolean).join('\n\n');
     report.push({ level: 'approximated', item: e.name, message: `Vortex becomes a GPUParticlesAttractorVectorField3D (the swirl sampled on a ${VORTEX_RES}³ grid).` });
   } else if (e.vortex) report.push({ level: 'dropped', item: e.name, message: 'Vortex is not exported (more than 19 force-field emitters).' });
   // Ground collision: the process collides with the scene's floor box (godotSceneFrom adds one GPUParticlesCollisionBox3D).
@@ -170,6 +170,16 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
     ppm.push(`collision_mode = ${gc.mode === 'kill' ? 2 : 1}`, `collision_bounce = ${n(gc.mode === 'bounce' ? gc.restitution : 0)}`, 'collision_friction = 0.5', 'collision_use_scale = false');
     report.push({ level: 'approximated', item: e.name, message: 'Ground collision collides with a GPUParticlesCollisionBox3D floor (stop = no bounce).' });
   }
+  // Forces whose strength changes over the effect: the animation drives the material's or the attractor's own value.
+  const strengthTrack = (target: string, gain: [number, number][] | undefined, value: (g: number) => string) => {
+    if (gain) tracks.push({ path: target, interp: 1, update: 0, keys: gain.map(([tick, g]) => [Math.min(duration, tick) / 60, value(g)] as [number, string]) });
+  };
+  const gain = e.forceGain ?? {}, own = (property: string) => `${name}:process_material:${property}`;
+  strengthTrack(own('gravity'), gain.gravity, g => vec3(fromUe(e.acceleration).map(v => v * g)));
+  for (const [k, v] of [['min', 0.8], ['max', 1.2]] as const) strengthTrack(own(`damping_${k}`), e.drag > 0 ? gain.drag : undefined, g => n(damping * v * g));
+  if (e.noise) for (const [k, v] of [['min', noiseInfluence[0]], ['max', noiseInfluence[1]]] as const) strengthTrack(own(`turbulence_influence_${k}`), gain.noise, g => n(v * g));
+  if (e.attract && layerBit) strengthTrack(`${name}_attract:strength`, gain.attract, g => n((e.attract!.strengthCmS2 / 100) * g));
+  if (e.vortex && layerBit) strengthTrack(`${name}_vortex:strength`, gain.vortex, g => n(vortexPeak * g));
   // Size: quad is 1 m; scale_min/max = birth size, the curve multiplies over life (keys relative to the mid size).
   // The curve is normalised to 0..1 (Godot clamps curve values to its range) and its peak moves into scale_min/max.
   const mid = Math.max(1e-4, (e.sizeCmMin + e.sizeCmMax) / 2);
@@ -180,7 +190,8 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
   if (!trail && factors.length) ppm.push(`scale_curve = ${curve(res, factors.map(k => ({ t: k.t, v: k.v / sizePeak })))}`);
   if (!trail) ppm.push(`color_ramp = ${colorRamp(res, e)}`);
   if (e.spinDegMin || e.spinDegMax) ppm.push(`angle_min = ${n(e.spinDegMin)}`, `angle_max = ${n(e.spinDegMax)}`);
-  if (e.angularVelocityDegSMin || e.angularVelocityDegSMax) ppm.push(`angular_velocity_min = ${n(e.angularVelocityDegSMin)}`, `angular_velocity_max = ${n(e.angularVelocityDegSMax)}`);
+  if (e.angularVelocityDegSMin || e.angularVelocityDegSMax) ppm.push(`angular_velocity_min = ${n(e.angularVelocityDegSMin)}`, `angular_velocity_max = ${n(e.angularVelocityDegSMax)}`,
+    ...(e.spinOverLife ? [`angular_velocity_curve = ${curve(res, e.spinOverLife)}`] : []));
   const velocity = !trail && e.alignment === 'velocity';
   // Flat quads (editor worldAxis, lying on the ground): no billboard, a Y-facing quad spun about Y (feature grid 2026-10-29).
   const flat = !trail && !velocity && !!e.facingAxis && Math.abs(e.facingAxis[2]) > 0.9;
@@ -203,51 +214,18 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
       ppm.push(`anim_offset_min = ${n(staticFrame / frames)}`, `anim_offset_max = ${n(staticFrame / frames)}`);
     } else if (fb.randomStartFrame || staticFrame === -1) ppm.push('anim_offset_max = 1.0');
   }
-  let process = res.add('ParticleProcessMaterial', ppm);
-  const followsAnchor = !!trail && ridesAnchor(e);
-  if (followsAnchor) {
-    // A local-space trail would move its entire history with the anchor. These stationary
-    // attached riders instead follow EMISSION_TRANSFORM in world space, so Godot skins the
-    // ribbon against the actual previous world positions. The head remains a local sprite.
-    const shader = res.add('Shader', ['code = ' + str(`shader_type particles;
-render_mode disable_force, disable_velocity;
-uniform vec3 cam_pos = vec3(0.0, 2.0, 8.0);
-void start() {
-  TRANSFORM = EMISSION_TRANSFORM;
-  COLOR = vec4(1.0);
-  CUSTOM = vec4(0.0);
-}
-void process() {
-  // A trail ribbon takes its width from the particle's basis at each history point (RibbonTrailMesh runs along local
-  // Y, the flat strip along X). Copying EMISSION_TRANSFORM's identity basis put the width ALONG a bolt flying in X:
-  // a hairline instead of a 13-34 cm tail; a cross-shaped strip overlapped itself into a doubled white core
-  // (tools/layer-brightness.mjs, 2026-10-17). Y follows the motion, X faces the camera (vfx_trails.gd sets cam_pos):
-  // the editor's camera-facing trail strip.
-  vec3 d = EMISSION_TRANSFORM[3].xyz - TRANSFORM[3].xyz;
-  if (dot(d, d) > 1e-10) {
-    vec3 y = normalize(d);
-    vec3 x = cross(y, cam_pos - EMISSION_TRANSFORM[3].xyz);
-    if (dot(x, x) < 1e-10) { x = cross(abs(y.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), y); }
-    x = normalize(x);
-    TRANSFORM[0].xyz = x;
-    TRANSFORM[1].xyz = y;
-    TRANSFORM[2].xyz = cross(x, y);
-  }
-  TRANSFORM[3].xyz = EMISSION_TRANSFORM[3].xyz;
-  CUSTOM.y += DELTA / LIFETIME;
-  if (CUSTOM.y >= 1.0) { ACTIVE = false; }
-}`)]);
-    process = res.add('ShaderMaterial', [`shader = ${shader}`]);
-  }
-  if (trail && e.attachToSource && e.sourceTrack?.length && !followsAnchor)
-    report.push({ level: 'approximated', item: trail.name, message: 'Attached particles with independent spawn/motion retain local-space trail history; anchor motion is represented exactly only for stationary point riders.' });
+  const process = res.add('ParticleProcessMaterial', ppm);
+  if (trail && e.attachToSource && e.sourceTrack?.length)
+    report.push({ level: 'approximated', item: trail.name, message: 'Attached particles that also move on their own keep their trail relative to the moving source.' });
   // ---- draw material: unshaded billboard, additive or alpha blend, colour from the ramp (vertex colour) ----
   // The IR colours are sRGB like the editor's; the editor linearises them (billboardLife srgbToLinear) and Godot only does
   // when vertex_color_is_srgb is set - without it every layer drew 2-6x brighter and washed toward white (the "white-hot
   // cores", measured per layer with tools/layer-brightness.mjs, 2026-10-17).
   const mat = [`transparency = 1`, `blend_mode = ${(trail?.blend ?? e.blend) === 'additive' ? 1 : 0}`, 'shading_mode = 0', 'vertex_color_use_as_albedo = true', 'vertex_color_is_srgb = true',
-    // Velocity-aligned: no billboard + Align Y (Godot's Y-billboard uses world up, so it would stand every flame upright).
-    `billboard_mode = ${trail || velocity || flat ? 0 : 3}`, 'billboard_keep_scale = true', 'cull_mode = 2'];
+    `billboard_mode = ${trail || flat ? 0 : 3}`, 'billboard_keep_scale = true', 'cull_mode = 2',
+    ...(!trail && e.depthTest === false ? ['no_depth_test = true'] : []),
+    // The editor fades sprites near the floor plane; Godot fades them near any surface behind them (same look on a floor).
+    ...(!trail && e.groundFadeCm ? ['proximity_fade_enabled = true', `proximity_fade_distance = ${n(e.groundFadeCm / 100)}`] : [])];
   if (!trail && e.emission) {
     // albedo_color is decoded sRGB -> linear by Godot: encode the editor's LINEAR (1 + emission) gain (1.5 stayed 2.53).
     const gain = n(srgbEncode(1 + e.emission));
@@ -265,29 +243,21 @@ void process() {
     // Untextured additive trails: the editor's soft transverse falloff (a flat full-width strip drew ~2x the light).
     else if (trail.blend === 'additive') mat.push('detail_enabled = true', 'detail_blend_mode = 3', `detail_albedo = ${softBand(res)}`);
   } else if (e.textureFile) mat.push(`albedo_texture = ${res.extTexture(`${texRoot}/${e.textureFile}`)}`);
-  // Godot reads particles_anim_* only on particle billboards: a flat quad (billboard off) drew the whole sheet, several
-  // partial rings (feature grid sprite-flat, 2026-10-30). Its static cell is cut out through the UVs instead.
-  let flatCell = flat && fb ? (fb.variantFrame ?? (fb.fps === 0 ? fb.startFrame : undefined)) : undefined;
-  // A random cell per particle on a flat quad: one cell for all (UVs cannot vary per particle here; it drew the whole sheet).
-  if (flat && fb && (fb.columns > 1 || fb.rows > 1) && (flatCell === -1 || (flatCell === undefined && fb.fps === 0 && fb.randomStartFrame))) {
-    flatCell = 0;
-    report.push({ level: 'approximated', item: e.name, message: 'Flat quads with a random sheet cell all draw the first cell in Godot.' });
-  }
-  if (fb && (fb.columns > 1 || fb.rows > 1) && flatCell !== undefined && flatCell >= 0)
-    mat.push(`uv1_scale = Vector3(${n(1 / fb.columns)}, ${n(1 / fb.rows)}, 1)`, `uv1_offset = Vector3(${n((flatCell % fb.columns) / fb.columns)}, ${n(Math.floor(flatCell / fb.columns) / fb.rows)}, 0)`);
-  else if (fb && (fb.columns > 1 || fb.rows > 1)) mat.push(`particles_anim_h_frames = ${fb.columns}`, `particles_anim_v_frames = ${fb.rows}`, `particles_anim_loop = ${fb.loop}`);
-  const material = mesh?.orientation === 'tumble' ? tumbleMaterial(res, mesh.lit, e.blend) : res.add('StandardMaterial3D', mesh
-    ? [`transparency = ${e.blend === 'opaque' ? 0 : 1}`, `blend_mode = ${e.blend === 'additive' ? 1 : 0}`, `shading_mode = ${mesh.lit ? 1 : 0}`, 'vertex_color_use_as_albedo = true', 'vertex_color_is_srgb = true', 'roughness = 0.75']
-    : mat);
+  const sheet = !!fb && (fb.columns > 1 || fb.rows > 1);
+  if (sheet) mat.push(`particles_anim_h_frames = ${fb.columns}`, `particles_anim_v_frames = ${fb.rows}`, `particles_anim_loop = ${fb.loop}`);
+  const place = renderPriority(trail ? trail.order : e.order), priority = place ? [`render_priority = ${place}`] : [];
+  const ownShader = !mesh && (velocity || (flat && sheet));
+  const material = mesh?.orientation === 'tumble' ? tumbleMaterial(res, mesh.lit, e.blend, priority) : ownShader ? spriteMaterial(res, {
+    facing: velocity ? 'velocity' : 'flat', additive: e.blend === 'additive', stretch: e.stretchRatio, pivot: e.pivot ?? 0.5,
+    columns: fb?.columns ?? 1, rows: fb?.rows ?? 1, loop: fb?.loop ?? false, gain: 1 + (e.emission ?? 0),
+    textured: !!e.textureFile, depthTest: e.depthTest !== false, fadeMetres: (e.groundFadeCm ?? 0) / 100,
+  }, priority, e.textureFile && `${texRoot}/${e.textureFile}`) : res.add('StandardMaterial3D', mesh
+    ? [...priority, `transparency = ${e.blend === 'opaque' ? 0 : 1}`, `blend_mode = ${e.blend === 'additive' ? 1 : 0}`, `shading_mode = ${mesh.lit ? 1 : 0}`, 'vertex_color_use_as_albedo = true', 'vertex_color_is_srgb = true', 'roughness = 0.75']
+    : [...priority, ...mat]);
   const sections = trail ? Math.max(2, Math.min(128, trail.maxPoints - 1)) : 0;
-  const quad = mesh ? res.extOf('Mesh', `${texRoot.replace(/Textures$/, 'Meshes')}/${mesh.file}`) : trail ? res.add('RibbonTrailMesh', [`material = ${material}`, ...(followsAnchor ? ['shape = 0'] : []), `size = ${n(trail.widthCm / 100)}`,
+  const quad = mesh ? res.extOf('Mesh', `${texRoot.replace(/Textures$/, 'Meshes')}/${mesh.file}`) : trail ? res.add('RibbonTrailMesh', [`material = ${material}`, `size = ${n(trail.widthCm / 100)}`,
     `sections = ${sections}`, 'section_segments = 1', `section_length = ${n(Math.max(0.001, speedAvg * trail.lifetimeSec / sections))}`,
     `curve = ${curve(res, trail.widthOverTrail.map(k => ({ t: 1 - k.t, v: k.v })).reverse(), false)}`])
-    // Velocity stretch: like the editor's billboard, the quad is r times longer along its local +Y (= the velocity with
-    // Align Y; image top = leading tip) and offset so the particle sits at the pivot (0 tail, 1 tip). Without it the
-    // Charge motes (x6) were 2-3 cm dots instead of streaks (Godot side-by-side 2026-10-17).
-    : velocity && e.stretchRatio > 1.05 ? res.add('QuadMesh', [`material = ${material}`, `size = Vector2(1, ${n(e.stretchRatio)})`,
-      `center_offset = ${vec3([0, (0.5 - (e.pivot ?? 0.5)) * e.stretchRatio, 0])}`])
     : flat ? res.add('QuadMesh', [`material = ${material}`, 'orientation = 1'])
     : res.add('QuadMesh', [`material = ${material}`]);
   // ---- timing: continuous rate or one burst ----
@@ -303,12 +273,11 @@ void process() {
     const b = e.bursts[0];
     node.push(`amount = ${Math.max(1, b.count)}`, 'one_shot = true', 'explosiveness = 1.0');
     tracks.push({ path: `${name}:emitting`, interp: 0, update: 1, keys: [[0, 'false'], [t(b.tick), 'true']] });
-    if (e.bursts.length > 1) report.push({ level: 'approximated', item: e.name, message: `${e.bursts.length} bursts: only the first is exported as a one-shot burst.` });
   } else {
     node.push('amount = 1');
     report.push({ level: 'dropped', item: e.name, message: 'No rate or burst: the emitter is exported but never emits.' });
   }
-  node.push('emitting = false', `lifetime = ${n(lifeMax)}`, 'fixed_fps = 60', 'interpolate = true', `local_coords = ${e.attachToSource && !followsAnchor ? 'true' : 'false'}`,
+  node.push('emitting = false', `lifetime = ${n(lifeMax)}`, 'fixed_fps = 60', 'interpolate = true', `local_coords = ${e.attachToSource ? 'true' : 'false'}`,
     `position = ${vec3(fromUe(e.position))}`, 'visibility_aabb = AABB(-20, -20, -20, 40, 40, 40)', `process_material = ${process}`, `draw_pass_1 = ${quad}`);
   // Skinning affects every draw pass, so keep the head on its own node. Duplicate the spawn/motion
   // process with the same seed and timing instead of a sub-emitter (which introduces a birth delay).
@@ -335,7 +304,6 @@ void process() {
     tracks.push({ path: `${name}:quaternion`, interp: 1, update: 0, keys });
     report.push({ level: 'approximated', item: e.name, message: 'The emitter axis follows the source motion through a rotation track (one key per track key).' });
   }
-  if (velocity && e.stretchRatio > 1.05) report.push({ level: 'approximated', item: e.name, message: `Velocity stretch x${e.stretchRatio} is a quad that long along the velocity (Align Y); unlike the editor it does not turn to face the camera.` });
   return attractor ? `${node.join('\n')}\n\n${attractor}` : node.join('\n');
 }
 const attractorCount = new WeakMap<Resources, number>();
@@ -354,7 +322,7 @@ function quatFromTo(a: V3, b: V3): [number, number, number, number] {
 /** Tumbling mesh pieces: Godot particles turn about one axis only (rotate_y), so the draw pass adds a random rotation
  *  per particle (axis and angle hashed from its spawn angle + instance) in the vertex shader, as the editor draws each
  *  piece at its own random axis (feature grid 2026-10-30). Colours as StandardMaterial3D vertex_color_is_srgb. */
-function tumbleMaterial(res: Resources, lit: boolean, blend: UeEmitter['blend']): string {
+function tumbleMaterial(res: Resources, lit: boolean, blend: UeEmitter['blend'], priority: string[]): string {
   const modes = ['cull_disabled', ...(lit ? [] : ['unshaded']), ...(blend === 'additive' ? ['blend_add'] : [])].join(', ');
   const code = [
     'shader_type spatial;', `render_mode ${modes};`,
@@ -368,7 +336,12 @@ function tumbleMaterial(res: Resources, lit: boolean, blend: UeEmitter['blend'])
     'void fragment() {', '  ALBEDO = pow(COLOR.rgb, vec3(2.2));', ...(lit ? ['  ROUGHNESS = 0.75;'] : []), ...(blend === 'opaque' ? [] : ['  ALPHA = COLOR.a;']), '}',
   ].join('\n');
   const shader = res.add('Shader', [`code = ${str(code)}`]);
-  return res.add('ShaderMaterial', [`shader = ${shader}`]);
+  return res.add('ShaderMaterial', [...priority, `shader = ${shader}`]);
+}
+
+function spriteMaterial(res: Resources, o: SpriteShaderOptions, priority: string[], texture?: string): string {
+  const shader = res.add('Shader', [`code = ${str(spriteShader(o))}`]);
+  return res.add('ShaderMaterial', [...priority, `shader = ${shader}`, ...(texture ? [`shader_parameter/tex = ${res.extTexture(texture)}`] : [])]);
 }
 
 /** Vortex vector field: VORTEX_RES voxels per side over a box VORTEX_FALLOFFS falloffs (at least 2 m) around the centre. */
@@ -377,7 +350,7 @@ const VORTEX_RES = 16, VORTEX_FALLOFFS = 3;
 /** A GPUParticlesAttractorVectorField3D holding the editor's vortex acceleration (runtime/particles.ts): tangential
  *  (axis x radial) minus inward, both x exp(-rho / falloff). Godot reads a texel as s = rgb * -2 + 1 (direction =
  *  normalize(s), amount = length(s)) x strength, so the field is stored as (1 - f / max) / 2 with strength = max. */
-function vortexField(res: Resources, name: string, v: NonNullable<UeEmitter['vortex']>, cullMask: number): string {
+function vortexField(res: Resources, name: string, v: NonNullable<UeEmitter['vortex']>, cullMask: number): { node: string; strength: number } {
   const c = fromUe(v.positionCm), a = dirFromUe(v.axis), tang = v.strengthCmS2 / 100, inward = (v.inwardCmS2 ?? 0) / 100;
   const falloff = Math.max(0.05, (v.falloffCm ?? 100) / 100), half = Math.max(2, VORTEX_FALLOFFS * falloff), N = VORTEX_RES;
   const field: V3[] = [];
@@ -396,11 +369,11 @@ function vortexField(res: Resources, name: string, v: NonNullable<UeEmitter['vor
     return res.add('Image', [`data = {"data": PackedByteArray(${bytes.join(', ')}), "format": "RGB8", "height": ${N}, "mipmaps": false, "width": ${N}}`]);
   });
   const tex = res.add('ImageTexture3D', [`_images = Array[Image]([${images.join(', ')}])`]);
-  return [`[node name=${str(name)} type="GPUParticlesAttractorVectorField3D" parent="."]`, `position = ${vec3(c)}`, `size = ${vec3([half * 2, half * 2, half * 2])}`,
-    `texture = ${tex}`, `strength = ${n(max)}`, 'attenuation = 0.0', 'directionality = 1.0', `cull_mask = ${cullMask}`].join('\n');
+  return { strength: max, node: [`[node name=${str(name)} type="GPUParticlesAttractorVectorField3D" parent="."]`, `position = ${vec3(c)}`, `size = ${vec3([half * 2, half * 2, half * 2])}`,
+    `texture = ${tex}`, `strength = ${n(max)}`, 'attenuation = 0.0', 'directionality = 1.0', `cull_mask = ${cullMask}`].join('\n') };
 }
-/** Above this many positioned bursts an emitter stays one node (a steady stream from its origin) to bound the scene size. */
-const MAX_PLACED_BURSTS = 16;
+/** A Godot node fires one burst; an emitter with more bursts than this becomes one stream instead, to bound the scene size. */
+const MAX_BURST_NODES = 16;
 
 /**
  * Preview light intensity (candela) -> Godot OmniLight3D light_energy. The editor's three.js PointLight is physical:
@@ -426,19 +399,19 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
   const res = new Resources(), tracks: Track[] = [], report: GodotReportItem[] = [];
   const duration = e.durationTicks;
   const nodes = [`[node name=${str(nodeName(e.name))} type="Node3D"]`];
-  for (const em of e.emitters) {
-    // Bursts born at their own positions (children where a parent particle died): one one-shot node per burst at that
-    // point. As a single emitter they streamed from its origin, the floor (feature grid sub-emitter row, 2026-10-29).
-    const placed = em.bursts.filter(b => b.count > 0);
-    if (placed.some(b => b.positionCm) && placed.length <= MAX_PLACED_BURSTS) {
-      placed.forEach((b, i) => nodes.push(emitterNode(res, { ...em, name: `${em.name}_b${i + 1}`, position: b.positionCm ?? em.position, rateOverTime: [],
-        bursts: [{ tick: b.tick, count: b.count }], sourceTrack: undefined }, `${resRoot}/Textures`, duration, tracks, report)));
-      report.push({ level: 'approximated', item: em.name, message: `${placed.length} bursts at their own positions become ${placed.length} one-shot emitters.` });
-      continue;
-    }
-    nodes.push(emitterNode(res, em, `${resRoot}/Textures`, duration, tracks, report));
-  }
-  for (const trail of e.trails ?? []) nodes.push(emitterNode(res, trail.emitter, `${resRoot}/Textures`, duration, tracks, report, trail));
+  // One node per burst, plus one for a stream (a node plays one or the other): opening bursts and repeats were lost.
+  const nodesFor = (em: UeEmitter): UeEmitter[] => {
+    const { parts, merged } = splitSpawns(em, { burstsPerEmitter: 1, maxParts: MAX_BURST_NODES });
+    if (merged) report.push({ level: 'approximated', item: em.name, message: mergedBurstsMessage(merged) });
+    return parts;
+  };
+  for (const em of e.emitters) for (const part of nodesFor(em)) nodes.push(emitterNode(res, part, `${resRoot}/Textures`, duration, tracks, report));
+  // Parts share the sprite's names, and through them its random seed: head and tail draw the same particles.
+  const allTrails = (e.trails ?? []).flatMap(t => splitSpawns(t.emitter, { burstsPerEmitter: 1, maxParts: MAX_BURST_NODES }).parts.map((part): UeParticleTrail =>
+    ({ ...t, emitter: part, name: t.name + part.name.slice(t.emitter.name.length), ...(t.parentEmitterName ? { parentEmitterName: part.name } : {}) })));
+  const baked = allTrails.map(t => (ridesAnchor(t.emitter) ? headTrailRibbon(t, duration) : null));
+  const trails = allTrails.filter((_, i) => !baked[i]), ribbons = [...e.ribbons, ...baked.filter(r => r !== null)];
+  for (const trail of trails) nodes.push(emitterNode(res, trail.emitter, `${resRoot}/Textures`, duration, tracks, report, trail));
   // Mesh particles: each built-in mesh (height-stretched copy per scaleY) ships as Meshes/<id>.obj, Godot's OBJ importer
   // makes it a Mesh for the draw pass. Imported GLB meshes are dropped by the IR.
   const meshFiles = new Map<string, string>();
@@ -447,7 +420,7 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
     const file = me.scaleY !== 1 ? `${me.mesh}_y${me.scaleY}.obj` : `${me.mesh}.obj`;
     meshFiles.set(file, builtinMeshObj(me.mesh, me.scaleY));
     const em = { ...me.emitter, sizeCmMin: me.emitter.sizeCmMin * me.scale, sizeCmMax: me.emitter.sizeCmMax * me.scale };
-    nodes.push(emitterNode(res, em, `${resRoot}/Textures`, duration, tracks, report, undefined,
+    for (const part of nodesFor(em)) nodes.push(emitterNode(res, part, `${resRoot}/Textures`, duration, tracks, report, undefined,
       { file, orientation: me.orientation, ...(me.direction ? { direction: fromUe(me.direction) as [number, number, number] } : {}), lit: me.lit }));
   }
   if (meshFiles.size) report.push({ level: 'approximated', item: 'meshes', message: `${e.meshEmitters!.length} mesh-particle layer(s) draw the built-in mesh (Meshes/*.obj); tumbling pieces get a random rotation per particle in the vertex shader (fixed, not spinning).` });
@@ -466,7 +439,10 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
     const keys: [number, string][] = [[0, 'Color(1, 1, 1, 0)']];
     for (const f of [...e.flashes].sort((a, b) => a.tick - b.tick)) {
       const c = f.color.map(n).join(', ');
-      keys.push([Math.min(duration, f.tick) / 60, `Color(${c}, ${n(f.alpha)})`], [Math.min(duration, f.tick + f.durationTicks) / 60, `Color(${c}, 0)`]);
+      // Off until just before the flash: without this key it faded in from the previous one.
+      const at = Math.min(duration, f.tick) / 60;
+      if (at > 0) keys.push([Math.max(keys[keys.length - 1][0], at - 0.001), `Color(${c}, 0)`]);
+      keys.push([at, `Color(${c}, ${n(f.alpha)})`], [Math.min(duration, f.tick + f.durationTicks) / 60, `Color(${c}, 0)`]);
     }
     tracks.push({ path: 'Flash/Rect:color', interp: 1, update: 0, keys });
     report.push({ level: 'approximated', item: 'flashes', message: `${e.flashes.length} screen flash(es) become a full-screen ColorRect faded by the animation.` });
@@ -474,23 +450,24 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
   const floor = [...e.emitters, ...(e.trails ?? []).map(t => t.emitter)].find(em => em.groundCollision)?.groundCollision;
   if (floor) nodes.push(['[node name="FloorCollision" type="GPUParticlesCollisionBox3D" parent="."]', `position = Vector3(0, ${n(floor.groundZCm / 100 - 0.5)}, 0)`, 'size = Vector3(60, 1, 60)'].join('\n'));
   const files: GodotScene['files'] = [...meshFiles].map(([f, text]) => ({ path: `Meshes/${f}`, text }));
-  if (e.ribbons.length) {
+  if (ribbons.length) {
     // Beams: baked per-tick geometry (every path: trunk + branches, with its flicker/decay opacity) drawn by a small
     // script as camera-facing strips, synced to the "play" animation.
-    files.push({ path: 'ribbons.json', text: ribbonsJson(e.ribbons, `${resRoot}/Textures`) }, { path: 'vfx_ribbons.gd', text: VFX_RIBBONS_GD });
+    files.push({ path: 'ribbons.json', text: ribbonsJson(ribbons, `${resRoot}/Textures`) }, { path: 'vfx_ribbons.gd', text: VFX_RIBBONS_GD });
     const script = res.extOf('Script', `${resRoot}/vfx_ribbons.gd`);
     nodes.push(`[node name="Ribbons" type="Node3D" parent="."]\nscript = ${script}\ndata_path = ${str(`${resRoot}/ribbons.json`)}`);
-    report.push({ level: 'info', item: 'ribbons', message: `${e.ribbons.length} beam/ribbon layer(s) are drawn by vfx_ribbons.gd from ribbons.json (baked per frame, camera-facing strips; no texture scrolling or distortion).` });
+    report.push({ level: 'info', item: 'ribbons', message: `${ribbons.length} beam/ribbon/projectile-trail layer(s) are drawn by vfx_ribbons.gd from ribbons.json (baked per frame, camera-facing strips).` });
   }
-  const riders = (e.trails ?? []).filter(tr => ridesAnchor(tr.emitter)).map(tr => `${nodeName(tr.name)}_Trail`);
-  if (riders.length) {
-    files.push({ path: 'vfx_trails.gd', text: VFX_TRAILS_GD });
-    const script = res.extOf('Script', `${resRoot}/vfx_trails.gd`);
-    nodes.push(`[node name="TrailFacing" type="Node" parent="."]\nscript = ${script}\ntrails = Array[NodePath]([${riders.map(r => `NodePath(${str(`../${r}`)})`).join(', ')}])`);
+  if (e.shake?.length) {
+    files.push({ path: 'vfx_shake.gd', text: VFX_SHAKE_GD });
+    const all = e.shake.flatMap(t => t.frames);
+    nodes.push([`[node name="CameraShake" type="Node" parent="."]`, `script = ${res.extOf('Script', `${resRoot}/vfx_shake.gd`)}`, `starts = PackedInt32Array(${e.shake.map(t => t.tick).join(', ')})`,
+      `lengths = PackedInt32Array(${e.shake.map(t => t.frames.length).join(', ')})`, `offsets = PackedVector2Array(${all.map(f => `${n(f[0])}, ${n(f[1])}`).join(', ')})`].join('\n'));
+    report.push({ level: 'approximated', item: 'camera shake', message: 'The CameraShake node moves the active camera sideways and up/down (no roll), fully within 20 m of the effect and not beyond 60 m; set its strength to 0 to turn it off.' });
   }
-  // Carry the Unreal IR's own notes that still apply (meshes, flashes, keyframes, many bursts, multi-path...).
-  for (const r of e.report) if (!/Niagara|Unreal|importer|UE 5|Shape Location/i.test(r.message)) report.push(r);
-  if (e.trails?.length) report.push({ level: 'info', item: 'trails', message: `${e.trails.length} particle trail layer(s) use separate seeded GPUParticles3D nodes with RibbonTrailMesh skinning.` });
+  if ([...e.emitters, ...trails, ...ribbons, ...(e.meshEmitters ?? []).map(m => m.emitter)].some(l => l.order)) report.push({ level: 'info', item: 'draw order', message: 'Layers keep the editor\'s draw order through render_priority (0 and up). Give your own see-through materials (glass, water) a higher render_priority if the effect must appear behind them.' });
+  report.push(...sharedReport(e.report, HANDLES));
+  if (trails.length) report.push({ level: 'info', item: 'trails', message: `${trails.length} particle trail layer(s) use separate seeded GPUParticles3D nodes with RibbonTrailMesh skinning.` });
   report.push({ level: 'info', item: 'scale', message: 'Godot uses metres and +Y up like VFX Studio; the scene origin is the Source anchor. The "play" animation autoplays; call $AnimationPlayer.play("play") to fire it again.' });
   // A burst at tick zero replaces the initial disabled key. Duplicate timestamps can select
   // the disabled value instead of starting a one-particle long-lived sprite.
@@ -510,15 +487,7 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
 
 export function godotReportMarkdown(g: GodotScene): string {
   const lines = [`# Godot export: ${g.name}`, '', `Scene: \`${g.name}.tscn\` (copy this folder to \`${g.resPath}/\`).`, ''];
-  for (const [level, title] of [['dropped', 'Left out'], ['approximated', 'Approximated'], ['info', 'Notes']] as const) {
-    const items = g.report.filter(r => r.level === level);
-    if (!items.length) continue;
-    lines.push(`## ${title}`, '');
-    const folded = new Map<string, string[]>();
-    for (const r of items) folded.set(r.message, [...(folded.get(r.message) ?? []), r.item]);
-    for (const [m, where] of folded) lines.push(`- ${m} (${[...new Set(where)].join(', ')})`);
-    lines.push('');
-  }
+  lines.push(...reportSections(g.report, { dropped: 'Left out', approximated: 'Approximated', info: 'Notes' }));
   return lines.join('\n');
 }
 
@@ -537,10 +506,12 @@ function ribbonsJson(ribbons: UeRibbon[], texRoot: string): string {
   const r = (x: number) => Math.round(x * 1000) / 1000;
   const layers = ribbons.map(b => ({
     name: b.name,
+    ...(renderPriority(b.order) ? { priority: renderPriority(b.order) } : {}),
     // Per-path alpha already includes the layer opacity: the layer colour carries RGB only.
     color: [b.color.r, b.color.g, b.color.b, 1],
     additive: b.blend === 'additive',
     endFade: b.endFade ?? 0,
+    ...(b.keepHead ? { keepHead: true } : {}),
     emission: b.emission ?? 0,
     softness: b.softness ?? 0,
     ...(b.textureFile ? {

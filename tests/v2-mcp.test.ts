@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createVfxServer } from '../mcp/server.ts';
+import { tempDir } from './tempDir.ts';
 
 async function connect() {
-  const root = mkdtempSync(join(tmpdir(), 'vfx-mcp-'));
+  const root = tempDir('vfx-mcp-');
   const [a, b] = InMemoryTransport.createLinkedPair();
   const server = createVfxServer({ root });
   const client = new Client({ name: 'test', version: '0' });
@@ -284,4 +284,31 @@ test('MCP parity (12 Library): open a preset as a new document', async () => {
   assert.equal(r.error, false, r.text);
   assert.match((await call('vfx_compile', { docId: 'p1' })).text, /particle|layer|path/i);
   assert.equal((await call('vfx_new_document', { template: 'blank', id: 'p2', component: 'nope' })).error, true);
+});
+
+test('paths outside the project are refused, also in a folder whose name starts the same', async () => {
+  const { root, call } = await connect();
+  await call('vfx_new_document', { template: 'blank', id: 'd' });
+  for (const path of ['../x.json', `${root}-other/x.json`]) {
+    for (const [tool, args] of [['vfx_save_document', { docId: 'd', path }], ['vfx_open_document', { path }], ['vfx_export_roblox', { docId: 'd', path }]] as const) {
+      assert.match((await call(tool, args)).text, /outside the project/, `${tool} ${path}`);
+    }
+  }
+});
+
+test('a new document never lands on an existing one, and replacing one by id can be undone', async () => {
+  const { root, call } = await connect();
+  const first = (await call('vfx_new_document', { template: 'blank' })).text;
+  assert.match(first, /"doc-blank-1"/);
+  // A reloaded server starts with nothing in memory; the files are still there.
+  const [a, b] = InMemoryTransport.createLinkedPair(), client = new Client({ name: 'test', version: '0' });
+  await Promise.all([createVfxServer({ root }).connect(a), client.connect(b)]);
+  const again = await client.callTool({ name: 'vfx_new_document', arguments: { template: 'blank' } }) as { content: { text: string }[] };
+  assert.match(again.content[0].text, /"doc-blank-2"/);
+
+  await call('vfx_new_document', { template: 'f01', id: 'mine' });
+  const before = (await call('vfx_get_document', { docId: 'mine', full: true })).text;
+  assert.match((await call('vfx_new_document', { template: 'blank', id: 'mine' })).text, /vfx_undo brings that back/);
+  assert.equal((await call('vfx_undo', { docId: 'mine' })).error, false);
+  assert.equal((await call('vfx_get_document', { docId: 'mine', full: true })).text, before);
 });

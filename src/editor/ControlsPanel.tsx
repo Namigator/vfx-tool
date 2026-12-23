@@ -9,7 +9,9 @@ import type { FollowerTravel } from '../graph/toParticles.ts';
 import { hueRotate, hueShiftToward } from '../graph/recolor.ts';
 import { canKeyframe, controlValueAt, removeKeyAt, setKeyAt } from '../graph/keyframes.ts';
 import { anchorColor } from './anchorColor.ts';
-import { componentAnchorSlots, groupOfScope, setComponentAnchor } from '../graph/componentAnchors.ts';
+import { NumberField } from './NumberField.tsx';
+import { grownDuration } from '../graph/truncation.ts';
+import { componentAnchorSlots, groupOfScope, removeAnchor, setComponentAnchor } from '../graph/componentAnchors.ts';
 
 const UNIT_LABEL: Record<string, string> = { meter: 'm', second: 's', tick: 'ticks', radian: 'rad', metersPerSecond: 'm/s', metersPerSecondSquared: 'm/s²', hertz: 'Hz', perSecond: '/s', linearGain: '×', normalized: '', none: '' };
 
@@ -44,7 +46,7 @@ function KeyButton({ c, index, tick, onEdit, current }: { c: PublicControl; inde
   );
 }
 
-function ControlRow({ c, index, onEdit, durationTicks, tick }: { c: PublicControl; index: number; onEdit: Props['onEdit']; durationTicks: number; tick: number }) {
+function ControlRow({ c, index, onEdit, tick }: { c: PublicControl; index: number; onEdit: Props['onEdit']; tick: number }) {
   const [draft, setDraft] = useState<string | null>(null);
   const raw = controlValueAt(c, tick), value = typeof raw === 'number' ? raw : 0;
   const min = c.min ?? 0, max = c.max ?? Math.max(1, value * 4);
@@ -53,7 +55,7 @@ function ControlRow({ c, index, onEdit, durationTicks, tick }: { c: PublicContro
   const commit = (text: string) => {
     setDraft(null);
     let v = Number(text);
-    if (!Number.isFinite(v)) return;
+    if (!text.trim() || !Number.isFinite(v)) return;
     v = Math.min(max, Math.max(min, c.type === 'integer' ? Math.round(v) : v));
     if (v === value) return;
     // The editor lengthens the effect when the new value pushes its end past the duration (grownDuration).
@@ -66,14 +68,14 @@ function ControlRow({ c, index, onEdit, durationTicks, tick }: { c: PublicContro
         onChange={e => setDraft(e.currentTarget.value)}
         onPointerUp={e => { if (draft !== null) commit(e.currentTarget.value); }} onKeyUp={e => { if (draft !== null) commit(e.currentTarget.value); }} />
       <input className="cp-num" type="number" min={min} max={max} step={c.type === 'integer' ? 1 : 'any'} value={shown} aria-label={`${c.label} value`}
-        onChange={e => setDraft(e.currentTarget.value)} onBlur={e => commit(e.currentTarget.value)}
+        onChange={e => setDraft(e.currentTarget.value)} onBlur={e => { if (draft !== null) commit(e.currentTarget.value); }}
         onKeyDown={e => { if (e.key === 'Enter') commit(e.currentTarget.value); if (e.key === 'Escape') setDraft(null); }} />
       <span className="cp-unit">{UNIT_LABEL[c.unit] ?? c.unit}<KeyButton c={c} index={index} tick={tick} onEdit={onEdit} current={value} /></span>
     </div>
   );
 }
 
-/** Colour picker committing once when the picker closes (native `change`), not on every drag step (`input`). */
+/** Colour picker committing once when the picker closes (native `change`), not on every drag step (`input`). Give it a `key` of its value: it only reads `value` when it mounts. */
 function ColorInput({ id, value, onCommit }: { id: string; value: string; onCommit: (srgb: string) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const commit = useRef(onCommit);
@@ -95,12 +97,12 @@ function ValueRow({ c, index, onEdit }: { c: PublicControl; index: number; onEdi
   const v = c.value as unknown;
   if (c.type === 'color' && typeof v === 'object' && v !== null && 'srgb' in v) {
     const col = v as { srgb: string; alpha: number };
-    input = <ColorInput id={`cp-${c.id}`} value={col.srgb.slice(0, 7).toLowerCase()} onCommit={srgb => { if (srgb !== col.srgb.toUpperCase()) set({ ...col, srgb }, srgb); }} />;
+    input = <ColorInput key={col.srgb} id={`cp-${c.id}`} value={col.srgb.slice(0, 7).toLowerCase()} onCommit={srgb => { if (srgb !== col.srgb.toUpperCase()) set({ ...col, srgb }, srgb); }} />;
   } else if ((c.type === 'vec2' || c.type === 'vec3') && Array.isArray(v)) {
     const vec = v as number[];
     input = <span className="cp-vec">{vec.map((x, axis) => (
-      <input key={axis} className="cp-num" type="number" step="any" defaultValue={x} aria-label={`${c.label} ${'xyz'[axis]}`}
-        onBlur={e => { const n = Number(e.currentTarget.value); if (Number.isFinite(n) && n !== x) { const next = [...vec]; next[axis] = n; set(next as PublicControl['value'], `[${next.join(', ')}]`); } }} />
+      <NumberField key={axis} value={x} label={`${c.label} ${'xyz'[axis]}`}
+        onCommit={n => { const next = [...vec]; next[axis] = n; set(next as PublicControl['value'], `[${next.join(', ')}]`); }} />
     ))}</span>;
   } else if (c.type === 'boolean' && typeof v === 'boolean') {
     input = <input id={`cp-${c.id}`} type="checkbox" checked={v} onChange={e => set(e.currentTarget.checked, String(e.currentTarget.checked))} />;
@@ -127,9 +129,7 @@ function HueRow({ c, index, onEdit, tick }: { c: PublicControl; index: number; o
     <div className="cp-row cp-row-hue" title={c.description}>
       <label className="cp-label" htmlFor={`cp-${c.id}`}>{c.label}</label>
       <ColorInput key={shown} id={`cp-${c.id}`} value={shown} onCommit={srgb => set(hueShiftToward(swatch, { srgb, alpha: 1 }))} />
-      <input className="cp-num" type="number" min={-180} max={180} step={1} defaultValue={value} key={value} aria-label={`${c.label} degrees`}
-        onBlur={e => { const n = Math.round(Number(e.currentTarget.value)); if (Number.isFinite(n)) set(Math.max(-180, Math.min(180, n))); }}
-        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+      <NumberField min={-180} max={180} step={1} value={value} label={`${c.label} degrees`} onCommit={n => set(Math.max(-180, Math.min(180, Math.round(n))))} />
       <span className="cp-unit">°{value !== 0 ? <button type="button" className="cp-reset" onClick={() => set(0)} title="Back to the original colours">reset</button> : null}<KeyButton c={c} index={index} tick={tick} onEdit={onEdit} current={value} /></span>
     </div>
   );
@@ -159,17 +159,10 @@ function TravelReadout({ doc, followers }: { doc: EffectDocumentV2; followers: F
   );
 }
 
-function AnchorCoordinate({ value, label, onCommit }: { value: number; label: string; onCommit: (value: number) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft === null) return;
-    const number = Number(draft);
-    setDraft(null);
-    if (draft.trim() && Number.isFinite(number) && number !== value) onCommit(number);
-  };
-  return <input className="cp-num" type="number" step="any" aria-label={label} value={draft ?? String(value)}
-    onChange={e => setDraft(e.currentTarget.value)} onBlur={commit}
-    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') setDraft(null); }} />;
+function RemoveAnchorButton({ doc, id, name, onEdit }: { doc: Props['document']; id: string; name: string; onEdit: Props['onEdit'] }) {
+  const r = removeAnchor(doc, id);
+  return <button type="button" aria-label={`Remove ${name}`} title={r.ok ? `Remove ${name}` : r.message} disabled={!r.ok}
+    onClick={() => { if (r.ok) onEdit(`Remove ${name}`, [{ op: 'set', path: ['anchors'], value: r.doc.anchors }, { op: 'set', path: ['graphs'], value: r.doc.graphs }, { op: 'set', path: ['editor', 'graphs'], value: r.doc.editor.graphs }]); }}>×</button>;
 }
 
 /** From / To anchor pickers at the top of a component's section. */
@@ -181,7 +174,7 @@ function ComponentAnchorRows({ doc, groupNodeId, onEdit }: { doc: Props['documen
     <label key={s.role} className="cp-row cp-row-value">
       <span className="cp-label">{s.role === 'source' ? 'From' : 'To'}</span>
       <select aria-label={`${groupNodeId} ${s.role === 'source' ? 'from' : 'to'} anchor`} value={s.anchorId ?? ''} title="Which anchor this effect starts from / aims at. Add more anchors above."
-        onChange={e => { const next = setComponentAnchor(doc, groupNodeId, s.role, e.currentTarget.value); onEdit(`${s.role === 'source' ? 'From' : 'To'} ${name(e.currentTarget.value)}`, [{ op: 'set', path: ['graphs'], value: next.graphs }, { op: 'set', path: ['editor', 'graphs'], value: next.editor.graphs }]); }}>
+        onChange={e => { const next = setComponentAnchor(doc, groupNodeId, s.role, e.currentTarget.value), grow = grownDuration(doc, next); onEdit(`${s.role === 'source' ? 'From' : 'To'} ${name(e.currentTarget.value)}`, [{ op: 'set', path: ['graphs'], value: next.graphs }, { op: 'set', path: ['editor', 'graphs'], value: next.editor.graphs }, ...(grow === undefined ? [] : [{ op: 'set' as const, path: ['durationTicks'], value: grow }])]); }}>
         {s.anchorId === undefined && <option value="">(not connected)</option>}
         {doc.anchors.map(a => <option key={a.id} value={a.id}>{name(a.id)}</option>)}
       </select>
@@ -248,10 +241,11 @@ export const ControlsPanel = memo(function ControlsPanel({ document: doc, onEdit
             </span>
             <span className="cp-vec">{anchor.position.map((value, axis) => (
               <label key={axis} style={{ minWidth: 0, flex: 1 }}>{'XYZ'[axis]}
-                <AnchorCoordinate key={`${anchor.id}-${axis}-${value}`} value={value} label={`${anchor.id === 'source' ? 'Source' : anchor.id === 'target' ? 'Target' : anchor.name} ${'XYZ'[axis]}`}
+                <NumberField key={`${anchor.id}-${axis}`} value={value} label={`${anchor.id === 'source' ? 'Source' : anchor.id === 'target' ? 'Target' : anchor.name} ${'XYZ'[axis]}`}
                   onCommit={next => onEdit(`Move ${anchor.id} ${'XYZ'[axis]}`, [{ op: 'set', path: ['anchors', index, 'position', axis], value: next }])} />
               </label>
             ))}</span>
+            {anchor.id !== 'source' && anchor.id !== 'target' && <RemoveAnchorButton doc={doc} id={anchor.id} name={anchor.name} onEdit={onEdit} />}
           </div>
         ))}
       </fieldset>
@@ -263,7 +257,7 @@ export const ControlsPanel = memo(function ControlsPanel({ document: doc, onEdit
           {all.filter(([c]) => c.section === s).map(([c, i]) => c.swatch && isNumber(c)
             ? <HueRow key={c.id} c={c} index={i} onEdit={onEdit} tick={tick} />
             : isNumber(c)
-            ? <ControlRow key={c.id} c={c} index={i} onEdit={onEdit} durationTicks={doc.durationTicks} tick={tick} />
+            ? <ControlRow key={c.id} c={c} index={i} onEdit={onEdit} tick={tick} />
             : <ValueRow key={`${c.id}-${JSON.stringify(c.value)}`} c={c} index={i} onEdit={onEdit} />)}
         </fieldset>
       ))}

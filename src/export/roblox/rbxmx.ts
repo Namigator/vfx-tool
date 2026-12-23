@@ -1,7 +1,7 @@
 // RobloxEffect -> .rbxmx (Roblox XML model). See types.ts for the IR; EffectPlayer.luau is the runtime.
 import type { RbxBeamLayer, RbxColorKey, RbxEmitter, RbxLight, RbxMeshLayer, RbxNumberKey, RbxTrail, RobloxEffect, Vec3 } from './types.ts';
 import { MAX_SEQUENCE_KEYS } from './types.ts';
-import { ROBLOX_MESH_IDS, ROBLOX_TEXTURE_IDS } from './assets.ts';
+import { ROBLOX_TEXTURE_IDS } from './assets.ts';
 
 export const DEFAULT_TEXTURE = 'rbxasset://textures/particles/sparkles_main.dds';
 
@@ -463,8 +463,9 @@ function effectDataSource(effect: RobloxEffect, names: { e: string[]; b: string[
     lights: lights as unknown as LuaValue,
     meshes: meshes as unknown as LuaValue,
     flashes: effect.flashes as unknown as LuaValue,
+    shake: effect.shake as unknown as LuaValue,
     trails: (effect.trails ?? []).map((t, i) => ({
-      name: names.t[i], pos: t.position, on: t.window[0], off: t.window[1],
+      name: names.t[i], pos: t.position, on: t.window[0], off: t.window[1], gain: t.gain ? byTick(t.gain) : undefined,
       path: t.path.length ? byTick(t.path.map(([k, p]) => [k, ...p] as [number, ...number[]])) : undefined,
     })) as unknown as LuaValue,
   };

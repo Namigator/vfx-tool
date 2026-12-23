@@ -16,15 +16,19 @@ const mk = URL.createObjectURL.bind(URL);
 URL.createObjectURL = b => { const u = mk(b); blobs.set(u, b); return u; };
 const aclick = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function () { if (this.download && blobs.has(this.href)) { downloads.push({ name: this.download, blob: blobs.get(this.href) }); return; } return aclick.call(this); };
-addEventListener('error', e => errors.push(String(e.message)));
+// "ResizeObserver loop" is the browser deferring a resize to the next frame, not a fault; it made this check always fail.
+addEventListener('error', e => { if (!/^ResizeObserver loop/.test(String(e.message))) errors.push(String(e.message)); });
 addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
 const steps = [];
 const step = (name, ok, detail = '') => steps.push({ name, ok: !!ok, detail: String(detail).slice(0, 200) });
 await sleep(2500);
+let tour; for (let i = 0; i < 60 && !(tour = btn(/^Close$/)); i++) await sleep(250); // First visit: an intro, then a welcome tour, cover the page.
+if (tour) await click(tour);
 const nodesBefore = document.querySelectorAll('.react-flow__node').length;
 await click(btn(/^New$/)); await sleep(800);
 const nodesNew = document.querySelectorAll('.react-flow__node').length;
-step('New gives an empty effect', nodesNew <= 1, `nodes ${nodesBefore} -> ${nodesNew}`);
+step('New gives an empty effect', nodesNew <= 3, // Source, Target and Output.
+  `nodes ${nodesBefore} -> ${nodesNew}`);
 await click(btn(/^Components$/));
 const card = [...document.querySelectorAll('[aria-label=Library] *')].filter(vis).find(e => /^Flame jet/.test(e.innerText?.trim() ?? '') && btn(/^Add$/, e));
 step('Flame jet listed under Components', card);

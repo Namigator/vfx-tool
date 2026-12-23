@@ -53,7 +53,7 @@ wire('tetherjag.paths', 'tetherrib.paths'); wire('tethermat.material', 'tetherri
 // Zigzag amplitudes match the original lightning (docs/references/original-lightning): its offsets are
 // (random-.5)*rough = +-rough/2, JaggedPath's are +-amplitude, so amplitude = rough/2 (user 2026-09-30: main-line jags too big).
 add('Schedule', 'strike', { startTicks: C, durationTicks: V.active, mode: 'window' });
-add('BezierPath', 'base', { startHandle: [2.4, 0.56, 0], endHandle: [-2.4, 0.56, 0], samples: 48 });
+add('BezierPath', 'base', { startHandle: [2.4, 0.56, 0], endHandle: [-2.4, 0.56, 0], samples: 48, turnWithTarget: true });
 wire('node-source.out', 'base.start'); wire('node-target.out', 'base.end');
 add('JaggedPath', 'trunk', { amplitude: 0.3, regenerationHz: 24, samples: 42 });
 add('BranchPath', 'branches', { count: V.branches.count, attachmentMin: 0.12, attachmentMax: 0.88, lengthMin: V.branches.len[0], lengthMax: V.branches.len[1], opacityMin: V.branches.op[0], opacityMax: V.branches.op[1], widthMin: V.branches.w[0], widthMax: V.branches.w[1] });

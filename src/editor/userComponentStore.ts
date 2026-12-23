@@ -13,10 +13,13 @@ const publish = () => { for (const f of listeners) f(list); };
 let lastError = '';
 
 function load(): Promise<void> {
-  loading ??= openProjectStorage([USER_COMPONENTS_KEY], m => { lastError = m; }).then(s => {
-    store = s ?? (typeof localStorage === 'undefined' ? null : localStorage);
+  const read = () => {
     try { const v = JSON.parse(store?.getItem(USER_COMPONENTS_KEY) ?? '[]'); list = Array.isArray(v) ? v : []; } catch { list = []; }
     publish();
+  };
+  loading ??= openProjectStorage([USER_COMPONENTS_KEY], m => { lastError = m; }, undefined, read).then(s => {
+    store = s ?? (typeof localStorage === 'undefined' ? null : localStorage);
+    read();
   });
   return loading;
 }

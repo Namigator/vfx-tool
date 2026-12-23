@@ -1,7 +1,7 @@
 // Editor-side Unity 6 export: IR -> effect.unity.json, resolves texture bytes from the library and zips the folder
 // package (<name>/effect.unity.json, Textures/, README.md, report.md). Loaded on demand like exportGodot.ts.
 import type { EffectDocumentV2 } from '../model/types.ts';
-import { spriteUrl } from '../assets/spriteUrl.ts';
+import { exportTextures } from './exportTextures.ts';
 
 export type UnityExportResult = { blob: Blob; fileName: string; summary: string };
 
@@ -18,11 +18,8 @@ export async function exportUnityZip(doc: EffectDocumentV2): Promise<UnityExport
     [`${name}/report.md`]: enc.encode(unityReportMarkdown(name, report)),
   };
   for (const f of extra) files[`${name}/${f.path}`] = enc.encode(f.text);
-  let missing = 0;
-  for (const t of effect.textures) {
-    const res = await fetch(spriteUrl(t)).catch(() => null);
-    if (res?.ok) files[`${name}/Textures/${t}`] = new Uint8Array(await res.arrayBuffer()); else missing++;
-  }
+  const textures = await exportTextures(effect.textures, r.value.importedTextures), missing = effect.textures.length - textures.size;
+  for (const [t, bytes] of textures) files[`${name}/Textures/${t}`] = bytes;
   const blob = new Blob([zipSync(files, { level: 6 }) as Uint8Array<ArrayBuffer>], { type: 'application/zip' });
   const count = (lvl: string) => report.filter(x => x.level === lvl).length;
   const summary = `Unity export: ${effect.emitters.length} emitters, ${effect.lights.length} lights, ${effect.ribbons.length} ribbons. ${count('approximated')} approximated, ${count('dropped')} left out${missing ? `, ${missing} texture(s) missing` : ''} - import with integrations/unity/VfxStudio (see README.md).`;

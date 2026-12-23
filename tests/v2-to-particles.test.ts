@@ -347,9 +347,12 @@ test('cone emitter with speed range and aim anchor compiles to a shaped, aimed d
   for (const q of r.value.particles) assert.ok(q.velocity[2] > 1.9, 'aimed toward target (+Z)');
 });
 
-test('aim pointing at the emitter position itself is an addressed error', () => {
-  const errs = errorsOf(compileParticlePreview(f01(d => { root(d).edges.push(edge('e-aim', 'node-source', 'out', 'node-emitter', 'aim')); })));
-  assert.ok(errs.some(e => e.nodeId === 'node-emitter' && /coincides/.test(e.message)));
+test('aim pointing at the emitter position itself: a warning, and it emits along its own Direction', () => {
+  const r = compileParticlePreview(f01(d => { set('node-emitter', { direction: [0, 0, 1], speedMin: 2, speedMax: 2 })(d); root(d).edges.push(edge('e-aim', 'node-source', 'out', 'node-emitter', 'aim')); }));
+  assert.ok(r.ok);
+  assert.ok(r.warnings.some(w => w.nodeId === 'node-emitter' && /sits on the emitter/.test(w.message)));
+  const v = r.value.systems[0].descriptor.initialVelocity, dir = v.kind === 'vector' ? v.value : [0, 0, 0];
+  assert.ok(dir[2] > 0 && Math.abs(dir[0]) < 1e-9 && Math.abs(dir[1]) < 1e-9, JSON.stringify(v));
 });
 
 test('InitialProperties spin, velocity alignment, stretch, pivot and colour over life flow into the plan', () => {

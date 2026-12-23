@@ -75,11 +75,11 @@ export function TexturePanel({ document: doc, graphId, selectedNodeId, onEdit, m
       : await createTextureAsset(o.bytes, { filename: o.file.name, role: (['mask', 'normal', 'noise'] as const).find(r => r === o.asset.colorSpace) ?? 'color', ...(fb ? { flipbook: { rows: fb.rows, columns: fb.columns, frameCount: fb.frameCount, ...(fb.cells ? { cells: fb.cells } : {}) } } : {}) });
     if (!r.ok) { setStatus(`Replace failed: ${r.message}`); return; }
     const blob = new Blob([o.bytes as Uint8Array<ArrayBuffer>], { type: r.value.asset.mime });
-    await putAssetBytes(r.value.asset.sha256, r.value.asset.mime, blob);
+    const stored = await putAssetBytes(r.value.asset.sha256, r.value.asset.mime, blob);
     registerAssetUrl(r.value.asset.sha256, URL.createObjectURL(blob));
     onEdit(`Replace ${o.asset.provenance.originalFilename} with ${o.file.name}`, replaceAssetPatches(doc, o.asset.id, r.value.asset));
     setReplaceOffer(null);
-    setStatus(`Replaced ${o.asset.provenance.originalFilename} with ${o.file.name} everywhere it was used (undo restores the old one).`);
+    setStatus(`Replaced ${o.asset.provenance.originalFilename} with ${o.file.name} everywhere it was used (undo restores the old one)${stored.ok ? '' : ` — not saved locally: ${stored.message}`}.`);
   };
   const removeAsset = (a: AssetReference) => {
     const r = removeAssetPatches(doc, a.id);

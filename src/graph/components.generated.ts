@@ -574,7 +574,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       -0.1,
       0
      ],
-     "dropToGround": false
+     "dropToGround": false,
+     "tilt": true
     }
    },
    {
@@ -692,6 +693,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    [
     "node-source.out",
     "centeranchor.anchor"
+   ],
+   [
+    "node-target.out",
+    "centeranchor.aim"
    ],
    [
     "centeranchor.out",
@@ -7111,7 +7116,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.56,
       0
      ],
-     "samples": 48
+     "samples": 48,
+     "turnWithTarget": true
     }
    },
    {
@@ -8777,7 +8783,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.56,
       0
      ],
-     "samples": 48
+     "samples": 48,
+     "turnWithTarget": true
     }
    },
    {
@@ -10464,7 +10471,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.56,
       0
      ],
-     "samples": 48
+     "samples": 48,
+     "turnWithTarget": true
     }
    },
    {
@@ -16053,7 +16061,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       2.16,
       0
      ],
-     "samples": 64
+     "samples": 64,
+     "turnWithTarget": true
     }
    },
    {
@@ -17309,7 +17318,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       1.9800000000000002,
       0
      ],
-     "samples": 64
+     "samples": 64,
+     "turnWithTarget": true
     }
    },
    {
@@ -18551,7 +18561,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.9900000000000001,
       0
      ],
-     "samples": 64
+     "samples": 64,
+     "turnWithTarget": true
     }
    },
    {
@@ -31322,6 +31333,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
     "swirl.anchor"
    ],
    [
+    "node-target.out",
+    "swirl.aim"
+   ],
+   [
     "swirl.particles",
     "wispdrag.particles"
    ],
@@ -32214,6 +32229,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
     "swirl.anchor"
    ],
    [
+    "node-target.out",
+    "swirl.aim"
+   ],
+   [
     "swirl.particles",
     "wispdrag.particles"
    ],
@@ -33005,6 +33024,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
     "axisend.anchor"
    ],
    [
+    "node-target.out",
+    "axisend.aim"
+   ],
+   [
     "node-source.out",
     "helix0.start"
    ],
@@ -33215,6 +33238,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    [
     "node-source.out",
     "swirl.anchor"
+   ],
+   [
+    "node-target.out",
+    "swirl.aim"
    ],
    [
     "swirl.particles",
@@ -39045,7 +39072,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.5333333333333333,
       0
      ],
-     "samples": 64
+     "samples": 64,
+     "turnWithTarget": true
     }
    },
    {
@@ -40423,7 +40451,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.13333333333333333,
       0
      ],
-     "samples": 64
+     "samples": 64,
+     "turnWithTarget": true
     }
    },
    {
@@ -41773,7 +41802,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.9333333333333332,
       0
      ],
-     "samples": 64
+     "samples": 64,
+     "turnWithTarget": true
     }
    },
    {
@@ -43820,7 +43850,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       0.25,
       0,
       0
-     ]
+     ],
+     "tilt": true
     }
    },
    {
@@ -43907,7 +43938,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       1.2,
       0.3,
       0
-     ]
+     ],
+     "tilt": true
     }
    },
    {
@@ -43958,7 +43990,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       3,
       0.3,
       0
-     ]
+     ],
+     "tilt": true
     }
    },
    {
@@ -44030,7 +44063,12 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
      "mesh": "cylinder",
      "size": 0.11,
      "length": 1.1,
-     "pivot": "end"
+     "pivot": "end",
+     "direction": [
+      1,
+      0,
+      0
+     ]
     }
    },
    {
@@ -44041,7 +44079,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       -0.85,
       -0.05,
       0
-     ]
+     ],
+     "tilt": true
     }
    },
    {
@@ -44375,6 +44414,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
     "muzzle.anchor"
    ],
    [
+    "node-target.out",
+    "muzzle.aim"
+   ],
+   [
     "muzzle.out",
     "flash.anchor"
    ],
@@ -44403,6 +44446,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
     "lamp0.anchor"
    ],
    [
+    "node-target.out",
+    "lamp0.aim"
+   ],
+   [
     "lamp0.out",
     "light0.anchor"
    ],
@@ -44417,6 +44464,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    [
     "node-source.out",
     "lamp1.anchor"
+   ],
+   [
+    "node-target.out",
+    "lamp1.aim"
    ],
    [
     "lamp1.out",
@@ -44453,6 +44504,10 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    [
     "node-source.out",
     "legtop.anchor"
+   ],
+   [
+    "node-target.out",
+    "legtop.aim"
    ],
    [
     "legtop.out",
@@ -44657,7 +44712,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       1.2,
       0
      ],
-     "samples": 48
+     "samples": 48,
+     "turnWithTarget": true
     }
    },
    {
@@ -55741,7 +55797,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s0a.aim"
+   ],
+   [
+    "node-target.out",
     "s0b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s0b.from"
    ],
    [
     "s0a.out",
@@ -55813,7 +55877,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s1a.aim"
+   ],
+   [
+    "node-target.out",
     "s1b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s1b.from"
    ],
    [
     "s1a.out",
@@ -55885,7 +55957,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s2a.aim"
+   ],
+   [
+    "node-target.out",
     "s2b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s2b.from"
    ],
    [
     "s2a.out",
@@ -55957,7 +56037,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s3a.aim"
+   ],
+   [
+    "node-target.out",
     "s3b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s3b.from"
    ],
    [
     "s3a.out",
@@ -56029,7 +56117,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s4a.aim"
+   ],
+   [
+    "node-target.out",
     "s4b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s4b.from"
    ],
    [
     "s4a.out",
@@ -56117,7 +56213,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s5a.aim"
+   ],
+   [
+    "node-target.out",
     "s5b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s5b.from"
    ],
    [
     "s5a.out",
@@ -56189,7 +56293,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s6a.aim"
+   ],
+   [
+    "node-target.out",
     "s6b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s6b.from"
    ],
    [
     "s6a.out",
@@ -56261,7 +56373,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s7a.aim"
+   ],
+   [
+    "node-target.out",
     "s7b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s7b.from"
    ],
    [
     "s7a.out",
@@ -56349,7 +56469,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s8a.aim"
+   ],
+   [
+    "node-target.out",
     "s8b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s8b.from"
    ],
    [
     "s8a.out",
@@ -56421,7 +56549,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s9a.aim"
+   ],
+   [
+    "node-target.out",
     "s9b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s9b.from"
    ],
    [
     "s9a.out",
@@ -56493,7 +56629,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s10a.aim"
+   ],
+   [
+    "node-target.out",
     "s10b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s10b.from"
    ],
    [
     "s10a.out",
@@ -56581,7 +56725,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s11a.aim"
+   ],
+   [
+    "node-target.out",
     "s11b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s11b.from"
    ],
    [
     "s11a.out",
@@ -56653,7 +56805,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s12a.aim"
+   ],
+   [
+    "node-target.out",
     "s12b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s12b.from"
    ],
    [
     "s12a.out",
@@ -56725,7 +56885,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s13a.aim"
+   ],
+   [
+    "node-target.out",
     "s13b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s13b.from"
    ],
    [
     "s13a.out",
@@ -56813,7 +56981,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s14a.aim"
+   ],
+   [
+    "node-target.out",
     "s14b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s14b.from"
    ],
    [
     "s14a.out",
@@ -56885,7 +57061,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s15a.aim"
+   ],
+   [
+    "node-target.out",
     "s15b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s15b.from"
    ],
    [
     "s15a.out",
@@ -56957,7 +57141,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s16a.aim"
+   ],
+   [
+    "node-target.out",
     "s16b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s16b.from"
    ],
    [
     "s16a.out",
@@ -57045,7 +57237,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s17a.aim"
+   ],
+   [
+    "node-target.out",
     "s17b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s17b.from"
    ],
    [
     "s17a.out",
@@ -57117,7 +57317,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s18a.aim"
+   ],
+   [
+    "node-target.out",
     "s18b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s18b.from"
    ],
    [
     "s18a.out",
@@ -57189,7 +57397,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s19a.aim"
+   ],
+   [
+    "node-target.out",
     "s19b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s19b.from"
    ],
    [
     "s19a.out",
@@ -57277,7 +57493,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s20a.aim"
+   ],
+   [
+    "node-target.out",
     "s20b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s20b.from"
    ],
    [
     "s20a.out",
@@ -57349,7 +57573,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s21a.aim"
+   ],
+   [
+    "node-target.out",
     "s21b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s21b.from"
    ],
    [
     "s21a.out",
@@ -57421,7 +57653,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s22a.aim"
+   ],
+   [
+    "node-target.out",
     "s22b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s22b.from"
    ],
    [
     "s22a.out",
@@ -57509,7 +57749,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s23a.aim"
+   ],
+   [
+    "node-target.out",
     "s23b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s23b.from"
    ],
    [
     "s23a.out",
@@ -57581,7 +57829,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s24a.aim"
+   ],
+   [
+    "node-target.out",
     "s24b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s24b.from"
    ],
    [
     "s24a.out",
@@ -57653,7 +57909,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s25a.aim"
+   ],
+   [
+    "node-target.out",
     "s25b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s25b.from"
    ],
    [
     "s25a.out",
@@ -57725,7 +57989,15 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
    ],
    [
     "node-target.out",
+    "s26a.aim"
+   ],
+   [
+    "node-target.out",
     "s26b.anchor"
+   ],
+   [
+    "node-source.out",
+    "s26b.from"
    ],
    [
     "s26a.out",
@@ -59247,7 +59519,8 @@ export const COMPONENT_TEMPLATES: readonly ComponentTemplate[] = [
       1.2,
       0
      ],
-     "samples": 48
+     "samples": 48,
+     "turnWithTarget": true
     }
    },
    {

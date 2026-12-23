@@ -28,7 +28,7 @@ test('A-05: save a reusable group, insert it twice, edit one instance, the other
   valid(d);
   const r = resolveParameters(d, createRegistry());
   if (!r.ok) assert.fail(JSON.stringify(r.errors.slice(0, 3)));
-  const handle = (prefix: string) => (r.value.find(x => x.nodeId === `${prefix}-energy-bolt-arc` && x.parameter === 'startHandle')!.value as number[])[1];
+  const handle = (prefix: string) => (r.value.find(x => x.nodeId === `${prefix}-arc` && x.parameter === 'startHandle')!.value as number[])[1];
   assert.ok(Math.abs(handle(a.groupNodeId) - 2) < 1e-9, 'edited instance follows its knob');
   assert.ok(Math.abs(handle(b.groupNodeId) - 0.4 * 4 / 3) < 1e-9, 'other instance unchanged');
   // Both copies render (outputs auto-wired to the effect output).
@@ -41,4 +41,13 @@ test('only Group nodes can be saved as components', () => {
   const d = createBlankDocument();
   const r = saveGroupAsComponent(d, 'node-output', 'x');
   assert.ok(!r.ok);
+});
+
+test('a component saved under a very long name can still be inserted, twice', () => {
+  const { doc, groupNodeId } = insertComponent(createBlankDocument(), 'energy-bolt', undefined, { group: true });
+  const saved = saveGroupAsComponent(doc, groupNodeId!, 'The really long component name that somebody might type into the box');
+  if (!saved.ok) assert.fail(saved.message);
+  const once = insertUserComponent(createBlankDocument(), saved.value), twice = insertUserComponent(once.doc, saved.value);
+  valid(twice.doc);
+  assert.notEqual(once.groupNodeId, twice.groupNodeId);
 });

@@ -28,7 +28,7 @@ for (const [file, V] of Object.entries(VARIANTS)) {
   add('Schedule', 'gust', { startTicks: 0, durationTicks: GUST_END + 30, mode: 'window' });
   // Axis end: the Target, or (compact whirl) a point just past the Source.
   let end = 'node-target.out';
-  if (V.axisEnd) { add('OffsetAnchor', 'axisend', { offset: V.axisEnd }); wire('node-source.out', 'axisend.anchor'); end = 'axisend.out'; }
+  if (V.axisEnd) { add('OffsetAnchor', 'axisend', { offset: V.axisEnd }); wire('node-source.out', 'axisend.anchor'); wire('node-target.out', 'axisend.aim'); end = 'axisend.out'; }
 
   // Gust envelope: attack over the buildup, hold, fall after 108 (drives ribbon opacity and force strength).
   add('EffectTimeCurve', 'envelope', { curve: eff([[0, 0], [sec(BUILD), 0.4], [sec(BUILD + 12), 1], [sec(GUST_END - 20), 0.85], [sec(GUST_END), 0.6], [sec(GUST_END + 30), 0]]) });
@@ -64,7 +64,7 @@ for (const [file, V] of Object.entries(VARIANTS)) {
   add('Material', 'wispmat', { template: 'SpriteTextured', sprite: 'smoke-puff', blend: 'normal', tint: col('#9CC4C0'), opacity: 0.2 });
   add('BillboardRenderer', 'wispbb', { flipbookMode: 'overLife', sizeOverLife: lin([[0, 0.6], [1, 1.6]]), opacityOverLife: lin([[0, 0], [0.3, 1], [1, 0]]) });
   wire('node-source.out', 'wisps.anchor'); wire(end, 'wisps.aim'); wire('streakwin.window', 'wisps.window');
-  wire('wisps.particles', 'wispip.particles'); wire('wispip.particles', 'swirl.particles'); wire('node-source.out', 'swirl.anchor'); wire('swirl.particles', 'wispdrag.particles');
+  wire('wisps.particles', 'wispip.particles'); wire('wispip.particles', 'swirl.particles'); wire('node-source.out', 'swirl.anchor'); wire('node-target.out', 'swirl.aim'); wire('swirl.particles', 'wispdrag.particles');
   wire('envelope.value', 'swirl.strength');
   wire('wispdrag.particles', 'wispbb.particles'); wire('wispmat.material', 'wispbb.material'); out('wispbb');
 
