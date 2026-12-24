@@ -2,7 +2,7 @@
 // package (fflate, already a project dependency) and returns it ready to download. Kept out of PreviewV2.tsx (only
 // a one-line button calls this) so the editor layout file stays uncluttered.
 import type { EffectDocumentV2 } from '../model/types.ts';
-import { exportTextures } from './exportTextures.ts';
+import { exportTextures, importedModels } from './exportTextures.ts';
 
 export type UnrealExportResult = {
   blob: Blob;
@@ -25,7 +25,7 @@ export async function exportUnrealZip(doc: EffectDocumentV2): Promise<UnrealExpo
   const [{ unrealEffectFrom }, { forUnreal }, { buildUnrealPackage }, { zipSync }] = await Promise.all([
     import('../export/unreal/fromPlan.ts'), import('../export/unreal/forUnreal.ts'), import('../export/unreal/package.ts'), import('fflate'),
   ]);
-  const r = unrealEffectFrom(doc);
+  const r = unrealEffectFrom(doc, await importedModels(doc));
   if (!r.ok) throw new Error(`Unreal export failed: ${r.message}`);
   const e = r.value;
   const textureBytes = await exportTextures(e.textures, e.importedTextures);

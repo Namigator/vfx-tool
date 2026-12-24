@@ -5,7 +5,7 @@ import type { Vec3 } from '../model/types.ts';
 import type { PathData } from '../runtime/paths.ts';
 import type { ParticleState } from '../runtime/particles.ts';
 
-type Entry = { ticks: number[]; points: Vec3[]; lastTick: number; track: number };
+type Entry = { particleId: string; ticks: number[]; points: Vec3[]; lastTick: number; track: number };
 /** A trail at the current tick plus the source track (path index) of its particle. */
 export type TrailPath = PathData & { track: number };
 
@@ -32,9 +32,12 @@ export class TrailHistory {
   readonly maxPoints: number;
   /** Smooth the recorded points into a curve when drawing (MotionTrail: few, fast trails). */
   readonly smooth: boolean;
+  /** Ticks where what the particles ride jumps back to begin again: a new trail starts there instead of a line across. */
+  readonly #restarts: readonly number[];
   readonly #entries = new Map<string, Entry>();
 
-  constructor(historyTicks: number, maxPoints: number, smooth = false) {
+  constructor(historyTicks: number, maxPoints: number, smooth = false, restarts: readonly number[] = []) {
+    this.#restarts = restarts;
     if (!(historyTicks >= 1) || !(maxPoints >= 2)) throw new RangeError('historyTicks >= 1 and maxPoints >= 2 required.');
     this.historyTicks = Math.floor(historyTicks);
     this.maxPoints = Math.floor(maxPoints);
@@ -48,9 +51,11 @@ export class TrailHistory {
 
   /** Records the particles alive at `tick` and drops samples older than the history window. */
   push(tick: number, particles: readonly ParticleState[]): void {
+    const run = this.#restarts.filter(r => r <= tick).length;
     for (const p of particles) {
-      let e = this.#entries.get(p.id);
-      if (!e) { e = { ticks: [], points: [], lastTick: tick, track: p.track ?? 0 }; this.#entries.set(p.id, e); }
+      const id = run ? `${p.id}@${run}` : p.id;
+      let e = this.#entries.get(id);
+      if (!e) { e = { particleId: p.id, ticks: [], points: [], lastTick: tick, track: p.track ?? 0 }; this.#entries.set(id, e); }
       e.ticks.push(tick); e.points.push([p.position[0], p.position[1], p.position[2]]); e.lastTick = tick;
     }
     const oldest = tick - this.historyTicks;
@@ -71,7 +76,7 @@ export class TrailHistory {
     const out: TrailPath[] = [];
     for (const [id, e] of this.#entries) {
       let points = e.points.slice();
-      const head = heads?.get(id);
+      const head = heads?.get(e.particleId);
       if (head && e.lastTick === tick) points.push(head);
       if (points.length < 2) continue;
       if (this.smooth) points = smoothTrail(points);

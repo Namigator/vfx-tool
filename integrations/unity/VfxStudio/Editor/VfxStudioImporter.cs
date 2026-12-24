@@ -121,7 +121,7 @@ namespace VfxStudio.EditorTools
                 var fx = root.AddComponent<VfxStudioEffect>();
                 fx.effectJson = json;
                 // The group keeps the layers' order among themselves; the effect as a whole still sorts by distance in the world.
-                if (d.emitters.Any(e => e.order > 0) || d.ribbons.Any(b => b.order > 0)) root.AddComponent<SortingGroup>();
+                if (d.emitters.Any(e => e.order > 0) || d.ribbons.Any(b => b.order > 0) || d.bodies.Any(b => b.order > 0)) root.AddComponent<SortingGroup>();
                 var systems = new List<ParticleSystem>();
                 foreach (var e in d.emitters)
                 {
@@ -141,6 +141,7 @@ namespace VfxStudio.EditorTools
                 fx.systems = systems.ToArray();
                 fx.lights = d.lights.Select(l => BuildLight(root.transform, l)).ToArray();
                 fx.ribbonMaterials = ribbonMats.ToArray(); fx.ribbonMaterialFirst = ribbonFirst; fx.ribbonMaterialCount = ribbonCount;
+                fx.bodyMaterials = d.bodies.Select(b => VfxBodyMaterials.Create($"{folder}/Materials/{Safe(b.name)}_3d.mat", b, BodyPicture(folder, b, textures))).ToArray();
                 var prefabPath = $"{folder}/{Safe(d.name)}.prefab";
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out var ok);
                 if (!ok) throw new Exception("Could not save " + prefabPath);
@@ -148,6 +149,16 @@ namespace VfxStudio.EditorTools
                 return prefab;
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        /// <summary>The sheet of a 3D object; one that repeats across it gets its cell cut out, which can wrap.</summary>
+        static Texture2D BodyPicture(string folder, VfxBodyData b, Dictionary<string, Texture2D> textures)
+        {
+            if (!textures.TryGetValue(b.texture ?? "", out var sheet) || !sheet) return null;
+            if (!b.repeats) return sheet;
+            var cells = RibbonCells(folder, b.texture, b.columns, b.rows, true, true);
+            int cell = b.pieces.Length > 0 ? Mathf.RoundToInt(b.pieces[0].frames[VfxBodyData.Frame - 1]) : 0;
+            return cells == null ? sheet : cells[Mathf.Clamp(cell, 0, cells.Length - 1)];
         }
 
         static Texture2D ImportTexture(string path)
@@ -322,6 +333,14 @@ namespace VfxStudio.EditorTools
             return new ParticleSystem.MinMaxCurve(peak, Linear(e.spinKeysT, e.spinKeysV, a / peak), Linear(e.spinKeysT, e.spinKeysV, b / peak));
         }
 
+        /// <summary>One axis of keyed vectors as a curve (Unity wants curves within -1..1 and a multiplier).</summary>
+        static ParticleSystem.MinMaxCurve Axis(float[] t, float[] xyz, int axis)
+        {
+            var v = new float[t.Length]; float peak = 1e-4f;
+            for (int i = 0; i < t.Length; i++) { v[i] = xyz[i * 3 + axis]; peak = Mathf.Max(peak, Mathf.Abs(v[i])); }
+            return new ParticleSystem.MinMaxCurve(peak, Linear(t, v, 1f / peak));
+        }
+
         static AnimationCurve Linear(float[] t, float[] v, float scale)
         {
             var keys = new Keyframe[t.Length];
@@ -415,6 +434,11 @@ namespace VfxStudio.EditorTools
             {
                 var f = ps.forceOverLifetime; f.enabled = true; f.space = ParticleSystemSimulationSpace.World;
                 f.x = acc.x; f.y = acc.y; f.z = acc.z;
+            }
+            if (e.flowKeysT != null && e.flowKeysT.Length > 1)
+            {
+                var vo = ps.velocityOverLifetime; vo.enabled = true; vo.space = ParticleSystemSimulationSpace.World;
+                vo.x = Axis(e.flowKeysT, e.flowKeysSpeed, 0); vo.y = Axis(e.flowKeysT, e.flowKeysSpeed, 1); vo.z = Axis(e.flowKeysT, e.flowKeysSpeed, 2);
             }
             if (e.drag > 0f)
             {
@@ -535,6 +559,7 @@ namespace VfxStudio.EditorTools
             m.SetColor("_BaseColor", Color.white);
             m.color = Color.white;
             if (e.emission > 0f) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.white * e.emission * 0.25f); }
+            if (e.blend == "translucent") VfxBodyMaterials.SetBlend(m, e.blend, 0.5f); // fading pieces
             var path = $"{folder}/Materials/{Safe(e.name)}_mesh.mat";
             AssetDatabase.DeleteAsset(path); AssetDatabase.CreateAsset(m, path);
             return m;

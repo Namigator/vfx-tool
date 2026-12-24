@@ -4,6 +4,7 @@ import type { SpriteSheet } from '../../assets/spriteLibrary.ts';
 import type { ExpandedNode } from '../expand.ts';
 import { dataTextureFile, isTexturedTemplate, MATERIAL_TEMPLATE_IDS, materialSheet, templateLitsMeshes } from '../materialSprite.ts';
 import type { MeshLayer, ParticlePreviewLayer } from '../particlePlan.ts';
+import type { StripPicture } from '../pathPlan.ts';
 import { applyGrade, gradeGradient, gradeOf, gradeOfRendered, hueRotate, multiplyColors, type ColorGrade } from '../recolor.ts';
 import type { GraphContext } from './graphContext.ts';
 
@@ -57,6 +58,13 @@ export function inkOf(c: GraphContext, m: ExpandedNode, base?: ColorValue) {
   };
 }
 
+/** The picture on a strip (ribbon, ring, trail) and how it flows along it; empty for plain materials. */
+export function stripPicture(c: GraphContext, m: ExpandedNode): StripPicture {
+  const sheet = sheetOf(c, m), scroll = c.param(m, 'uvScroll') as [number, number], distort = c.num(m, 'uvDistort');
+  if (!sheet) return {};
+  return { sprite: { sheet, variant: c.num(m, 'variant') }, ...(scroll[0] !== 0 || scroll[1] !== 0 || distort > 0 ? { uvAnim: { scroll: [scroll[0], scroll[1]], distort } } : {}) };
+}
+
 /** 09 dissolve, UV and rim settings of a sprite, each present only when it does something. */
 export function spriteOps(c: GraphContext, m: ExpandedNode): Pick<ParticlePreviewLayer, 'dissolve' | 'noiseTexture' | 'uv' | 'rim'> {
   const num = (id: string) => c.num(m, id), pair = (id: string) => { const v = c.param(m, id) as number[]; return [v[0], v[1]] as [number, number]; };
@@ -81,11 +89,21 @@ function dataFile(c: GraphContext, m: ExpandedNode, param: 'noiseAsset' | 'norma
   return r && 'file' in r ? r.file : undefined;
 }
 
-/** The look of a mesh: colours baked, PBR fields, 09 faces and refraction (an enhancement, lit meshes only). */
-export function meshMaterial(c: GraphContext, m: ExpandedNode, renderer: ExpandedNode, base?: ColorValue) {
-  const num = (id: string) => c.num(m, id), faces = c.param(m, 'faceMode'), tint = c.param(m, 'tint') as ColorValue, normalMap = dataFile(c, m, 'normalAsset', 'normal');
+/**
+ * The look of a mesh: PBR fields, 09 faces and refraction (an enhancement, lit meshes only). Without a picture the grade and
+ * Colour shift are baked into the colours; with one the shader applies them to the finished colour, as on sprites.
+ */
+export function meshMaterial(c: GraphContext, m: ExpandedNode, renderer: ExpandedNode, life: GradientValue, base?: ColorValue): Omit<MeshLayer, 'nodeId' | 'systemId' | 'mesh' | 'scale' | 'orientation' | 'sizeOverLife' | 'renderOrderOffset' | 'visualOrder'> {
+  const num = (id: string) => c.num(m, id), tint = c.param(m, 'tint') as ColorValue, normalMap = dataFile(c, m, 'normalAsset', 'normal');
+  // A thin sheet seen from behind would vanish; it has two sides unless only the back is asked for.
+  const faces = c.param(m, 'faceMode') === 'front' && c.param(renderer, 'mesh') === 'sheet' && !c.param(renderer, 'meshAsset') ? 'double' : c.param(m, 'faceMode');
+  const color = base ? multiplyColors(base, tint) : tint, sheet = isTextured(c, m) ? sheetOf(c, m) : undefined, { dissolve, uv } = spriteOps(c, m);
+  const fps = c.num(renderer, 'flipbookFps'), grade = sheet && gradeFor(c, m);
   return {
-    color: bakedColor(c, m, base ? multiplyColors(base, tint) : tint),
+    ...(sheet
+      ? { color, colorOverLife: structuredClone(life), sprite: { sheet, mode: fps > 0 ? 'fps' : 'overLife', fps: fps || 24, randomStart: false, variant: num('variant') }, ...(uv ? { uv } : {}), ...(grade ? { grade } : {}), ...(num('hueShift') ? { hueShift: num('hueShift') } : {}) } satisfies Partial<MeshLayer>
+      : { color: bakedColor(c, m, color), colorOverLife: bakedGradient(c, m, life) }),
+    ...(dissolve ? { dissolve } : {}), ...(c.param(m, 'blend') === 'cutout' ? { alphaCutoff: num('alphaCutoff') } : {}),
     opacity: num('opacity'), emission: num('emission'), blend: c.param(m, 'blend') as MeshLayer['blend'],
     lit: c.param(renderer, 'lit') === true || templateLitsMeshes(c.param(m, 'template')), roughness: num('roughness'), metalness: num('metalness'),
     surface: { reflection: num('reflection'), detail: num('surfaceDetail'), detailScale: num('detailScale'), variation: num('colorVariation') },

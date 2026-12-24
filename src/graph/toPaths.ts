@@ -50,7 +50,7 @@ export function compilePathPreview(input: unknown, effectTick: number, options: 
   const opened = openGraph(docAtTick(input, effectTick), { name: 'path preview', shapeNodes: true, valueNodes: false, stopOnDriven: true });
   if (!opened.ok) return opened;
   if (options.audioHandled !== true) rejectAudio(opened.value, 'path preview');
-  const c = pathContext(opened.value, effectTick), plan: PathPreviewPlan = { durationTicks: c.doc.durationTicks, effectTick, layers: [] };
+  const c = pathContext(opened.value, effectTick, input), plan: PathPreviewPlan = { durationTicks: c.doc.durationTicks, effectTick, layers: [] };
   if (options.probe) plan.probe = probeOutput(c, options.probe);
   else plan.layers = compileRibbons(c);
   return c.errors.length ? { ok: false, errors: c.errors } : { ok: true, value: plan, warnings: c.warnings };

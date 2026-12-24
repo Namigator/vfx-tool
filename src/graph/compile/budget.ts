@@ -2,13 +2,14 @@
 import type { Diagnostic } from '../../model/types.ts';
 import { TICKS_PER_SECOND } from '../../model/types.ts';
 import { DEFAULT_MAX_TOTAL_BIRTHS, type ParticleEmitterDescriptor } from '../../runtime/particles.ts';
+import { spanAt, spansOf } from '../../runtime/spans.ts';
 import { MAX_ACTIVE_LIGHTS, type PointLightLayer } from '../particlePlan.ts';
 
-/** The busiest moment is always some light's start, so only those ticks are checked. */
+/** The busiest moment is always one where some light comes on, so only those ticks are checked. */
 export function lightBudgetError(lights: readonly PointLightLayer[]): { message: string; nodeId: string } | undefined {
-  for (const l of lights) {
-    const on = lights.filter(o => o.startTick <= l.startTick && l.startTick < o.endTick).length;
-    if (on > MAX_ACTIVE_LIGHTS) return { nodeId: l.nodeId, message: `${on} point lights are active at tick ${l.startTick}; the limit is ${MAX_ACTIVE_LIGHTS}. Shorten or merge light windows.` };
+  for (const l of lights) for (const { startTick } of spansOf(l)) {
+    const on = lights.filter(o => spanAt(o, startTick)).length;
+    if (on > MAX_ACTIVE_LIGHTS) return { nodeId: l.nodeId, message: `${on} point lights are active at tick ${startTick}; the limit is ${MAX_ACTIVE_LIGHTS}. Shorten or merge light windows.` };
   }
   return undefined;
 }
@@ -41,6 +42,7 @@ function birthsPerTick(d: ParticleEmitterDescriptor, duration: number): number[]
   if (d.rate) {
     let emitted = 0, eligible = 0;
     for (let t = d.rate.startTick; t < d.rate.endTick; t++) {
+      if (!spanAt(d.rate, t)) continue;
       const due = Math.floor((++eligible * d.rate.perSecond) / TICKS_PER_SECOND);
       births[t] += (due - emitted) * sources;
       emitted = due;

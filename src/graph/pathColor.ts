@@ -2,12 +2,13 @@
 // by index). Pure helpers shared by the compiler and the exporters: the colour of path k of n, and how far the riders
 // have turned from their own colour to it at a tick.
 import type { ColorValue, GradientValue } from '../model/types.ts';
+import { spansOf, type Spanned } from '../runtime/spans.ts';
 import { hsvToRgb } from './recolor.ts';
 
 export type PathColorMode = 'off' | 'rainbow' | 'gradient';
 
-/** Per-rider path tint: colour per path (track index), the tick each path departs, and the fade-in length (0 = at once). */
-export type PathTint = { colors: ColorValue[]; from: number[]; ticks: number };
+/** Per-rider path tint: colour per path (track index), the tick each path departs, and the fade-in length (0 = at once). `flights`: the tick each flight starts, when there are several; every flight fades in afresh. */
+export type PathTint = { colors: ColorValue[]; from: number[]; ticks: number; flights?: number[] };
 
 const hexOf = (rgb: readonly number[]) => `#${rgb.map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).toUpperCase().padStart(2, '0')).join('')}`;
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -41,7 +42,7 @@ export function pathColors(mode: PathColorMode, gradient: GradientValue, n: numb
 /** How much of path `track`'s colour shows at `tick` (0 = the rider's own colour, 1 = the path colour). */
 export function pathTintAmount(t: PathTint, track: number, tick: number): number {
   if (t.ticks <= 0) return 1;
-  const from = t.from[Math.min(track, t.from.length - 1)] ?? 0;
+  const flight = t.flights?.filter(start => start <= tick).at(-1), from = (t.from[Math.min(track, t.from.length - 1)] ?? 0) + (flight === undefined ? 0 : flight - t.flights![0]);
   return Math.min(1, Math.max(0, (tick - from) / t.ticks));
 }
 
@@ -72,14 +73,16 @@ const FADED = 0.05;
  * shows before it fades out, and the fade itself as `gain`. A gradient that ends in black is how effects fade: taking
  * its end colour alone exported all of Slash crescent as invisible black layers (2026-12-23).
  */
-export function layerTint(l: { color: ColorValue; pathTint?: PathTint; colorOverWindow?: GradientValue }, track: number, [start, end]: readonly [number, number]): LayerTint {
+export function layerTint(l: { color: ColorValue; pathTint?: PathTint; colorOverWindow?: GradientValue }, track: number, window: Spanned): LayerTint {
   if (l.pathTint) return { color: settledColor(l.color, l.pathTint, track) };
   if (!l.colorOverWindow?.stops.length) return { color: l.color };
-  const span = Math.max(1, end - start), own = linearOf(l.color);
+  const spans = spansOf(window), span = Math.max(1, spans[0].endTick - spans[0].startTick), own = linearOf(l.color);
   const shown = Array.from({ length: span + 1 }, (_, i) => linearOf(gradientAt(l.colorOverWindow!, i / span)));
   const level = shown.map(rgb => Math.max(...rgb)), peak = Math.max(...level);
   if (peak <= 0) return { color: { srgb: '#000000', alpha: l.color.alpha } };
   const last = level.reduce((found, v, i) => (v >= peak * FADED ? i : found), 0), rgb = shown[last].map(v => (v / level[last]) * peak);
-  const gain = level.map((v, i): [number, number] => [start + i, Math.round((v / peak) * 100) / 100]).filter(([, v], i, all) => i === 0 || i === span || v !== all[i - 1][1] || v !== all[i + 1][1]);
+  const fade = level.map(v => Math.round((v / peak) * 100) / 100);
+  const gain = spans.flatMap((s, n) => fade.map((v, i): [number, number] => [s.startTick + i, v]).filter(([tick]) => tick <= s.endTick && tick < (spans[n + 1]?.startTick ?? Infinity)))
+    .filter(([, v], i, all) => i === 0 || i === all.length - 1 || v !== all[i - 1][1] || v !== all[i + 1][1]);
   return { color: { srgb: hexOf(own.map((x, i) => enc(x * rgb[i]))), alpha: l.color.alpha }, ...(gain.some(([, v]) => v < 0.99) ? { gain } : {}) };
 }

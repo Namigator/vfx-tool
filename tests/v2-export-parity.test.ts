@@ -77,11 +77,11 @@ test('bursts beyond an engine limit become one stream that visits their places i
   assert.deepEqual(parts[0].sourceTrack!.at(-1)![1], [390, 0, 0]);
 });
 
-test('Unreal: a spawn rate that changes over time keeps its number of particles', () => {
-  const ir = irOf('flamethrower'), e = { ...ir.emitters[0], bursts: [], rateOverTime: [[0, 10], [30, 100], [60, 0]] as [number, number][] };
+test('Unreal: a spawn rate that changes over time, or pauses, reaches the importer as it is', () => {
+  const ir = irOf('flamethrower'), e = { ...ir.emitters[0], bursts: [], rateOverTime: [[0, 10], [30, 0], [40, 100], [60, 0]] as [number, number][] };
   const out = forUnreal({ ...ir, emitters: [e], trails: undefined, meshEmitters: undefined });
-  assert.deepEqual(out.emitters[0].rateOverTime, [[0, 55], [60, 0]]);
-  assert.ok(out.report.some(r => /average/.test(r.message)));
+  assert.deepEqual(out.emitters[0].rateOverTime, e.rateOverTime);
+  assert.ok(!out.report.some(r => /average/.test(r.message)));
 });
 
 test('dissolve fades a sprite out: full before it starts, gone at the end', () => {
@@ -118,15 +118,14 @@ test('camera shake is baked per tick, and Unity mirrors only its depth', () => {
   assert.match(g.tscn, /\[node name="CameraShake" type="Node" parent="\."\][\s\S]*?starts = PackedInt32Array\(20\)\nlengths = PackedInt32Array\(31\)/);
 });
 
-test('a force whose strength changes is animated in Godot and Unity, and named in the Unreal report', () => {
+test('a force whose strength changes is animated in Godot, Unity and Unreal', () => {
   const ir = irOf('wind-gust'), swirl = ir.emitters.find(e => e.forceGain?.vortex);
   assert.ok(swirl, 'wind-gust has a changing vortex');
   const u = unityEffectFrom(ir);
   assert.deepEqual(u.effect.emitters.find(e => e.name === swirl.name)!.gains[0].ticks, swirl.forceGain!.vortex!.map(([t]) => t));
   const g = godotSceneFrom(ir);
   assert.ok(g.tscn.includes('_vortex:strength")'));
-  assert.ok(![...u.report, ...g.report].some(r => /full strength/.test(r.message)));
-  assert.ok(forUnreal(ir).report.some(r => /full strength/.test(r.message)));
+  assert.ok(![...u.report, ...g.report, ...forUnreal(ir).report].some(r => /full strength/.test(r.message)));
 });
 
 test('settings no engine draws are named in the report', () => {
@@ -166,10 +165,10 @@ test('imported textures are exported under a file name every engine can load', a
 
 test('colour over window exports the colour it shows plus its fade (Slash crescent was exported black)', () => {
   const white = { srgb: '#FFFFFF', alpha: 1 }, stop = (position: number, srgb: string) => ({ position, color: { srgb, alpha: 1 } });
-  const fade = layerTint({ color: white, colorOverWindow: { stops: [stop(0, '#40A0FF'), stop(0.5, '#40A0FF'), stop(1, '#000000')] } }, 0, [10, 30]);
+  const fade = layerTint({ color: white, colorOverWindow: { stops: [stop(0, '#40A0FF'), stop(0.5, '#40A0FF'), stop(1, '#000000')] } }, 0, { startTick: 10, endTick: 30 });
   assert.match(fade.color.srgb, /^#(3F|40|41)(9F|A0|A1)FF$/, 'the last colour before it fades out (rounded)');
   assert.deepEqual([fade.gain![0], fade.gain!.at(-1)], [[10, 1], [30, 0]]);
-  assert.deepEqual(layerTint({ color: white, colorOverWindow: { stops: [stop(0, '#FF0000'), stop(1, '#0000FF')] } }, 0, [0, 20]).color.srgb, '#0000FF', 'a hue change without a fade settles on the end hue');
+  assert.deepEqual(layerTint({ color: white, colorOverWindow: { stops: [stop(0, '#FF0000'), stop(1, '#0000FF')] } }, 0, { startTick: 0, endTick: 20 }).color.srgb, '#0000FF', 'a hue change without a fade settles on the end hue');
   const ir = irOf('slash-crescent'), lit = ir.trails!.filter(t => Math.max(...t.colorOverTrail.flatMap(k => [k.r, k.g, k.b])) > 0.2);
   assert.equal(lit.length, ir.trails!.length);
   const rbx = robloxEffectFrom(docOf('slash-crescent')); assert.ok(rbx.ok);

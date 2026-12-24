@@ -75,8 +75,8 @@ export function isTrivialWidthCurve(curve: PathPreviewLayer['widthOverPath']): b
 
 /**
  * Addressed diagnostics for authored ribbon style values the preview cannot honour. Errors block the
- * preview (parallel-transport orientation); widthOverPath is drawn (RibbonGeometry widthAt); UV settings are warnings because the
- * preview draws untextured ribbons, so UV mapping has no visible effect.
+ * preview (parallel-transport orientation); widthOverPath is drawn (RibbonGeometry widthAt); UV settings on a ribbon without a
+ * picture are warnings, because they have no visible effect.
  */
 export function ribbonStyleDiagnostics(doc: EffectDocumentV2, layers: readonly PathPreviewLayer[]): Diagnostic[] {
   const out: Diagnostic[] = [];

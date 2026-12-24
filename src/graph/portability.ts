@@ -16,7 +16,7 @@ export const NODE_PORTABILITY: Record<string, Portability> = {
   Emitter: P('core', 'timed-burst-rate-lifetime'), InitialProperties: P('core', 'timed-burst-rate-lifetime'),
   Gravity: P('core', 'particle-forces'), Drag: P('core', 'particle-forces'),
   NoiseForce: P('approximation', 'particle-forces', 'custom-noise-motion'), Attract: P('approximation', 'particle-forces'),
-  Vortex: P('approximation', 'particle-forces'), GroundCollision: P('approximation', 'particle-forces', 'collision'),
+  Vortex: P('approximation', 'particle-forces'), PathFlow: P('approximation', 'particle-forces'), GroundCollision: P('approximation', 'particle-forces', 'collision'),
   ParticleEvents: P('core', 'events'), OverLife: P('core', 'gradient-curve'),
   RandomRange: P('core', 'values'), Constant: P('core', 'values'), ScalarMath: P('core', 'values'), PublicParameter: P('core', 'public-controls'),
   Curve: P('core', 'gradient-curve'), Gradient: P('core', 'gradient-curve'),

@@ -79,6 +79,8 @@ export type RbxEmitter = {
   path?: [tick: number, position: Vec3][];
   /** 1 / -1: the Part's Top (emission direction) turns along (/ against) its path motion each tick. */
   follow?: 1 | -1;
+  /** Aiming at or from something that moves: the direction of the Part's Top per tick (sparse, changed ticks only). */
+  aim?: [tick: number, direction: Vec3][];
   /** Keyframed emitter properties the player sets per tick (Speed / Lifetime as [min,max] scale, Acceleration...). */
   tracks?: { property: 'SpeedScale' | 'SizeScale' | 'LifetimeScale' | 'Drag' | 'AccelerationY'; keys: [number, number][] }[];
   /** Colour/transparency keyframes (e.g. an animated Colour knob): same keypoint times as color/transparency. */

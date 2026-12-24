@@ -4,7 +4,7 @@
 // The document is shared and read-only (prepare.ts).
 import type { Diagnostic, EffectDocumentV2, ErrorCode, ParameterSpec, ParameterValue, ValidationResult } from '../../model/types.ts';
 import { registryKey } from '../../model/controls.ts';
-import { scheduleStart, scheduleStarts, TimingError, type TimingContext } from '../eventTiming.ts';
+import { scheduleStart, scheduleStarts, windowStarts, TimingError, type TimingContext } from '../eventTiming.ts';
 import type { ExpandedConnection, ExpandedGraph, ExpandedNode, ExpandedSource } from '../expand.ts';
 import { templateParam } from '../materialSprite.ts';
 import { prepareDocument } from '../prepare.ts';
@@ -56,6 +56,8 @@ export type GraphContext = {
   timed<T>(run: (timing: TimingContext) => T): T;
   /** Every start of a Schedule (several when its trigger event happens several times). */
   startsOf(schedule: ExpandedNode): number[];
+  /** Every tick a Schedule's window opens: per repeat, after every event that starts it (eventTiming windowStarts). */
+  openings: (s: ExpandedNode) => number[];
   values: ValueNodeReader;
 };
 
@@ -176,6 +178,7 @@ export function openGraph(input: unknown, rules: GraphRules): ValidationResult<G
         }
       },
       startsOf: s => (into(s.node.id, 'trigger').length ? timed(t => scheduleStarts(t, s.node.id)) : [num(s, 'startTicks')]),
+      openings: s => (into(s.node.id, 'trigger').length || param(s, 'mode') === 'repeat' ? timed(t => windowStarts(t, s.node.id)) : [num(s, 'startTicks')]),
     },
   };
 }
@@ -192,9 +195,11 @@ export function signalView(g: GraphContext, constant: SignalContext['constant'])
     node: id => { const n = g.nodes.get(id); return n ? { id, type: n.node.type, enabled: n.effectiveEnabled } : undefined; },
     param: (id, p) => g.param(g.nodes.get(id)!, p),
     source: (nodeId, port) => { const c = g.into(nodeId, port)[0]; return c && c.source.kind === 'node' ? { nodeId: c.source.nodeId, port: c.source.port } : undefined; },
-    window: nodeId => {
+    window: (nodeId, tick) => {
       const c = g.into(nodeId, 'window')[0], s = c && c.source.kind === 'node' ? g.nodes.get(c.source.nodeId) : undefined;
-      return s && s.node.type === 'Schedule' ? { startTicks: g.num(s, 'startTicks'), durationTicks: g.num(s, 'durationTicks') } : undefined;
+      if (s?.node.type !== 'Schedule') return undefined;
+      const starts = g.openings(s);
+      return { startTicks: starts.filter(t => t <= tick).at(-1) ?? starts[0], durationTicks: g.num(s, 'durationTicks') };
     },
     constant,
   };

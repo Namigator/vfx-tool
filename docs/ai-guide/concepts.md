@@ -106,10 +106,13 @@ their window).
   `OffsetAnchor.aim` / `Vortex.aim` to the Target (or `OffsetAnchor.from` to the Source when the piece hangs on the
   Target) and set `turnWithTarget` on `BezierPath`; otherwise the effect only looks right when Target is to the right.
 - `PathFollower` outputs a *moving* anchor (the projectile head): attach sprites, emitters, lights and trails to it.
+  3D objects (`PropMesh`) ride it too, and it works wherever an anchor goes: the centre of Attract and Vortex, an aim.
+- `PathFlow` carries a whole swarm along a path (papers, leaves, sparks): put the Emitter at the start of the path.
+- Paper and cloth: a `sheet` mesh with a `SpriteTextured` Material (sprite `paper-cloth` or your own picture) and Flutter.
 
 ## 5. Components, groups and knobs
 
-- A **component** is a ready-made, pre-wired effect layer (49 included: fire jets, lightning strikes, water
+- A **component** is a ready-made, pre-wired effect layer (53 included: fire jets, lightning strikes, water
   streams...). Inserting one adds a **Group** node whose internals live in their own graph; "Open internals" goes
   inside. See [reference/components.md](reference/components.md).
 - Every component publishes **knobs** (document controls): 4–8 big levers (reach, density, width, colour...) plus

@@ -497,7 +497,7 @@ Restore a missing imported asset from a project file (like the editor Relink…)
 
 ## vfx_import_mesh
 
-Import a self-contained .glb (project path; ≤20 MiB, ≤50k triangles, no animation/cameras/lights) as a mesh asset; optionally set it on a MeshRenderer (meshAsset). By default the model is fitted to ≈1 m; with MeshRenderer importedSize "real" it keeps file units × importScale meters. Particle size × Scale multiplies either.
+Import a self-contained .glb (project path; ≤20 MiB, ≤50k triangles, no animation/cameras/lights) as a mesh asset; optionally set it on a MeshRenderer (3D particles) or PropMesh (one object, also along a path), wearing its own colours and pictures (modelColors). By default the model is fitted to ≈1 m; with importedSize "real" it keeps file units × importScale meters. Particle size × Scale (PropMesh: Width and Length) multiplies either.
 
 | parameter | type | required | description / constraints |
 |---|---|---|---|

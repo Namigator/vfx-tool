@@ -1,7 +1,7 @@
 // The live 3D preview: plays compiled plans (particles, paths, lights, meshes), never a graph document. One
 // ParticleSimulation per plan system, driven by PlaybackClock fixed ticks; scrubbing replays from a checkpoint, so any
 // tick is reproduced exactly. This file owns the scene, playback, camera and drawing; shaders are in previewShaders.ts,
-// materials in previewMaterials.ts, texture and mesh loading in previewAssets.ts, draggable anchors in AnchorHandles.ts.
+// materials in previewMaterials.ts, 3D objects in MeshLayers.ts, texture and mesh loading in previewAssets.ts, draggable anchors in AnchorHandles.ts.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -9,11 +9,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import type { ColorValue, Diagnostic, GradientValue, ValidationResult, Vec3 } from '../model/types.ts';
-import { linearOf, pathTintAmount, type PathTint } from '../graph/pathColor.ts';
-import type { MeshLayer, ParticlePreviewLayer, ParticlePreviewPlan, ParticleTrailLayer, PointLightLayer, PresentationPlan } from '../graph/toParticles.ts';
+import type { Diagnostic, ValidationResult, Vec3 } from '../model/types.ts';
+import type { ParticlePreviewLayer, ParticlePreviewPlan, ParticleTrailLayer, PointLightLayer, PresentationPlan } from '../graph/toParticles.ts';
 import type { ColorGrade } from '../graph/recolor.ts';
-import { animatedValues, setPath, type LayerAnimation } from '../graph/keyframes.ts';
+import { animatedValues, type LayerAnimation } from '../graph/keyframes.ts';
 import { lightIntensityAt } from '../graph/lightIntensity.ts';
 import { cameraShakeAt } from '../graph/cameraShake.ts';
 import { spriteCellBlend } from '../assets/spriteLibrary.ts';
@@ -22,14 +21,18 @@ import { fnv1a32Utf8 } from '../runtime/random.ts';
 import { compileLifeCurve, compileLifeGradient, lifeFraction, sampleLifeCurve, sampleLifeGradient, type LifeCurveSampler, type LifeGradientSampler } from './billboardLife.ts';
 import { MAX_PREVIEW_POINTS, type PathPreviewLayer, type PathPreviewPlan } from '../graph/toPaths.ts';
 import { DEFAULT_MAX_LIVE_PARTICLES, PARTICLE_DT, ParticleSimulation, type ParticleState } from '../runtime/particles.ts';
+import { spanAt, spanProgress } from '../runtime/spans.ts';
 import { PlaybackClock } from '../runtime/clock.ts';
-import { DEFAULT_RIBBON_END_FADE, framePoints, RibbonGeometry, ribbonSoftness, ribbonWidthShape, type FramePointSet } from './RibbonGeometry.ts';
+import { framePoints, RibbonGeometry, ribbonWidthShape, type FramePointSet } from './RibbonGeometry.ts';
 import { spiralPoints } from './trailSpiral.ts';
 import { pathViewDirection } from './pathView.ts';
 import { appendFrameSets, collectTimelineFrameSets, currentParticleFrameSets, particleFrameSets } from './pathFraming.ts';
 import { layerRenderOrder } from './layerOrder.ts';
-import { RIBBON_FRAGMENT, RIBBON_VERTEX } from './previewShaders.ts';
-import { materialFor, meshMaterial, spriteMaterial } from './previewMaterials.ts';
+import { MeshLayers } from './MeshLayers.ts';
+import { tintStateOf, tintTarget, type TintState } from './pathTintState.ts';
+import { spriteMaterial } from './previewMaterials.ts';
+import { stripMaterial } from './stripMaterial.ts';
+import { spinAverage } from './spinAverage.ts';
 import { PreviewAssets } from './previewAssets.ts';
 import { AnchorHandles, type AnchorMarker, type PathLabel } from './AnchorHandles.ts';
 
@@ -42,7 +45,7 @@ const DEFAULT_NEAR = 0.01, DEFAULT_FAR = 200;
 
 export const PREVIEW_POOL_SIZE = DEFAULT_MAX_LIVE_PARTICLES;
 /** 15 hard limits enforced while drawing. */
-export const MAX_MESH_INSTANCES = 512, MAX_MESH_TRIANGLES = 250_000, MAX_TRAIL_SAMPLES = 65_536;
+export const MAX_TRAIL_SAMPLES = 65_536;
 /** Largest wall-clock step fed to the clock per frame (tab switches must not jump the preview). */
 const MAX_FRAME_SECONDS = 0.25;
 
@@ -89,45 +92,14 @@ const DARK_FLOOR = new THREE.Color(0x10131a).multiplyScalar(Math.PI / 1.4);
 
 export class WebGLUnavailableError extends Error {}
 
-/**
- * OverLife spin speed: the angle after age t with angular velocity w scaled by curve s(u) is w·t·mean(s over [0,u]);
- * the mean is integrated with 8 trapezoids (a flat curve returns exactly 1).
- */
-const spinSamplers = new WeakMap<object, LifeCurveSampler>();
-function spinAverage(curve: import('../model/types.ts').CurveValue | undefined, u: number): number {
-  if (!curve) return 1;
-  let s = spinSamplers.get(curve);
-  if (!s) { s = compileLifeCurve(curve); spinSamplers.set(curve, s); }
-  if (u <= 1e-6) return sampleLifeCurve(s, 0);
-  let acc = 0;
-  for (let i = 0; i < 8; i++) acc += (sampleLifeCurve(s, (u * i) / 8) + sampleLifeCurve(s, (u * (i + 1)) / 8)) / 2;
-  return acc / 8;
-}
-
 const rgbaScratch = new Float32Array(4);
 
 type LayerMesh = { layer: ParticlePreviewLayer; mesh: THREE.InstancedMesh; material: THREE.ShaderMaterial; sizeSampler: LifeCurveSampler; opacitySampler: LifeCurveSampler; colorSampler: LifeGradientSampler; tint?: TintState };
-/** Colour by path / colour over window, resolved once per layer: the layer colour and each path colour in linear RGB. */
-type TintState = { base: Vec3; paths?: Vec3[]; cow?: LifeGradientSampler };
 type RibbonMesh = { nodeId: string; ribbon: RibbonGeometry; mesh: THREE.Mesh; material: THREE.ShaderMaterial };
 type TrailMesh = RibbonMesh & { layer: ParticleTrailLayer; history: TrailHistory; tint?: TintState };
 
 /** Per-tick path compile supplied by the caller (e.g. `t => compilePathPreview(doc, t)`). */
 export type PathCompile = (tick: number) => ValidationResult<PathPreviewPlan>;
-
-function tintStateOf(color: { srgb: string }, pathTint?: PathTint, cow?: GradientValue): { tint?: TintState } {
-  if (!pathTint && !cow) return {};
-  return { tint: { base: linearOf(color as ColorValue), ...(pathTint ? { paths: pathTint.colors.map(linearOf) } : {}), ...(cow ? { cow: compileLifeGradient(cow) } : {}) } };
-}
-
-/** `own` (linear) blended toward the path colour of `track` (scaled by `bright`, the rider's own brightness). */
-function tintTarget(own: Vec3, ts: TintState, pt: PathTint | undefined, track: number, tick: number, bright = 1): Vec3 {
-  if (!pt || !ts.paths?.length) return own;
-  const k = pathTintAmount(pt, track, tick);
-  if (k <= 0) return own;
-  const p = ts.paths[Math.min(track, ts.paths.length - 1)];
-  return [own[0] + (p[0] * bright - own[0]) * k, own[1] + (p[1] * bright - own[1]) * k, own[2] + (p[2] * bright - own[2]) * k];
-}
 
 /** Layer set identity: meshes are rebuilt only when these change between ticks. */
 function ribbonKey(layers: readonly PathPreviewLayer[]): string {
@@ -162,7 +134,7 @@ export class PreviewViewport {
   #trails: TrailMesh[] = [];
   #lights: { layer: PointLightLayer; light: THREE.PointLight; curve: LifeCurveSampler; tint?: TintState }[] = [];
   /** `opacity` is the layer's own (possibly keyframed) opacity; the material's also carries the selection dimming. */
-  #meshes: { layer: MeshLayer; mesh: THREE.InstancedMesh; material: THREE.Material; opacity: number; size: LifeCurveSampler; color: LifeGradientSampler }[] = [];
+  readonly #meshes: MeshLayers;
   readonly #assets: PreviewAssets;
   #ribbonKey = '';
   #ribbonCamera = new THREE.Vector3(Number.NaN, 0, 0);
@@ -194,7 +166,8 @@ export class PreviewViewport {
     }
     this.#renderer = renderer;
     this.#assets = new PreviewAssets(renderer, () => { if (!this.#disposed) this.#emitFrame(true); },
-      (placeholder, loaded) => { for (const x of this.#meshes) if (x.mesh.geometry === placeholder) x.mesh.geometry = loaded; });
+      (placeholder, loaded) => this.#meshes.geometryLoaded(placeholder, loaded));
+    this.#meshes = new MeshLayers(this.#scene, this.#assets, this.#effectTime);
     // Partial construction failure releases everything created so far before rethrowing.
     let controls: OrbitControls | null = null, observer: ResizeObserver | null = null;
     let grid: THREE.GridHelper | null = null, ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
@@ -346,18 +319,8 @@ export class PreviewViewport {
     this.#poolSize = plan.particleBudget ?? 30000;
     this.#plan = plan;
     this.#presentation = plan.presentation ?? null;
-    for (const layer of plan.meshes ?? []) {
-      const geometry = this.#assets.mesh(layer);
-      const material = meshMaterial(layer, this.#assets);
-      const mesh = new THREE.InstancedMesh(geometry, material, this.#poolSize);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.#poolSize * 3).fill(1), 3);
-      mesh.count = 0;
-      mesh.frustumCulled = false;
-      mesh.renderOrder = layerRenderOrder(layer.renderOrderOffset, layer.visualOrder);
-      this.#scene.add(mesh);
-      this.#meshes.push({ layer, mesh, material, opacity: layer.opacity, size: compileLifeCurve(layer.sizeOverLife), color: compileLifeGradient(layer.colorOverLife) });
-    }
+    const descriptors = new Map(plan.systems.map(s => [s.id, s.descriptor]));
+    for (const layer of plan.meshes ?? []) this.#meshes.add(layer, descriptors.get(layer.systemId)!);
     for (const layer of plan.lights ?? []) {
       const light = new THREE.PointLight(new THREE.Color().setStyle(layer.color.srgb), 0, layer.range, 2);
       light.position.set(layer.position[0], layer.position[1], layer.position[2]);
@@ -366,15 +329,13 @@ export class PreviewViewport {
     }
     for (const layer of plan.trails ?? []) {
       const ribbon = new RibbonGeometry({ maxPoints: MAX_PREVIEW_POINTS });
-      const material = materialFor(RIBBON_VERTEX, RIBBON_FRAGMENT, layer);
-      material.side = THREE.DoubleSide;
-      material.uniforms.uSoftness = { value: ribbonSoftness(layer.blend) };
-      Object.assign(material.uniforms, { uUseTex: { value: 0 }, uTex: { value: null }, uGrid: { value: new THREE.Vector2(1, 1) }, uVariant: { value: -1 }, uTile: { value: 0 }, uScroll: { value: new THREE.Vector2(0, 0) }, uDistort: { value: 0 }, uTime: this.#effectTime, uNoise: { value: null }, uLiquid: { value: 0 }, uEndFade: { value: layer.endFade ?? DEFAULT_RIBBON_END_FADE }, uFadeHead: { value: 0 } });
+      const material = stripMaterial(layer, this.#assets, this.#effectTime, false);
       const mesh = new THREE.Mesh(ribbon.geometry, material);
       mesh.frustumCulled = false;
       mesh.renderOrder = layerRenderOrder(layer.renderOrderOffset, layer.visualOrder);
       this.#scene.add(mesh);
-      this.#trails.push({ nodeId: layer.nodeId, ribbon, mesh, material, layer, history: new TrailHistory(layer.historyTicks, layer.maxPoints, layer.systemId === layer.nodeId), ...tintStateOf(layer.color, layer.pathTint, layer.colorOverWindow) });
+      const d = descriptors.get(layer.systemId);
+      this.#trails.push({ nodeId: layer.nodeId, ribbon, mesh, material, layer, history: new TrailHistory(layer.historyTicks, layer.maxPoints, layer.systemId === layer.nodeId, d?.attachToSource ? d.sourceTrack?.restarts : undefined), ...tintStateOf(layer.color, layer.pathTint, layer.colorOverWindow) });
     }
     for (const layer of plan.layers) {
       const material = spriteMaterial(layer, this.#assets, this.#effectTime);
@@ -503,13 +464,7 @@ export class PreviewViewport {
     for (const l of this.#layers) l.material.uniforms.uDim.value = dim(l.layer.nodeId);
     for (const t of this.#trails) if (t.material.uniforms.uDim) t.material.uniforms.uDim.value = dim(t.nodeId);
     for (const r of this.#ribbons) if (r.material.uniforms.uDim) r.material.uniforms.uDim.value = dim(r.nodeId);
-    for (const m of this.#meshes) {
-      const mat = m.material;
-      mat.opacity = m.opacity * dim(m.layer.nodeId);
-      const transparent = mat.opacity < 1 || m.layer.blend === 'additive';
-      // An opaque shader ignores opacity, so switching needs a recompile (three.js caches both variants).
-      if (mat.transparent !== transparent) { mat.transparent = transparent; mat.needsUpdate = true; }
-    }
+    this.#meshes.highlight(dim);
   }
 
   /** 08 diagnostics: draw calls and triangles of the last frame, render-target size, plus scene resources. */
@@ -629,8 +584,7 @@ export class PreviewViewport {
     this.#trails = [];
     for (const l of this.#lights) { this.#scene.remove(l.light); l.light.dispose(); }
     this.#lights = [];
-    for (const m of this.#meshes) { this.#scene.remove(m.mesh); m.mesh.dispose(); m.material.dispose(); }
-    this.#meshes = [];
+    this.#meshes.clear();
     this.#sims.clear();
     this.#snapshots.clear();
     this.#clearRibbons();
@@ -672,22 +626,7 @@ export class PreviewViewport {
       this.#clearRibbons();
       for (const layer of plan.layers) {
         const ribbon = new RibbonGeometry({ maxPoints: MAX_PREVIEW_POINTS });
-        const material = materialFor(RIBBON_VERTEX, RIBBON_FRAGMENT, layer);
-        material.side = THREE.DoubleSide; // Camera-facing strips can wind either way.
-        material.uniforms.uSoftness = { value: ribbonSoftness(layer.blend) };
-        material.uniforms.uEndFade = { value: layer.endFade ?? DEFAULT_RIBBON_END_FADE };
-        material.uniforms.uFadeHead = { value: 1 };
-        const sheet = layer.sprite?.sheet;
-        material.uniforms.uUseTex = { value: sheet ? 1 : 0 };
-        material.uniforms.uTex = { value: sheet ? this.#assets.sprite(sheet.file) : null };
-        material.uniforms.uGrid = { value: new THREE.Vector2(sheet?.columns ?? 1, sheet?.rows ?? 1) };
-        material.uniforms.uVariant = { value: layer.sprite?.variant ?? -1 };
-        material.uniforms.uTile = { value: layer.uvMode === 'tile' ? layer.uvTileLength : 0 };
-        material.uniforms.uScroll = { value: new THREE.Vector2(layer.uvAnim?.scroll[0] ?? 0, layer.uvAnim?.scroll[1] ?? 0) };
-        material.uniforms.uDistort = { value: layer.uvAnim?.distort ?? 0 };
-        material.uniforms.uTime = this.#effectTime;
-        material.uniforms.uNoise = { value: layer.uvAnim?.distort ? this.#assets.noise() : null };
-        material.uniforms.uLiquid = { value: layer.liquid ?? 0 };
+        const material = stripMaterial(layer, this.#assets, this.#effectTime, true);
         const mesh = new THREE.Mesh(ribbon.geometry, material);
         mesh.renderOrder = layerRenderOrder(layer.renderOrderOffset, layer.visualOrder);
         this.#scene.add(mesh);
@@ -804,47 +743,6 @@ export class PreviewViewport {
     if (samples > MAX_TRAIL_SAMPLES) this.#fail([{ code: 'BUDGET_EXCEEDED', severity: 'error', message: `Trails store ${samples} samples at tick ${sim.tick}; the limit is ${MAX_TRAIL_SAMPLES}. Shorten trail history, lower Max points or emit fewer particles.` }]);
   }
 
-  /** Instanced mesh transforms: size × scale × size-over-life, tumble (random axis, spin) or velocity (+Y forward). */
-  #updateMeshes(alpha: number): void {
-    const step = alpha * PARTICLE_DT, q = new THREE.Quaternion(), qYaw = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), mtx = new THREE.Matrix4(), axis = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-    for (const m of this.#meshes) {
-      const ps = this.#snapshots.get(m.layer.systemId) ?? [], n = Math.min(ps.length, this.#poolSize);
-      // 15 hard limits: 512 mesh instances and 250k visible triangles; an error, never a silent cap.
-      const tris = n * ((m.mesh.geometry.index ? m.mesh.geometry.index.count : m.mesh.geometry.getAttribute('position').count) / 3);
-      if (n > MAX_MESH_INSTANCES || tris > MAX_MESH_TRIANGLES) {
-        return this.#fail([{ code: 'BUDGET_EXCEEDED', severity: 'error', nodeId: m.layer.nodeId, message: `MeshRenderer "${m.layer.nodeId}" draws ${n} pieces (${Math.round(tris)} triangles); the limits are ${MAX_MESH_INSTANCES} pieces and ${MAX_MESH_TRIANGLES} triangles. Emit fewer or use a simpler mesh.` }]);
-      }
-      for (let i = 0; i < n; i++) {
-        const pt = ps[i], u = lifeFraction(pt.ageTicks, pt.lifetimeTicks, alpha), h = fnv1a32Utf8(pt.parentRandomKey);
-        p.set(pt.position[0] + pt.velocity[0] * step, pt.position[1] + pt.velocity[1] * step, pt.position[2] + pt.velocity[2] * step);
-        if (m.layer.orientation === 'fixed') {
-          const dv = m.layer.direction ?? [0, 1, 0];
-          q.setFromUnitVectors(up, axis.set(dv[0], dv[1], dv[2]));
-        } else if (m.layer.orientation === 'upright') {
-          // +Y up with a deterministic random yaw and a lean of up to `tilt` toward a random horizontal direction.
-          const yaw = (h & 1023) / 1023 * Math.PI * 2, lean = ((h >>> 10) & 1023) / 1023 * (m.layer.tilt ?? 0.2), dir = ((h >>> 20) & 1023) / 1023 * Math.PI * 2;
-          q.setFromAxisAngle(axis.set(Math.cos(dir), 0, Math.sin(dir)), lean).multiply(qYaw.setFromAxisAngle(up, yaw));
-        } else if (m.layer.orientation === 'velocity' && Math.hypot(pt.velocity[0], pt.velocity[1], pt.velocity[2]) > 1e-6) q.setFromUnitVectors(up, axis.set(pt.velocity[0], pt.velocity[1], pt.velocity[2]).normalize());
-        else {
-          const a = (h & 1023) / 1023 * Math.PI * 2, b = ((h >>> 10) & 1023) / 1023 * 2 - 1, r = Math.sqrt(1 - b * b);
-          const angle = (pt.rotation ?? (h >>> 20) / 4096 * Math.PI * 2) + (pt.angularVelocity ?? 0) * (pt.ageTicks + alpha) * PARTICLE_DT * spinAverage(m.layer.spinOverLife, u);
-          q.setFromAxisAngle(axis.set(r * Math.cos(a), b, r * Math.sin(a)), angle);
-        }
-        const k = pt.size * m.layer.scale * sampleLifeCurve(m.size, u);
-        s.set(k, k * (m.layer.scaleY ?? 1), k);
-        m.mesh.setMatrixAt(i, mtx.compose(p, q, s));
-        sampleLifeGradient(m.color, u, rgbaScratch);
-        // 09 colour variation: a stable per-piece shade (up to +-40 %) and a slight warm/cool hue shift.
-        const cv = m.layer.surface?.variation ?? 0;
-        const shade = cv > 0 ? 1 + cv * 0.4 * ((((h >>> 3) & 255) / 255) * 2 - 1) : 1, hue = cv > 0 ? cv * 0.12 * ((((h >>> 11) & 255) / 255) * 2 - 1) : 0;
-        m.mesh.setColorAt(i, col.setRGB(rgbaScratch[0] * shade * (1 + hue), rgbaScratch[1] * shade, rgbaScratch[2] * shade * (1 - hue)));
-      }
-      m.mesh.count = n;
-      m.mesh.instanceMatrix.needsUpdate = true;
-      if (m.mesh.instanceColor) m.mesh.instanceColor.needsUpdate = true;
-    }
-  }
-
   /**
    * Keyframed knobs (graph/keyframes.ts): layer values that change over effect time — material opacity, emission,
    * colour shift, colour and part grade; mesh colour over life; light colour, intensity and range.
@@ -864,20 +762,7 @@ export class PreviewViewport {
     };
     for (const l of this.#layers) if (l.layer.animation) shader(l.material, l.layer, l.layer.animation);
     for (const t of this.#trails) if (t.layer.animation) shader(t.material, t.layer, t.layer.animation);
-    for (const m of this.#meshes) {
-      const a = m.layer.animation;
-      if (!a) continue;
-      const v = animatedValues(a, tick), mat = m.material as THREE.MeshBasicMaterial & { emissive?: THREE.Color };
-      const colour = new THREE.Color().setStyle((v.get('color.srgb') as string | undefined) ?? m.layer.color.srgb), emission = (v.get('emission') as number | undefined) ?? m.layer.emission;
-      if (mat.emissive) { mat.color.copy(colour); mat.emissive.copy(colour).multiplyScalar(emission); } else mat.color.copy(colour).multiplyScalar(1 + emission);
-      if (v.has('opacity')) m.opacity = v.get('opacity') as number;
-      const stops = [...v].filter(([k]) => k.startsWith('colorOverLife.'));
-      if (stops.length) {
-        const g = structuredClone(m.layer.colorOverLife);
-        for (const [k, x] of stops) setPath(g, k.split('.').slice(1), x);
-        m.color = compileLifeGradient(g);
-      }
-    }
+    this.#meshes.animate(tick);
   }
 
   /** Light intensity = peak × window curve × (1 − flicker·noise), zero outside the window. */
@@ -889,13 +774,12 @@ export class PreviewViewport {
         if (v.has('color.srgb')) light.color.setStyle(v.get('color.srgb') as string);
         light.distance = (v.get('range') as number | undefined) ?? l.range;
       }
-      const inside = tick >= l.startTick && tick < l.endTick;
-      const u = (tick - l.startTick) / Math.max(1, l.endTick - l.startTick);
+      const on = spanAt(l, tick);
       light.intensity = lightIntensityAt(l, curve, tick);
       const ts = this.#lights[li].tint;
-      if (ts && inside) {
+      if (ts && on) {
         const own: Vec3 = [...ts.base] as Vec3;
-        if (ts.cow) { sampleLifeGradient(ts.cow, Math.min(1, Math.max(0, u)), rgbaScratch); own[0] *= rgbaScratch[0]; own[1] *= rgbaScratch[1]; own[2] *= rgbaScratch[2]; }
+        if (ts.cow) { sampleLifeGradient(ts.cow, spanProgress(on, tick), rgbaScratch); own[0] *= rgbaScratch[0]; own[1] *= rgbaScratch[1]; own[2] *= rgbaScratch[2]; }
         const c = tintTarget(own, ts, l.pathTint, l.pathTrack ?? 0, tick);
         light.color.setRGB(c[0], c[1], c[2]);
       }
@@ -914,7 +798,7 @@ export class PreviewViewport {
       const paths = t.history.paths(tick, heads), ts = t.tint;
       if (ts) {
         const own: Vec3 = [...ts.base] as Vec3, w = t.layer.window;
-        if (ts.cow && w) { sampleLifeGradient(ts.cow, Math.min(1, Math.max(0, (tick + alpha - w[0]) / Math.max(1, w[1] - w[0]))), rgbaScratch); own[0] *= rgbaScratch[0]; own[1] *= rgbaScratch[1]; own[2] *= rgbaScratch[2]; }
+        if (ts.cow && w) { sampleLifeGradient(ts.cow, spanProgress(spanAt(w, tick) ?? w, tick + alpha), rgbaScratch); own[0] *= rgbaScratch[0]; own[1] *= rgbaScratch[1]; own[2] *= rgbaScratch[2]; }
         for (const p of paths) { const c = tintTarget(own, ts, t.layer.pathTint, p.track, tick + alpha); p.tint = [c[0] / Math.max(0.02, ts.base[0]), c[1] / Math.max(0.02, ts.base[1]), c[2] / Math.max(0.02, ts.base[2])]; }
       }
       const sp = t.layer.spiral, drawn = sp ? paths.map(p => ({ ...p, points: spiralPoints(p.points, sp, (tick + alpha) * PARTICLE_DT) })) : paths;
@@ -933,7 +817,8 @@ export class PreviewViewport {
     this.#suspended = false;
     this.#clock?.pause();
     this.#snapshots.clear();
-    for (const l of [...this.#layers, ...this.#meshes]) l.mesh.count = 0;
+    for (const l of this.#layers) l.mesh.count = 0;
+    this.#meshes.hide();
     for (const t of this.#trails) { t.history.clear(); t.ribbon.geometry.setDrawRange(0, 0); }
     for (const l of this.#lights) l.light.intensity = 0;
     // Path mode keeps its compile function (restart/scrub retry) but drops all ribbon output.
@@ -1006,7 +891,8 @@ export class PreviewViewport {
     this.#updateTrails(alpha);
     this.#applyAnimation(alpha);
     this.#updateLights(alpha);
-    this.#updateMeshes(alpha);
+    const c = this.#camera.position, over = this.#meshes.update(this.#snapshots, this.#clock ? this.#clock.tick : 0, alpha, [c.x, c.y, c.z]);
+    if (over) this.#fail([over]);
   }
 
   #lastEmitAt = 0;
@@ -1052,7 +938,7 @@ export class PreviewViewport {
     for (const l of this.#layers) l.mesh.visible = on(l.layer.nodeId);
     for (const t of this.#trails) t.mesh.visible = on(t.nodeId);
     for (const l of this.#lights) l.light.visible = on(l.layer.nodeId);
-    for (const m of this.#meshes) m.mesh.visible = on(m.layer.nodeId);
+    this.#meshes.show(on);
     for (const r of this.#ribbons) r.mesh.visible = on(r.nodeId);
   }
 

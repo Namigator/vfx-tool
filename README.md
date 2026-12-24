@@ -5,7 +5,7 @@ them to game engines.
 
 **Try it:** https://demo.xpo.dev/avi/vfx-tool/
 
-- 52 ready-made components across ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light,
+- 53 ready-made components across ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light,
   energy), each with a few friendly knobs, colour pickers and keyframes.
 - A node graph underneath for full control, a deterministic 60 Hz simulation and a Three.js preview with glow.
 - Exports: portable `.vfxpack`, sprite sheets / PNG sequences / GIF / MP4, and engine packages for Roblox (models

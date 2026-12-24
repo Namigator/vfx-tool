@@ -18,6 +18,7 @@ import type { EvaluationDomain, NodeSpec, ParameterSpec, PortSpec } from '../mod
 import { TICKS_PER_SECOND, MAX_DURATION_TICKS } from '../model/types.ts';
 import { BUILTIN_SPRITES } from '../assets/builtinSprites.generated.ts';
 import { SOUND_IDS } from '../audio/soundLibrary.generated.ts';
+import { BUILTIN_MESHES } from './meshKinds.ts';
 
 export const REGISTRY_DEFINITION_VERSION = 1;
 export const MATERIAL_TEMPLATES = [...MATERIAL_TEMPLATE_IDS];
@@ -40,6 +41,21 @@ const node = (type: string, s: Omit<NodeSpec, 'type' | 'definitionVersion' | 'ca
   ({ type, definitionVersion: REGISTRY_DEFINITION_VERSION, capabilities: [`portability:${NODE_PORTABILITY[type]?.class ?? 'approximation'}`, ...(NODE_PORTABILITY[type]?.capabilities ?? [])], ...s });
 
 const white = () => ({ srgb: '#FFFFFF', alpha: 1 });
+const flatCurve = () => ({ domain: 'normalized' as const, interpolation: 'linear' as const, keys: [{ x: 0, y: 1 }, { x: 1, y: 1 }] });
+const whiteGradient = () => ({ stops: [{ position: 0, color: white() }, { position: 1, color: white() }] });
+
+/** Settings both mesh renderers share: the picture's playback, an imported model's own colours, and bending (render/meshBend.ts). */
+const meshLookParams = (): ParameterSpec[] => [
+  param({ id: 'modelColors', label: 'Model colours', type: 'boolean', unit: 'none', default: false, description: 'Imported models: draw the colours and pictures stored in the file, multiplied by the Material tint. Off = the Material alone.' }),
+  param({ id: 'flipbookFps', label: 'Flipbook FPS', type: 'number', unit: 'hertz', default: 0, min: 0, max: 60, editPolicy: 'live', description: 'An animated picture on the mesh: 0 plays it once over the life or window, above 0 loops it at this many frames per second.' }),
+  param({ id: 'flutter', label: 'Flutter', type: 'number', unit: 'radian', default: 0, min: 0, max: 1.6, editPolicy: 'live', description: 'Bends the mesh in a travelling wave, like paper or cloth in the wind: the steepest angle of the wave. 0 = rigid, 0.5 = gentle, 1.2 = wild. Use Mesh sheet (or an imported model with enough points).' }),
+  param({ id: 'flutterSpeed', label: 'Flutter speed', type: 'number', unit: 'hertz', default: 1.5, min: 0, max: 12, editPolicy: 'live', description: 'Waves passing per second.' }),
+  param({ id: 'flutterWaves', label: 'Flutter waves', type: 'number', unit: 'none', default: 0.8, min: 0.1, max: 4, editPolicy: 'live', description: 'How many waves fit along the mesh: below 1 a stiff card, 2 or more a limp ribbon.' }),
+  param({ id: 'curl', label: 'Curl', type: 'number', unit: 'radian', default: 0, min: -12.6, max: 12.6, editPolicy: 'live', description: 'Constant roll from one end to the other: 0.6 = a curved leaf, 3 = a half pipe, 6.3 = a closed tube, 12 = a scroll.' }),
+  param({ id: 'bendAngle', label: 'Bend direction', type: 'number', unit: 'radian', default: 0, min: -3.1416, max: 3.1416, editPolicy: 'live', description: 'Which way flutter and curl roll the mesh: 0 along its length, 1.57 along its width, between = corner to corner.' }),
+  param({ id: 'softness', label: 'Cloth softness', type: 'number', unit: 'normalized', default: 0, min: 0, max: 1, editPolicy: 'live', description: '0 = paper, which only rolls one way at a time. 1 = cloth, which also ripples across.' }),
+  param({ id: 'heldEdge', label: 'Held edge', type: 'enum', unit: 'none', default: 'none', choices: ['none', 'front'], editPolicy: 'live', description: 'front: the front edge (+Y) stays still and the wave grows toward the back, like a flag on its pole or a cape.' }),
+];
 
 function anchor(): NodeSpec {
   return node('Anchor', {
@@ -379,6 +395,19 @@ function timeNode(): NodeSpec {
   });
 }
 
+function pathFlow(): NodeSpec {
+  return node('PathFlow', {
+    inputs: [port({ id: 'particles', label: 'Particles', type: 'particles', required: true }), port({ id: 'paths', label: 'Paths', type: 'paths', required: true })],
+    outputs: [port({ id: 'particles', label: 'Particles', type: 'particles' })],
+    parameters: [
+      param({ id: 'durationTicks', label: 'Travel ticks', type: 'integer', unit: 'tick', default: 0, min: 0, max: 600, step: 1, description: 'Ticks each particle takes from the start of the path to its end. 0 = its whole life. A particle that lives longer stays at the end.' }),
+      param({ id: 'easing', label: 'Easing', type: 'enum', unit: 'none', default: 'linear', choices: ['linear', 'easeIn', 'easeOut', 'easeInOut'], description: 'easeIn starts slow, easeOut arrives slow.' }),
+    ],
+    disabledBehavior: 'bypass',
+    bypass: { input: 'particles', output: 'particles' },
+  });
+}
+
 function groundCollision(): NodeSpec {
   return node('GroundCollision', {
     inputs: [port({ id: 'particles', label: 'Particles', type: 'particles', required: true })],
@@ -396,7 +425,8 @@ function groundCollision(): NodeSpec {
 
 /**
  * PropMesh (A-05 gap: "no nozzle/prop"): one static mesh at an anchor over a window — a nozzle, staff, pedestal.
- * Its +Y axis points at `aim` when connected (the mesh's length runs along Y), otherwise stays upright.
+ * Its +Y axis points at `aim` when connected (the mesh's length runs along Y), otherwise stays upright. On a PathFollower it
+ * is carried along, one per path.
  */
 function propMesh(): NodeSpec {
   return node('PropMesh', {
@@ -408,15 +438,22 @@ function propMesh(): NodeSpec {
     ],
     outputs: [port({ id: 'visual', label: 'Visual', type: 'visual' })],
     parameters: [
-      param({ id: 'mesh', label: 'Mesh', type: 'enum', unit: 'none', default: 'cylinder', choices: ['shard', 'rock-a', 'rock-b', 'rock-c', 'orb', 'cone', 'crystal', 'crystal-b', 'cylinder', 'box', 'plane'], description: 'Included mesh, ≈1 m, length along its +Y axis.' }),
+      param({ id: 'mesh', label: 'Mesh', type: 'enum', unit: 'none', default: 'cylinder', choices: [...BUILTIN_MESHES], description: 'Included mesh, ≈1 m, length along its +Y axis.' }),
       param({ id: 'meshAsset', label: 'Mesh asset', type: 'string', unit: 'none', default: '', description: 'Imported GLB asset ID; replaces Mesh.' }),
       param({ id: 'importedSize', label: 'Imported size', type: 'enum', unit: 'none', default: 'fit', choices: ['fit', 'real'] }),
       param({ id: 'size', label: 'Width', type: 'number', unit: 'meter', default: 0.12, min: 0.001, max: 20, editPolicy: 'live' }),
       param({ id: 'length', label: 'Length', type: 'number', unit: 'meter', default: 0.6, min: 0.001, max: 50, editPolicy: 'live', description: 'Size along the aim direction (+Y).' }),
       param({ id: 'offset', label: 'Offset', type: 'vec3', unit: 'meter', default: [0, 0, 0], min: -50, max: 50, editPolicy: 'live', description: 'Shift from the anchor in world meters (e.g. put the nozzle behind the flame start).' }),
+      param({ id: 'facing', label: 'Facing', type: 'enum', unit: 'none', default: 'aim', choices: ['aim', 'path', 'tumble'], description: 'aim: the mesh length points at Aim, or along Direction. path: on a PathFollower, it points the way it is moving and banks through turns. tumble: turns over and over about a random axis (set Spin).' }),
+      param({ id: 'roll', label: 'Roll', type: 'number', unit: 'radian', default: 0, min: -6.2832, max: 6.2832, editPolicy: 'live', description: 'Turn about its own length.' }),
+      param({ id: 'spin', label: 'Spin', type: 'number', unit: 'perSecond', default: 0, min: -40, max: 40, editPolicy: 'live', description: 'Radians per second: about its own length, or about the random axis when Facing is tumble.' }),
       param({ id: 'direction', label: 'Direction', type: 'vec3', unit: 'none', default: [0, 1, 0], min: -1, max: 1, editPolicy: 'live', description: 'World direction the mesh length (+Y) points in when Aim is not connected ([0,1,0] = upright, [0,0,1] = a crossbar); normalized.' }),
       param({ id: 'pivot', label: 'Pivot', type: 'enum', unit: 'none', default: 'end', choices: ['center', 'end', 'start'], description: 'Where the anchor sits along the mesh length. start: the mesh begins at the anchor and extends IN the pointing direction (a leg hanging down = Direction [0,-1,0], pivot start). end: the mesh ends at the anchor, body behind it (a nozzle whose muzzle is the anchor, aimed at the target). center: centred on the anchor.' }),
       param({ id: 'lit', label: 'Lit', type: 'boolean', unit: 'none', default: true }),
+      param({ id: 'sizeOverWindow', label: 'Size over window', type: 'curve', unit: 'none', curveDomain: 'normalized', default: flatCurve(), min: 0, max: 20, editPolicy: 'live', description: 'Size multiplier across the window (0 = window start, 1 = end).' }),
+      param({ id: 'opacityOverWindow', label: 'Opacity over window', type: 'curve', unit: 'normalized', curveDomain: 'normalized', default: flatCurve(), min: 0, max: 1, editPolicy: 'live', description: 'Opacity across the window: fade the object in or out.' }),
+      param({ id: 'colorOverWindow', label: 'Colour over window', type: 'gradient', unit: 'none', default: whiteGradient(), editPolicy: 'live', description: 'Multiplies the material colour across the window.' }),
+      ...meshLookParams(),
       param({ id: 'renderOrderOffset', label: 'Render order offset', type: 'integer', unit: 'none', default: 0, min: -32, max: 32, step: 1, editPolicy: 'live' }),
     ],
     disabledBehavior: 'empty',
@@ -439,6 +476,10 @@ function spriteRenderer(): NodeSpec {
       param({ id: 'colorOverWindow', label: 'Colour over window', type: 'gradient', unit: 'none', default: { stops: [{ position: 0, color: white() }, { position: 1, color: white() }] }, editPolicy: 'live' }),
       param({ id: 'rotation', label: 'Rotation', type: 'number', unit: 'radian', default: 0, min: -2 * Math.PI, max: 2 * Math.PI }),
       param({ id: 'spin', label: 'Spin', type: 'number', unit: 'perSecond', default: 0, min: -20, max: 20, description: 'Radians per second.' }),
+      param({ id: 'flipbookMode', label: 'Flipbook', type: 'enum', unit: 'none', default: 'overLife', choices: ['overLife', 'fps', 'first'], editPolicy: 'live', description: 'An animated picture. overLife: play once over the window; fps: play at Flipbook FPS, over and over; first: hold frame 0.' }),
+      param({ id: 'flipbookFps', label: 'Flipbook FPS', type: 'number', unit: 'hertz', default: 24, min: 0, max: 60, editPolicy: 'live', description: 'Frames per second in fps mode.' }),
+      param({ id: 'flipbookLoop', label: 'Flipbook loop', type: 'boolean', unit: 'none', default: true, editPolicy: 'live', description: 'Fps mode: start again after the last frame (off: hold the last frame).' }),
+      param({ id: 'flipbookCrossfade', label: 'Flipbook crossfade', type: 'boolean', unit: 'none', default: false, editPolicy: 'live', description: 'Blend each frame into the next, for smooth slow animations.' }),
       param({ id: 'alignment', label: 'Alignment', type: 'enum', unit: 'none', default: 'camera', choices: ['camera', 'worldAxis'], editPolicy: 'live', description: 'worldAxis lays the sprite in the plane facing World axis (flat on the ground by default): shockwaves, scorch marks.' }),
       param({ id: 'worldAxis', label: 'World axis', type: 'vec3', unit: 'none', default: [0, 1, 0], min: -1, max: 1, editPolicy: 'live' }),
       param({ id: 'renderOrderOffset', label: 'Render order offset', type: 'integer', unit: 'none', default: 0, min: -32, max: 32, step: 1, editPolicy: 'live' }),
@@ -503,7 +544,7 @@ function meshRenderer(): NodeSpec {
     parameters: [
       param({ id: 'meshAsset', label: 'Mesh asset', type: 'string', unit: 'none', default: '', description: 'Imported GLB asset ID (Import 3D model…); when set it replaces Mesh. See Imported size.' }),
       param({ id: 'importedSize', label: 'Imported size', type: 'enum', unit: 'none', default: 'fit', choices: ['fit', 'real'], description: 'fit: the imported model is fitted to ≈1 m like the included meshes. real: its true size (file units × the import scale chosen at import) in meters. Particle size × Scale multiplies either.' }),
-      param({ id: 'mesh', label: 'Mesh', type: 'enum', unit: 'none', default: 'rock-a', choices: ['shard', 'rock-a', 'rock-b', 'rock-c', 'orb', 'cone', 'crystal', 'crystal-b', 'cylinder', 'box', 'plane'], description: 'Included procedural mesh (≈1 m across, scaled by particle size × Scale).' }),
+      param({ id: 'mesh', label: 'Mesh', type: 'enum', unit: 'none', default: 'rock-a', choices: [...BUILTIN_MESHES], description: 'Included procedural mesh (≈1 m across, scaled by particle size × Scale).' }),
       param({ id: 'scale', label: 'Scale', type: 'number', unit: 'none', default: 1, min: 0.01, max: 20, editPolicy: 'live' }),
       param({ id: 'scaleY', label: 'Height scale', type: 'number', unit: 'none', default: 1, min: 0.05, max: 20, editPolicy: 'live', description: 'Extra stretch along the mesh +Y (tall shards: height independent of width).' }),
       param({ id: 'pivot', label: 'Pivot', type: 'enum', unit: 'none', default: 'center', choices: ['center', 'base'], editPolicy: 'live', description: 'base: the mesh grows up from the particle position (grounded shards).' }),
@@ -512,6 +553,8 @@ function meshRenderer(): NodeSpec {
       param({ id: 'lit', label: 'Lit', type: 'boolean', unit: 'none', default: true, editPolicy: 'live', description: 'Shaded by the preview lights (normal blend); additive meshes are always unlit.' }),
       param({ id: 'sizeOverLife', label: 'Size over life', type: 'curve', unit: 'none', curveDomain: 'normalized', default: flat(), min: 0, max: 20, editPolicy: 'live' }),
       param({ id: 'colorOverLife', label: 'Colour over life', type: 'gradient', unit: 'none', default: { stops: [{ position: 0, color: white() }, { position: 1, color: white() }] }, editPolicy: 'live' }),
+      param({ id: 'opacityOverLife', label: 'Opacity over life', type: 'curve', unit: 'normalized', curveDomain: 'normalized', default: flatCurve(), min: 0, max: 1, editPolicy: 'live', description: 'Opacity over normalized particle life: fade pieces in or out.' }),
+      ...meshLookParams(),
       param({ id: 'renderOrderOffset', label: 'Render order offset', type: 'integer', unit: 'none', default: 0, min: -32, max: 32, step: 1, editPolicy: 'live' }),
     ],
     disabledBehavior: 'empty',
@@ -664,7 +707,7 @@ function particleTrail(): NodeSpec {
     ],
     outputs: [port({ id: 'visual', label: 'Visual', type: 'visual' })],
     parameters: [
-      param({ id: 'history', label: 'History', type: 'number', unit: 'second', default: 0.15, min: ONE_TICK_SECONDS, max: 2, description: 'How far back each trail reaches; trails keep fading this long after their particle dies. Trails are untextured ribbons: give them their own Material with template SpriteUnlit (a SpriteTextured spark material is rejected).' }),
+      param({ id: 'history', label: 'History', type: 'number', unit: 'second', default: 0.15, min: ONE_TICK_SECONDS, max: 2, description: 'How far back each trail reaches; trails keep fading this long after their particle dies. Give them their own Material: SpriteUnlit for plain streaks, SpriteTextured to stretch a picture along each trail.' }),
       param({ id: 'maxPoints', label: 'Max points', type: 'integer', unit: 'none', default: 32, min: 2, max: 128, step: 1 }),
       param({ id: 'width', label: 'Width', type: 'number', unit: 'meter', default: 0.015, min: 0.001, max: 2, editPolicy: 'live' }),
       param({ id: 'endFade', label: 'End fade', type: 'number', unit: 'normalized', default: 0.3, min: 0, max: 0.5, editPolicy: 'live', description: 'Fraction of the trail over which both ends taper.' }),
@@ -690,7 +733,7 @@ function material(): NodeSpec {
       param({ id: 'tint', label: 'Tint', type: 'color', unit: 'none', default: white(), domains: [...signal], editPolicy: 'live' }),
       param({ id: 'opacity', label: 'Opacity', type: 'number', unit: 'normalized', default: 1, min: 0, max: 1, domains: [...signal], editPolicy: 'live' }),
       param({ id: 'emission', label: 'Emission', type: 'number', unit: 'linearGain', default: 0, min: 0, max: 20, domains: [...signal], editPolicy: 'live' }),
-      param({ id: 'uvScroll', label: 'UV scroll', type: 'vec2', unit: 'none', default: [0, 0], min: -10, max: 10, editPolicy: 'live', description: 'Texture flow in UV units per second of effect time (x along a ribbon, y across). Textured ribbons and textured billboards.' }),
+      param({ id: 'uvScroll', label: 'UV scroll', type: 'vec2', unit: 'none', default: [0, 0], min: -10, max: 10, editPolicy: 'live', description: 'Texture flow in UV units per second of effect time (x along a ribbon, y across). Textured ribbons, trails and billboards.' }),
       param({ id: 'uvTiling', label: 'UV tiling', type: 'vec2', unit: 'none', default: [1, 1], min: 0.01, max: 32, editPolicy: 'live', description: 'Texture repeats per sprite (09). Textured billboards.' }),
       param({ id: 'uvOffset', label: 'UV offset', type: 'vec2', unit: 'none', default: [0, 0], min: -1, max: 1, editPolicy: 'live', description: 'Texture shift in UV units. Textured billboards.' }),
       param({ id: 'uvRotation', label: 'UV rotation', type: 'number', unit: 'radian', default: 0, min: -6.2832, max: 6.2832, editPolicy: 'live', description: 'Texture rotation about the sprite centre (radians). Textured billboards.' }),
@@ -1104,7 +1147,7 @@ function bridge(type: 'GroupInput' | 'GroupOutput'): NodeSpec {
 /** Fresh, independent registry each call. */
 export function createRegistry(): Map<string, NodeSpec> {
   const specs = [
-    anchor(), schedule(), emitter(), initialProperties(), gravity(), drag(), noiseForce(), attract(), vortex(), groundCollision(), randomRange(), constantNode(), overLife(), ringRenderer(), curveNode(), gradientNode(), scalarMath(), publicParameter(), offsetAnchor(), eventDelay(), mergeEvents(), particleEvents(), material(), billboardRenderer(), particleTrail(), motionTrail(), meshRenderer(), propMesh(), spriteRenderer(), pointLight(), pathFollower(), screenFlash(), cameraImpulse(),
+    anchor(), schedule(), emitter(), initialProperties(), gravity(), drag(), noiseForce(), attract(), vortex(), pathFlow(), groundCollision(), randomRange(), constantNode(), overLife(), ringRenderer(), curveNode(), gradientNode(), scalarMath(), publicParameter(), offsetAnchor(), eventDelay(), mergeEvents(), particleEvents(), material(), billboardRenderer(), particleTrail(), motionTrail(), meshRenderer(), propMesh(), spriteRenderer(), pointLight(), pathFollower(), screenFlash(), cameraImpulse(),
     linePath(), bezierPath(), helixPathNode(), pathTransformNode(), pathSplitterNode(), mergePathsNode(), particlePathsNode(), jaggedPath(), branchPath(), revealPath(), radialPath(), ringPath(), ribbonRenderer(), effectTimeCurve(), oscillator(), timeNode(),
     audioSource(), audioEnvelope(), audioFilter(), audioMix(), audioOutput(),
     effectOutput(), group(), bridge('GroupInput'), bridge('GroupOutput'),

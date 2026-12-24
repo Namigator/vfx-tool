@@ -6,6 +6,9 @@
 import { MAX_DURATION_TICKS, TICKS_PER_SECOND, ID_PATTERN } from '../model/types.ts';
 import type { Diagnostic, ValidationResult, Vec3 } from '../model/types.ts';
 import { emitterParentRandomKey, randomTupleHash, sampleUnit } from './random.ts';
+import { movingPointAt, ofTrack, type MovingPoint } from './movingPoint.ts';
+import { flowError, flowSpeed, type PathFlow } from './pathFlow.ts';
+import { spanAt, spanProgress, type Span, type Spanned } from './spans.ts';
 import { noiseAcceleration, type NoiseFieldSeeds } from './noise.ts';
 
 export const PARTICLE_DT = 1 / TICKS_PER_SECOND;
@@ -48,6 +51,8 @@ export type ParticleEmission = {
   /** Moving sources only: the emit axis at each birth is the source's motion that tick (forward) or its reverse (backward),
    * instead of `axis` (which stays the fallback while the source stands still). E.g. a projectile trail along its arc. */
   followMotion?: 'forward' | 'backward';
+  /** Aiming at or from something that moves: the unit axis per tick, one entry per source track (runtime/movingPoint.ts), instead of `axis`. */
+  axes?: MovingPoint[];
 };
 const SHAPES: readonly EmitterShape[] = ['point', 'cone', 'sphere', 'disc', 'box', 'path'];
 const MAX_EMISSION_PATH_POINTS = 4096;
@@ -72,9 +77,8 @@ export type ParticleBurst = {
   track?: number;
 };
 
-/** Active window startTick <= tick < endTick. */
-/** `curve` (optional) scales perSecond over the window's normalized time: keys x ascending in [0,1], y in [0,4], linear. */
-export type ParticleRate = { perSecond: number; startTick: number; endTick: number; curve?: { x: number; y: number }[] };
+/** Emits while its window (or one of its `spans`) is open. `curve` scales perSecond over each opening's normalized time: keys x ascending in [0,1], y in [0,4], linear. */
+export type ParticleRate = Spanned & { perSecond: number; curve?: { x: number; y: number }[] };
 
 export type GroundMode = 'kill' | 'slide' | 'bounce';
 /**
@@ -90,10 +94,14 @@ export type ParticleOperator =
   /** 05 NoiseForce: amplitude m/s², frequency 1/m, evolution 1/s of effect time; fields seeded from randomStreamId. */
   | { kind: 'noise'; mode: 'vector' | 'curl'; amplitude: number; frequency: number; evolution: number; randomStreamId: string; gain?: number[] }
   /** 05 Attract: toward center, magnitude acceleration·d/sqrt(d²+soft²); particles inside killRadius (>0) die. */
-  | { kind: 'attract'; center: Vec3; acceleration: number; softRadius: number; killRadius: number; gain?: number[] }
+  | { kind: 'attract'; center: Vec3; centers?: MovingPoint[]; acceleration: number; softRadius: number; killRadius: number; gain?: number[] }
   /** 05 Vortex: around the unit axis through center; tangential and inward accelerations scaled by exp(-ρ/falloff). */
-  | { kind: 'vortex'; center: Vec3; axis: Vec3; tangential: number; inward: number; falloff: number; gain?: number[] };
-/** Force `gain` (optional): per-tick strength multiplier in 0..1; index = tick - 1 (start of the step), the last value holds. */
+  | { kind: 'vortex'; center: Vec3; centers?: MovingPoint[]; axis: Vec3; axes?: MovingPoint[]; tangential: number; inward: number; falloff: number; gain?: number[] }
+  /** PathFlow: a path carries each particle along (pathFlow.ts). */
+  | PathFlow;
+/** Force `gain` (optional): per-tick strength multiplier in 0..1; index = tick - 1 (start of the step), the last value holds.
+ *  `centers` / `axes` (optional): the centre or unit axis while it moves, instead of `center` / `axis`; a particle born on
+ *  source track k uses entry k, read at the start of the step like the gain. */
 
 /** Keyframed knobs: one numeric descriptor field that changes over effect time. keys: [tick, value], ascending ticks. */
 export type DescriptorTrack = { path: (string | number)[]; keys: [number, number][] };
@@ -117,13 +125,13 @@ export type ParticleEmitterDescriptor = {
   /** When present every particle carries rotation/angularVelocity; the renderer uses rotation + w·age. */
   spin?: ParticleSpin;
   /** Moving source (PathFollower): world position at tick startTick+i; clamps outside the range. Replaces sourcePosition. */
-  sourceTrack?: { startTick: number; positions: Vec3[] };
+  sourceTrack?: MovingPoint;
   /**
    * More moving sources beyond `sourceTrack` (PathFollower over several paths). Every birth (rate and bursts without a
    * position or `track`) is made once per track (sourceTrack first, then these), each track emitting the full authored
    * amount. Track k>0 uses the random key `<key>@t<k>`, so the first track's randomness is identical to a single-source emitter.
    */
-  extraSourceTracks?: { startTick: number; positions: Vec3[] }[];
+  extraSourceTracks?: MovingPoint[];
   /** Particles stay attached to the track position (e.g. a projectile core sprite) instead of integrating motion. */
   attachToSource?: boolean;
   bursts: ParticleBurst[];
@@ -170,6 +178,8 @@ export type ParticleState = {
   track?: number;
   /** Present once the particle has touched a ground operator's plane. */
   bounces?: number;
+  /** How fast a path flow carries it (m/s). Kept apart from `velocity` while simulating; snapshots and events give the sum as `velocity` and leave this out. */
+  flow?: Vec3;
   /** Set when the particle came to rest on the ground plane (its resting contact was recorded). */
   grounded?: boolean;
 };
@@ -363,7 +373,7 @@ export function validateParticleDescriptor(input: unknown, options?: Partial<Par
   } else if (!isObj(em)) e.push(err('INVALID_VALUE', 'emission must be an object.', `${p}.emission`));
   else {
     const ep = `${p}.emission`;
-    checkKeys(em, ['shape', 'axis', 'radius', 'coneAngle', 'speed', 'paths', 'followMotion'], ep, e);
+    checkKeys(em, ['shape', 'axis', 'radius', 'coneAngle', 'speed', 'paths', 'followMotion', 'axes'], ep, e);
     let ok = true;
     let paths: Vec3[][] | undefined;
     if (em.shape === 'path' || em.paths !== undefined) {
@@ -380,8 +390,9 @@ export function validateParticleDescriptor(input: unknown, options?: Partial<Par
     if (!isObj(sp) || !isFiniteNum(sp.min) || !isFiniteNum(sp.max) || sp.min < 0 || sp.max < sp.min || sp.max > 100) { ok = false; e.push(err('INVALID_VALUE', 'emission.speed must be {min,max} with 0 <= min <= max <= 100.', `${ep}.speed`)); }
     else checkKeys(sp, ['min', 'max'], `${ep}.speed`, e);
     if (em.followMotion !== undefined && em.followMotion !== 'forward' && em.followMotion !== 'backward') { ok = false; e.push(err('INVALID_VALUE', 'emission.followMotion must be "forward" or "backward".', `${ep}.followMotion`)); }
+    const axes = movingPoints(em.axes, `${ep}.axes`, true, e);
     if (ok) emission = { shape: em.shape as EmitterShape, axis: cloneVec(em.axis as Vec3), radius: em.radius as number, coneAngle: em.coneAngle as number, speed: { min: (sp as Record<string, number>).min, max: (sp as Record<string, number>).max }, ...(paths ? { paths } : {}),
-      ...(em.followMotion ? { followMotion: em.followMotion as 'forward' | 'backward' } : {}) };
+      ...(em.followMotion ? { followMotion: em.followMotion as 'forward' | 'backward' } : {}), ...(axes ? { axes } : {}) };
   }
   if (!isVec3(input.sourcePosition)) e.push(err('INVALID_VALUE', 'sourcePosition must be a finite vec3.', `${p}.sourcePosition`));
 
@@ -434,14 +445,16 @@ export function validateParticleDescriptor(input: unknown, options?: Partial<Par
     const rp = `${p}.rate`;
     if (!isObj(r)) e.push(err('INVALID_VALUE', 'rate must be an object.', rp));
     else {
-      checkKeys(r, ['perSecond', 'startTick', 'endTick', 'curve'], rp, e);
+      checkKeys(r, ['perSecond', 'startTick', 'endTick', 'spans', 'curve'], rp, e);
       if (r.curve !== undefined && (!Array.isArray(r.curve) || r.curve.length < 1 || !r.curve.every((k: unknown, i: number, a: unknown[]) => isObj(k) && isFiniteNum(k.x) && isFiniteNum(k.y) && k.x >= 0 && k.x <= 1 && k.y >= 0 && k.y <= 4 && (i === 0 || (k.x as number) > ((a[i - 1] as Record<string, number>).x))))) { e.push(err('INVALID_VALUE', 'rate.curve must be keys {x in [0,1] ascending, y in [0,4]}.', `${rp}.curve`)); }
       let ok = true;
       if (!isFiniteNum(r.perSecond) || r.perSecond < 0 || r.perSecond > MAX_RATE_PER_SECOND) { ok = false; e.push(err('INVALID_VALUE', `rate.perSecond must be finite in 0..${MAX_RATE_PER_SECOND}.`, `${rp}.perSecond`)); }
       if (!isTickInt(r.startTick, 0, maxTick)) { ok = false; e.push(err('INVALID_VALUE', 'rate.startTick must be an integer in [0, durationTicks].', `${rp}.startTick`)); }
       if (!isTickInt(r.endTick, 0, maxTick)) { ok = false; e.push(err('INVALID_VALUE', 'rate.endTick must be an integer in [0, durationTicks].', `${rp}.endTick`)); }
       else if (ok && (r.endTick as number) < (r.startTick as number)) { ok = false; e.push(err('INVALID_VALUE', 'rate.endTick must be >= startTick (end-exclusive window).', `${rp}.endTick`)); }
-      if (ok) rate = { perSecond: r.perSecond as number, startTick: r.startTick as number, endTick: r.endTick as number, ...(Array.isArray(r.curve) ? { curve: (r.curve as { x: number; y: number }[]).map(k => ({ x: k.x, y: k.y })) } : {}) };
+      const spans = r.spans as Span[] | undefined;
+      if (spans !== undefined && (!Array.isArray(spans) || !spans.every(s => isObj(s) && isTickInt(s.startTick, 0, maxTick) && isTickInt(s.endTick, s.startTick as number, maxTick)))) { ok = false; e.push(err('INVALID_VALUE', 'rate.spans must be {startTick, endTick} windows inside the effect.', `${rp}.spans`)); }
+      if (ok) rate = { perSecond: r.perSecond as number, startTick: r.startTick as number, endTick: r.endTick as number, ...(spans ? { spans: spans.map(s => ({ startTick: s.startTick, endTick: s.endTick })) } : {}), ...(Array.isArray(r.curve) ? { curve: (r.curve as { x: number; y: number }[]).map(k => ({ x: k.x, y: k.y })) } : {}) };
     }
   }
 
@@ -482,16 +495,16 @@ export function validateParticleDescriptor(input: unknown, options?: Partial<Par
   let sourceTrack: ParticleEmitterDescriptor['sourceTrack'];
   if (input.sourceTrack !== undefined) {
     const st = input.sourceTrack, sp = `${p}.sourceTrack`;
-    if (!isObj(st) || !isTickInt(st.startTick, 0, MAX_DURATION_TICKS) || !Array.isArray(st.positions) || st.positions.length < 1 || st.positions.length > MAX_DURATION_TICKS + 1 || !st.positions.every(isVec3)) e.push(err('INVALID_VALUE', 'sourceTrack must be {startTick, positions: 1..601 finite vec3}.', sp));
-    else sourceTrack = { startTick: st.startTick as number, positions: (st.positions as Vec3[]).map(cloneVec) };
+    if (!isObj(st) || !isTickInt(st.startTick, 0, MAX_DURATION_TICKS) || !Array.isArray(st.positions) || st.positions.length < 1 || st.positions.length > MAX_DURATION_TICKS + 1 || !st.positions.every(isVec3) || !okRestarts(st.restarts)) e.push(err('INVALID_VALUE', 'sourceTrack must be {startTick, positions: 1..601 finite vec3}.', sp));
+    else sourceTrack = cloneTrack(st as MovingPoint);
   }
   let extraSourceTracks: ParticleEmitterDescriptor['extraSourceTracks'];
   if (input.extraSourceTracks !== undefined) {
     const xs = input.extraSourceTracks, xp = `${p}.extraSourceTracks`;
-    const okTrack = (t: unknown) => isObj(t) && isTickInt(t.startTick, 0, MAX_DURATION_TICKS) && Array.isArray(t.positions) && t.positions.length >= 1 && t.positions.length <= MAX_DURATION_TICKS + 1 && t.positions.every(isVec3);
+    const okTrack = (t: unknown) => isObj(t) && isTickInt(t.startTick, 0, MAX_DURATION_TICKS) && Array.isArray(t.positions) && t.positions.length >= 1 && t.positions.length <= MAX_DURATION_TICKS + 1 && t.positions.every(isVec3) && okRestarts(t.restarts);
     if (!sourceTrack) e.push(err('INVALID_VALUE', 'extraSourceTracks needs a sourceTrack (the first track).', xp));
     else if (!Array.isArray(xs) || xs.length < 1 || xs.length > MAX_SOURCE_TRACKS - 1 || !xs.every(okTrack)) e.push(err('INVALID_VALUE', `extraSourceTracks must be 1..${MAX_SOURCE_TRACKS - 1} tracks of {startTick, positions: 1..601 finite vec3}.`, xp));
-    else extraSourceTracks = (xs as { startTick: number; positions: Vec3[] }[]).map(t => ({ startTick: t.startTick, positions: t.positions.map(cloneVec) }));
+    else extraSourceTracks = (xs as MovingPoint[]).map(cloneTrack);
   }
   if (input.attachToSource !== undefined && typeof input.attachToSource !== 'boolean') e.push(err('INVALID_VALUE', 'attachToSource must be boolean.', `${p}.attachToSource`));
 
@@ -521,15 +534,16 @@ export function validateParticleDescriptor(input: unknown, options?: Partial<Par
       if (ok) operators.push({ kind: 'noise', mode: o.mode as 'vector' | 'curl', amplitude: o.amplitude as number, frequency: o.frequency as number, evolution: o.evolution as number, randomStreamId: o.randomStreamId as string });
     } else if (o.kind === 'attract' || o.kind === 'vortex') {
       const attract = o.kind === 'attract';
-      checkKeys(o, attract ? ['kind', 'center', 'acceleration', 'softRadius', 'killRadius', 'gain'] : ['kind', 'center', 'axis', 'tangential', 'inward', 'falloff', 'gain'], op, e);
+      checkKeys(o, attract ? ['kind', 'center', 'centers', 'acceleration', 'softRadius', 'killRadius', 'gain'] : ['kind', 'center', 'centers', 'axis', 'axes', 'tangential', 'inward', 'falloff', 'gain'], op, e);
       let ok = isVec3(o.center);
       if (!ok) e.push(err('INVALID_VALUE', `${o.kind}.center must be a finite vec3.`, `${op}.center`));
       const bounds: [string, number, number][] = attract ? [['acceleration', 0, 100], ['softRadius', 0.01, 10], ['killRadius', 0, 10]] : [['tangential', -100, 100], ['inward', -100, 100], ['falloff', 0.01, 20]];
       for (const [k, lo, hi] of bounds) if (!isFiniteNum(o[k]) || (o[k] as number) < lo || (o[k] as number) > hi) { ok = false; e.push(err('INVALID_VALUE', `${o.kind}.${k} must be finite in ${lo}..${hi}.`, `${op}.${k}`)); }
       if (!attract && (!isVec3(o.axis) || Math.abs(Math.hypot(...(o.axis as Vec3)) - 1) > 1e-6)) { ok = false; e.push(err('INVALID_VALUE', 'vortex.axis must be a unit vec3.', `${op}.axis`)); }
+      const centers = movingPoints(o.centers, `${op}.centers`, false, e), axes = attract ? undefined : movingPoints(o.axes, `${op}.axes`, true, e);
       if (ok) operators.push(attract
-        ? { kind: 'attract', center: cloneVec(o.center as Vec3), acceleration: o.acceleration as number, softRadius: o.softRadius as number, killRadius: o.killRadius as number }
-        : { kind: 'vortex', center: cloneVec(o.center as Vec3), axis: cloneVec(o.axis as Vec3), tangential: o.tangential as number, inward: o.inward as number, falloff: o.falloff as number });
+        ? { kind: 'attract', center: cloneVec(o.center as Vec3), ...(centers ? { centers } : {}), acceleration: o.acceleration as number, softRadius: o.softRadius as number, killRadius: o.killRadius as number }
+        : { kind: 'vortex', center: cloneVec(o.center as Vec3), ...(centers ? { centers } : {}), axis: cloneVec(o.axis as Vec3), ...(axes ? { axes } : {}), tangential: o.tangential as number, inward: o.inward as number, falloff: o.falloff as number });
     } else if (o.kind === 'ground') {
       checkKeys(o, ['kind', 'mode', 'restitution', 'friction', 'maxBounces'], op, e);
       let ok = true;
@@ -537,7 +551,12 @@ export function validateParticleDescriptor(input: unknown, options?: Partial<Par
       for (const k of ['restitution', 'friction'] as const) if (!isFiniteNum(o[k]) || (o[k] as number) < 0 || (o[k] as number) > 1) { ok = false; e.push(err('INVALID_VALUE', `ground.${k} must be finite in 0..1.`, `${op}.${k}`)); }
       if (!isTickInt(o.maxBounces, 0, 8)) { ok = false; e.push(err('INVALID_VALUE', 'ground.maxBounces must be an integer 0..8.', `${op}.maxBounces`)); }
       if (ok) operators.push({ kind: 'ground', mode: o.mode as GroundMode, restitution: o.restitution as number, friction: o.friction as number, maxBounces: o.maxBounces as number });
-    } else e.push(err('INVALID_VALUE', 'Only gravity, drag, noise, attract, vortex and ground operators are implemented.', `${op}.kind`));
+    } else if (o.kind === 'flow') {
+      checkKeys(o, ['kind', 'paths', 'ticks', 'easing'], op, e);
+      const wrong = flowError(o);
+      if (wrong) e.push(err('INVALID_VALUE', wrong, op));
+      else operators.push({ kind: 'flow', paths: (o as PathFlow).paths.map(q => q.map(cloneVec)), ticks: (o as PathFlow).ticks, easing: (o as PathFlow).easing });
+    } else e.push(err('INVALID_VALUE', 'Only gravity, drag, noise, attract, vortex, ground and flow operators are implemented.', `${op}.kind`));
     if (o.gain !== undefined && operators.length > opsBefore) {
       const g = o.gain;
       if (!Array.isArray(g) || g.length < 1 || g.length > MAX_DURATION_TICKS + 1 || !g.every(v => isFiniteNum(v) && v >= 0 && v <= 1)) e.push(err('INVALID_VALUE', 'Operator gain must be 1..601 finite values in 0..1.', `${op}.gain`));
@@ -578,6 +597,19 @@ export function validateParticleDescriptor(input: unknown, options?: Partial<Par
   return { ok: true, value: deepFreeze(d), warnings: [] };
 }
 
+/** An optional list of moving points (or unit directions), copied. */
+const okRestarts = (r: unknown) => r === undefined || (Array.isArray(r) && r.every((t, i) => isTickInt(t, 0, MAX_DURATION_TICKS) && (i === 0 || t > r[i - 1])));
+const cloneTrack = (t: MovingPoint): MovingPoint => ({ startTick: t.startTick, positions: t.positions.map(cloneVec), ...(t.restarts ? { restarts: [...t.restarts] } : {}) });
+
+function movingPoints(input: unknown, path: string, directions: boolean, e: Diagnostic[]): MovingPoint[] | undefined {
+  if (input === undefined) return undefined;
+  const good = (p: unknown) => isObj(p) && isTickInt(p.startTick, 0, MAX_DURATION_TICKS) && Array.isArray(p.positions) && p.positions.length >= 1 && p.positions.length <= MAX_DURATION_TICKS + 1
+    && p.positions.every(v => isVec3(v) && (!directions || Math.abs(Math.hypot(...v) - 1) <= 1e-6));
+  if (Array.isArray(input) && input.length >= 1 && input.length <= MAX_SOURCE_TRACKS && input.every(good)) return (input as MovingPoint[]).map(p => ({ startTick: p.startTick, positions: p.positions.map(cloneVec) }));
+  e.push(err('INVALID_VALUE', `Must be 1..${MAX_SOURCE_TRACKS} entries of {startTick, positions: 1..601 ${directions ? 'unit' : 'finite'} vec3}.`, path));
+  return undefined;
+}
+
 function deepFreeze<T>(v: T): T {
   if (typeof v === 'object' && v !== null) {
     for (const k of Object.keys(v)) deepFreeze((v as Record<string, unknown>)[k]);
@@ -597,6 +629,14 @@ export function basis(a: Vec3): [Vec3, Vec3] {
 function cloneParticle(p: ParticleState): ParticleState {
   return { ...p, position: cloneVec(p.position), velocity: cloneVec(p.velocity) };
 }
+
+/** A particle as the outside sees it: its velocity includes the path flow carrying it. */
+function shownParticle(p: ParticleState): ParticleState {
+  if (!p.flow) return cloneParticle(p);
+  const { flow, ...rest } = p;
+  return { ...rest, position: cloneVec(p.position), velocity: shownVelocity(p) };
+}
+const shownVelocity = ({ velocity: v, flow: f }: ParticleState): Vec3 => (f ? [v[0] + f[0], v[1] + f[1], v[2] + f[2]] : cloneVec(v));
 
 /**
  * One-emitter fixed-step simulation. Create at tick 0 (tick-0 births applied, age 0, no movement),
@@ -687,7 +727,7 @@ export class ParticleSimulation {
   /** Events recorded so far (recordEvents only), in occurrence order. */
   get events(): readonly ParticleEvent[] { return this.#events; }
   #event(kind: ParticleEventKind, tick: number, p: ParticleState, ordinal: number): void {
-    if (this.#record) this.#events.push({ kind, tick, particleId: p.id, parentRandomKey: p.parentRandomKey, ordinal, position: cloneVec(p.position), velocity: cloneVec(p.velocity) });
+    if (this.#record) this.#events.push({ kind, tick, particleId: p.id, parentRandomKey: p.parentRandomKey, ordinal, position: cloneVec(p.position), velocity: shownVelocity(p) });
   }
   get failed(): boolean { return this.#failure !== null; }
 
@@ -699,7 +739,7 @@ export class ParticleSimulation {
     return {
       tick: this.#tick,
       ended,
-      particles: ended ? [] : this.#particles.map(cloneParticle),
+      particles: ended ? [] : this.#particles.map(shownParticle),
       births: ended ? [] : [...this.#births],
       deaths: ended ? [] : [...this.#deaths],
       totalBirths: this.#totalBirths,
@@ -743,6 +783,7 @@ export class ParticleSimulation {
     const na: Vec3 = [0, 0, 0];
     const killed = new Set<ParticleState>();
     const fields = d.operators.filter((o): o is Extract<ParticleOperator, { kind: 'attract' | 'vortex' }> => o.kind === 'attract' || o.kind === 'vortex').map(f => ({ f, g: gainOf(f) }));
+    const flows = d.operators.filter((o): o is PathFlow => o.kind === 'flow');
     const ground = d.operators.find((o): o is Extract<ParticleOperator, { kind: 'ground' }> => o.kind === 'ground');
     for (const p of survivors) {
       const v = p.velocity, x = p.position;
@@ -753,14 +794,15 @@ export class ParticleSimulation {
         px += na[0]; py += na[1]; pz += na[2];
       }
       for (const { f, g: fg } of fields) {
-        const rx = x[0] - f.center[0], ry = x[1] - f.center[1], rz = x[2] - f.center[2];
+        const at = f.centers ? movingPointAt(ofTrack(f.centers, p.track ?? 0), n - 1) : f.center;
+        const rx = x[0] - at[0], ry = x[1] - at[1], rz = x[2] - at[2];
         if (f.kind === 'attract') {
           const dd = Math.hypot(rx, ry, rz);
           if (f.killRadius > 0 && dd < f.killRadius) { killed.add(p); break; }
           const k = dd > 1e-9 ? -f.acceleration * fg / Math.sqrt(dd * dd + f.softRadius * f.softRadius) : 0;
           px += rx * k; py += ry * k; pz += rz * k;
         } else {
-          const a = f.axis, along = rx * a[0] + ry * a[1] + rz * a[2];
+          const a = f.axes ? movingPointAt(ofTrack(f.axes, p.track ?? 0), n - 1) : f.axis, along = rx * a[0] + ry * a[1] + rz * a[2];
           const qx = rx - a[0] * along, qy = ry - a[1] * along, qz = rz - a[2] * along, rho = Math.hypot(qx, qy, qz);
           if (rho < 1e-9) continue;
           const ux = qx / rho, uy = qy / rho, uz = qz / rho, fall = Math.exp(-rho / f.falloff) * fg;
@@ -773,10 +815,14 @@ export class ParticleSimulation {
       v[1] = (v[1] + py * dt) * dragFactor;
       v[2] = (v[2] + pz * dt) * dragFactor;
       x[0] += v[0] * dt; x[1] += v[1] * dt; x[2] += v[2] * dt;
+      if (flows.length) {
+        const f = p.flow = flowSpeed(flows, p, n - p.birthTick, dt, !!d.extraSourceTracks);
+        x[0] += f[0] * dt; x[1] += f[1] * dt; x[2] += f[2] * dt;
+      }
       if (d.attachToSource && d.sourceTrack) {
-        const a = this.#source(n, p.track ?? 0), b = this.#source(n - 1, p.track ?? 0);
+        const a = this.#source(n, p.track ?? 0), moved = this.#sourceStep(n, p.track ?? 0);
         x[0] = a[0]; x[1] = a[1]; x[2] = a[2];
-        v[0] = (a[0] - b[0]) / dt; v[1] = (a[1] - b[1]) / dt; v[2] = (a[2] - b[2]) / dt;
+        v[0] = moved[0] / dt; v[1] = moved[1] / dt; v[2] = moved[2] / dt;
       }
       if (ground && x[1] <= 0 && (v[1] <= 0 || x[1] < 0)) {
         if (ground.mode === 'kill') { x[1] = 0; killed.add(p); this.#event('collision', n, p, 0); this.#event('death', n, p, 0); }
@@ -822,24 +868,35 @@ export class ParticleSimulation {
     return r.ok ? { ok: true, value: this.snapshot(), warnings: [] } : r;
   }
 
+  /** The emit axis at tick n when it is not the emission's own fixed one. */
+  #axisAt(n: number, track: number): Vec3 | undefined {
+    const axes = this.#cur.emission?.axes;
+    return this.#motionAxis(n, track) ?? (axes && movingPointAt(ofTrack(axes, track), n));
+  }
+
   /** followMotion: unit source motion over the tick ending at n (or starting at n when n is the first), signed; undefined while still. */
   #motionAxis(n: number, track: number): Vec3 | undefined {
     const fm = this.#cur.emission?.followMotion;
     if (!fm || !(track > 0 ? this.#cur.extraSourceTracks?.[track - 1] : this.#cur.sourceTrack)) return undefined;
-    let p0 = this.#source(n - 1, track), p1 = this.#source(n, track);
-    let v: Vec3 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
-    if (Math.hypot(v[0], v[1], v[2]) < 1e-9) { p0 = p1; p1 = this.#source(n + 1, track); v = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]; }
+    let v = this.#sourceStep(n, track);
+    if (Math.hypot(v[0], v[1], v[2]) < 1e-9) v = this.#sourceStep(n + 1, track);
     const l = Math.hypot(v[0], v[1], v[2]);
     if (l < 1e-9) return undefined;
     const k = (fm === 'backward' ? -1 : 1) / l;
     return [v[0] * k, v[1] * k, v[2] * k];
   }
 
+  /** How far the source moves over the tick ending at n; where it begins again at n, over the tick starting there. */
+  #sourceStep(n: number, track: number): Vec3 {
+    const t = track > 0 ? this.#cur.extraSourceTracks?.[track - 1] : this.#cur.sourceTrack, from = t?.restarts?.includes(n) ? n : n - 1;
+    const a = this.#source(from, track), b = this.#source(from + 1, track);
+    return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  }
+
   /** Source position at tick n: the track (clamped) or the fixed sourcePosition. */
   #source(n: number, track = 0): Vec3 {
     const t = track > 0 ? this.#cur.extraSourceTracks?.[track - 1] : this.#cur.sourceTrack;
-    if (!t) return this.#cur.sourcePosition;
-    return t.positions[Math.max(0, Math.min(t.positions.length - 1, n - t.startTick))];
+    return t ? movingPointAt(t, n) : this.#cur.sourcePosition;
   }
 
   #noiseSeeds(streamId: string): NoiseFieldSeeds {
@@ -923,7 +980,7 @@ export class ParticleSimulation {
     const lifetime = lmin + Math.min(lmax - lmin, Math.floor(this.#sample(eventRandomKey, entityOrdinal, PARTICLE_PROPERTY_KEYS.lifetime) * (lmax - lmin + 1)));
     const size = d.size.min === d.size.max ? d.size.min
       : d.size.min + this.#sample(eventRandomKey, entityOrdinal, PARTICLE_PROPERTY_KEYS.size) * (d.size.max - d.size.min);
-    const [position, own] = this.#kinematics(eventRandomKey, entityOrdinal, basePosition, fixedVelocity, fallbackVelocity, this.#motionAxis(n, track));
+    const [position, own] = this.#kinematics(eventRandomKey, entityOrdinal, basePosition, fixedVelocity, fallbackVelocity, this.#axisAt(n, track));
     // `own` can be the array every particle of this burst shares, so it is never written to.
     const velocity: Vec3 = addVelocity ? [own[0] + addVelocity[0], own[1] + addVelocity[1], own[2] + addVelocity[2]] : cloneVec(own);
     const id = emission === 'burst' ? burstParticleId(d.emitterId, eventRandomKey, entityOrdinal) : `${d.emitterId}:rate:${track > 0 ? `t${track}:` : ''}${entityOrdinal}`;
@@ -934,6 +991,8 @@ export class ParticleSimulation {
       position: cloneVec(position), velocity,
       ...(track > 0 ? { track } : {}),
     });
+    const flows = d.operators.filter((o): o is PathFlow => o.kind === 'flow'), born = this.#particles[this.#particles.length - 1];
+    if (flows.length) born.flow = flowSpeed(flows, born, 1, PARTICLE_DT, !!d.extraSourceTracks);
     if (d.spin) {
       const p = this.#particles[this.#particles.length - 1], K = PARTICLE_PROPERTY_KEYS;
       const pick = (r: { min: number; max: number }, key: string) => r.min === r.max ? r.min : r.min + this.#sample(eventRandomKey, entityOrdinal, key) * (r.max - r.min);
@@ -963,13 +1022,13 @@ export class ParticleSimulation {
         }
       }
     }
-    const r = d.rate;
-    if (r && n >= r.startTick && n < r.endTick) {
+    const r = d.rate, open = r && spanAt(r, n);
+    if (r && open) {
       this.#rateEligibleTicks++;
       // floor(eligibleTicks*r/60) equals the r/60 accumulator without float drift for integer rates.
       let due: number;
       if (r.curve || this.#rateAnimated) {
-        const u = (n - r.startTick) / Math.max(1, r.endTick - r.startTick), c = r.curve;
+        const u = spanProgress(open, n), c = r.curve;
         let m = c ? c[0].y : 1;
         if (!c) { /* flat multiplier */ }
         else if (u >= c[c.length - 1].x) m = c[c.length - 1].y;

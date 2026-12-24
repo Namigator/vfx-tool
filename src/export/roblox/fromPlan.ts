@@ -8,9 +8,12 @@ import { lightTrack } from '../../graph/lightIntensity.ts';
 import { shakeTracks } from '../../graph/cameraShake.ts';
 import { lostLooks } from '../lostLooks.ts';
 import { ONE_COLOR, sharedReport } from '../report.ts';
+import type { ImportedFile } from '../bodies.ts';
 import { bakeMeshes } from './meshBake.ts';
 import { layerTint, settledColor } from '../../graph/pathColor.ts';
-import { alongPath } from '../alongPath.ts';
+import { engineParts, partsReport } from '../engineParts.ts';
+import { flowKeys } from '../flowKeys.ts';
+import { flowRiders } from './flowRiders.ts';
 import { rankOrders } from '../drawOrder.ts';
 import type { RbxColorKey, RbxEmitter, RbxLight, RbxMeshLayer, RbxReportItem, RbxStepTrack, RobloxEffect, Vec3 } from './types.ts';
 import { hex, r3, S, safeName } from './convert.ts';
@@ -53,7 +56,7 @@ export const ROBLOX_LIGHT_RANGE = 0.5;
 function lightFrom(l: PointLightLayer, origin: Vec3, duration: number, report: RbxReportItem[]): RbxLight {
   const rel = (p: readonly number[]): Vec3 => [r3((p[0] - origin[0]) * S), r3((p[1] - origin[1]) * S), r3((p[2] - origin[2]) * S)];
   // Preview intensity (candela-like, ~20 typical) -> Roblox Brightness (~0..5).
-  const tint = layerTint(l, l.pathTrack ?? 0, [l.startTick, l.endTick]);
+  const tint = layerTint(l, l.pathTrack ?? 0, l);
   if ((l.pathTint || l.colorOverWindow) && !report.some(r => r.item === l.nodeId && r.message === ONE_COLOR)) report.push({ level: 'approximated', item: l.nodeId, message: ONE_COLOR });
   const brightness: RbxStepTrack = lightTrack(l, compileLifeCurve(l.intensityOverWindow), duration, v => Math.round(v * ROBLOX_LIGHT_SCALE * 20) / 20, tint.gain);
   const range = l.range * S * ROBLOX_LIGHT_RANGE;
@@ -64,8 +67,9 @@ function lightFrom(l: PointLightLayer, origin: Vec3, duration: number, report: R
   };
 }
 
-/** Converts a validated document into the Roblox IR. Fails only when the effect itself does not compile. */
-export function robloxEffectFrom(doc: EffectDocumentV2): { ok: true; value: RobloxEffect } | { ok: false; message: string } {
+/** Converts a validated document into the Roblox IR. Fails only when the effect itself does not compile.
+ *  `file` gives the bytes of imported 3D models (their size and colour). */
+export function robloxEffectFrom(doc: EffectDocumentV2, file?: ImportedFile): { ok: true; value: RobloxEffect } | { ok: false; message: string } {
   const plan = compileParticlePreview(doc, { ribbonsHandled: true, audioHandled: true });
   if (!plan.ok) return { ok: false, message: plan.errors.map(e => e.message).join(' ') };
   const report: RbxReportItem[] = sharedReport(lostLooks(plan.value, { sprites: ['opacity', 'emission', 'hueShift', 'color', 'colorOverLife', 'grade'] }), []);
@@ -84,16 +88,17 @@ export function robloxEffectFrom(doc: EffectDocumentV2): { ok: true; value: Robl
     else usedBy.set(layer.systemId, layer.nodeId);
     const at = (k: number) => (layer.pathTint ? { ...layer, color: settledColor(layer.color, layer.pathTint, k) } : layer);
     if (layer.pathTint) report.push({ level: 'approximated', item: layer.nodeId, message: 'Colour by path / colour over window: each path exports the colour it settles on (the fade from the original colour is not exported).' });
-    // Path emission: emitters spaced along the path (src/export/alongPath.ts); it was one point at the path start.
-    const split = alongPath(d);
-    if (split) report.push({ level: 'approximated', item: layer.nodeId, message: `Emission along a path becomes ${split.length} small emitters spaced along it.` });
-    const own = split ? split.map((p, k) => emitterFrom(at(0), p, origin, plan.value.durationTicks, unique(k ? `${layer.nodeId}_along${k + 1}` : layer.nodeId), report))
-      : [emitterFrom(at(0), d, origin, plan.value.durationTicks, unique(layer.nodeId), report)];
-    // A PathFollower over several paths: one source per path, each emitting the full amount (as in the editor).
-    (d.extraSourceTracks ?? []).forEach((track, k) => own.push(emitterFrom(at(k + 1), { ...d, sourceTrack: track, extraSourceTracks: undefined }, origin, plan.value.durationTicks, unique(`${layer.nodeId}_path${k + 2}`), report)));
+    const parts = engineParts(d);
+    report.push(...partsReport(d, parts).map(message => ({ level: 'approximated' as const, item: layer.nodeId, message })));
+    const own = parts.flatMap(p => {
+      const e = emitterFrom(at(p.path), p.d, origin, plan.value.durationTicks, unique(layer.nodeId + p.suffix), report), flow = flowKeys(p.d);
+      return flow ? flowRiders(e, { ...flow, keys: flow.keys.map(([t, o]): [number, Vec3] => [t, o.map(v => v * S) as Vec3]) }, p.d.lifetimeTicks, plan.value.durationTicks) : [e];
+    });
+    // The glow companions mark one steady core; a stream has none.
+    const stream = parts.some(p => flowKeys(p.d));
     for (const e of own) {
       const { plainColor, ...main } = e as RbxEmitter & { plainColor?: RbxColorKey[] };
-      if (layer.blend === 'additive' && layer.emission >= HALO_MIN_EMISSION && main.orientation === 'FacingCamera' && plainColor) {
+      if (!stream && layer.blend === 'additive' && layer.emission >= HALO_MIN_EMISSION && main.orientation === 'FacingCamera' && plainColor) {
         // A bright camera-facing core: orange body, a small white-hot centre, a big soft halo (the editor's tone curve
         // + bloom in three layers). Whitening the whole sprite instead drew a flat pale disc (seen in Studio).
         const glows = [glowOf(main, main.color, 'hot', HOT_CENTRE_SIZE, 1), glowOf(main, plainColor, 'halo', HALO_SIZE, Math.min(HALO_ALPHA_MAX, HALO_ALPHA_PER_EMISSION * layer.emission))];
@@ -107,7 +112,7 @@ export function robloxEffectFrom(doc: EffectDocumentV2): { ok: true; value: Robl
   }
   const { trails, bakedBeams, streaks } = trailsFrom(plan.value, systems, emittersBySystem, origin, unique, report);
   emitters.push(...streaks);
-  const meshes = bakeMeshes(plan.value.meshes, systems, origin, plan.value.durationTicks, unique, report);
+  const meshes = bakeMeshes(plan.value.meshes, systems, origin, plan.value.durationTicks, unique, report, file);
   // Screen flashes: a full-screen ScreenGui frame the player fades on the client (they were dropped; feature grid 2026-10-30).
   const flashes = plan.value.presentation.flashes.map(f => [f.tick, f.durationTicks, ...[1, 3, 5].map(i => r3(parseInt(f.color.srgb.slice(i, i + 2), 16) / 255)), r3(f.alpha)] as [number, number, number, number, number, number]);
   if (flashes.length) report.push({ level: 'approximated', item: 'presentation', message: 'Screen flashes become a full-screen ScreenGui frame on the client (server-side players draw none).' });

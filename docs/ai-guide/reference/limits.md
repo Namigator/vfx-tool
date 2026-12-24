@@ -97,6 +97,7 @@ The ones that matter most when building effects.
 | `MAX_TRACKS` | 64 | Most keyframed (animated) values per item (implementation limit). | src/runtime/particles.ts |
 | `MAX_TRACK_KEYS` | 64 | Most keys per animated value (implementation limit). | src/runtime/particles.ts |
 | `MAX_SOURCE_TRACKS` | 256 | Most moving sources one emitter may have (PathFollower paths): the first plus up to 255 more. | src/runtime/particles.ts |
+| `MAX_FLOW_POINTS` | 8192 | Most points one flow may hold over all its paths (implementation limit). | src/runtime/pathFlow.ts |
 | `MAX_SPLIT_INDEX` | 255 | PathSplitter: highest From/Offset index. | src/runtime/pathSplit.ts |
 | `MAX_SPLIT_COUNT` | 256 | PathSplitter: most paths to pick (Count) and widest Step. | src/runtime/pathSplit.ts |
 | `MIN_PATH_SAMPLES` | 2 | Fewest vertices per path. | src/runtime/paths.ts |
@@ -115,8 +116,8 @@ The ones that matter most when building effects.
 | constant | value | meaning | defined in |
 |---|---|---|---|
 | `MAX_FILE_BYTES` | 5242880 | Documents larger than this (5 MiB) are rejected before reading the file contents. | src/PreviewV2.tsx |
-| `MAX_MESH_INSTANCES` | 512 | Most mesh instances drawn per frame in the preview (hard limit). | src/render/PreviewViewport.ts |
-| `MAX_MESH_TRIANGLES` | 250000 | Most mesh triangles drawn per frame in the preview (hard limit). | src/render/PreviewViewport.ts |
+| `MAX_MESH_INSTANCES` | 512 | Most mesh instances drawn per frame in the preview (hard limit). | src/render/MeshLayers.ts |
+| `MAX_MESH_TRIANGLES` | 250000 | Most mesh triangles drawn per frame in the preview (hard limit). | src/render/MeshLayers.ts |
 | `MAX_TRAIL_SAMPLES` | 65536 | Most trail vertices drawn per frame in the preview. | src/render/PreviewViewport.ts |
 | `MAX_FRAME_SECONDS` | 0.25 | Largest wall-clock step fed to the clock per frame (tab switches must not jump the preview). | src/render/PreviewViewport.ts |
 | `MAX_FRAMED_PARTICLES_PER_SAMPLE` | 512 | Most particle positions kept per system per sample tick (even stride), bounding framing cost. | src/render/pathFraming.ts |
@@ -162,7 +163,9 @@ The ones that matter most when building effects.
 
 | constant | value | meaning | defined in |
 |---|---|---|---|
+| `MAX_BODY_PIECES` | 300 | Most separately animated pieces one export may hold. | src/export/bodies.ts |
 | `MAX_BURST_NODES` | 16 | A Godot node fires one burst; an emitter with more bursts than this becomes one stream instead, to bound the scene size. | src/export/godot/scene.ts |
+| `MAX_CUBES` | 3 | Each cube's side is this fraction of the one around it, until its cells are fine enough. | src/export/godot/vortexField.ts |
 | `MAX_SHEET_SIDE` | 16384 | Longest side of an exported sprite sheet in pixels (above this common engines cannot use it as a texture). | src/export/media/layout.ts |
 | `MAX_SHEET_PIXELS` | 67108864 | Most pixels (64 M) in one exported sprite sheet: keeps the PNG encode within browser memory. | src/export/media/layout.ts |
 | `MAX_FRAME_SIDE` | 4096 | Largest frame width or height in pixels for exported media. | src/export/media/layout.ts |
@@ -171,8 +174,11 @@ The ones that matter most when building effects.
 | `MIN_BEAM_POINTS` | 5 | Paths with fewer points than this are straight rays: no end fade (it would zero every point). | src/export/roblox/beams.ts |
 | `MIN_VISIBLE_OPACITY` | 0.04 | Path alpha x layer opacity (x brightness above 1) below this draws nothing visible on Roblox. | src/export/roblox/beams.ts |
 | `MAX_MESH_PIECES` | 300 | Roblox export: most Parts one export may animate. | src/export/roblox/meshBake.ts |
+| `MAX_STRIPS` | 10 | Straight strips one bent piece may become; fewer when there are many pieces. | src/export/roblox/meshBake.ts |
+| `MIN_STRIPS` | 3 | Straight strips one bent piece may become; fewer when there are many pieces. | src/export/roblox/meshBake.ts |
 | `MAX_SEQUENCE_KEYS` | 20 | Roblox export: NumberSequence/ColorSequence keypoint limit. | src/export/roblox/types.ts |
 | `MIN_FADE_POINTS` | 17 | Unity export: beam paths with an end fade and fewer points are resampled to this many (LineRenderer fades only at vertices). | src/export/unity/fromUnreal.ts |
+| `MAX_STEP` | 6 | Longest a moment is held before pieces are left out instead: 10 pictures a second. | src/export/unreal/bodyFrames.ts |
 | `MIN_SLICES` | 4 | Fewer held shapes than this no longer read as movement; a layer keeps them even when that passes the budget. | src/export/unreal/emitterBudget.ts |
 | `MAX_UE_BURSTS` | 32 | Most bursts one Unreal emitter plays at its own position; more become a stream with the same total. | src/export/unreal/forUnreal.ts |
 

@@ -81,14 +81,23 @@ export function scheduleStart(ctx: TimingContext, scheduleId: string, depth = 0)
  * Every start of a Schedule: its authored start alone, or (triggered) its start after EACH occurrence of the trigger
  * event - a Schedule started by a repeating cue, several path arrivals or a delayed chain re-fires every time.
  */
-export function scheduleStarts(ctx: TimingContext, scheduleId: string, depth = 0): number[] {
+export function scheduleStarts(ctx: TimingContext, scheduleId: string, depth = 0, arrivals: Arrivals = 'every'): number[] {
   const base = ctx.raw(scheduleId, 'startTicks');
   const t = ctx.source(scheduleId, 'trigger');
-  return t ? eventTicks(ctx, t.nodeId, t.port, depth + 1).map(x => base + x) : [base];
+  return t ? eventTicks(ctx, t.nodeId, t.port, depth + 1, arrivals).map(x => base + x) : [base];
 }
 
+/**
+ * Every tick a Schedule's window opens: per repeat, after every event that starts it. Riders of one flight arriving at
+ * different ticks open it once, at the first.
+ */
+export const windowStarts = (ctx: TimingContext, scheduleId: string, depth = 0): number[] => eventTicks(ctx, scheduleId, 'start', depth, 'first');
+
+/** Whether each rider's arrival counts, or only the first of each flight. */
+type Arrivals = 'every' | 'first';
+
 /** Every occurrence tick of `nodeId.port`, ascending, unique, at most MAX_EVENT_OCCURRENCES. */
-export function eventTicks(ctx: TimingContext, nodeId: string, port: string, depth = 0): number[] {
+export function eventTicks(ctx: TimingContext, nodeId: string, port: string, depth = 0, arrivals: Arrivals = 'every'): number[] {
   if (depth > 16) throw new TimingError(`Event timing through "${nodeId}" is nested too deeply (or cyclic).`, nodeId);
   const type = ctx.type(nodeId);
   let out: number[];
@@ -96,16 +105,19 @@ export function eventTicks(ctx: TimingContext, nodeId: string, port: string, dep
     const repeat = ctx.mode?.(nodeId) === 'repeat';
     const count = repeat ? Math.max(1, ctx.raw(nodeId, 'repeatCount')) : 1, interval = repeat ? ctx.raw(nodeId, 'repeatIntervalTicks') : 0;
     const end = port === 'end' ? ctx.raw(nodeId, 'durationTicks') : 0;
-    out = scheduleStarts(ctx, nodeId, depth + 1).flatMap(s => Array.from({ length: count }, (_, k) => s + k * interval + end));
+    out = scheduleStarts(ctx, nodeId, depth + 1, arrivals).flatMap(s => Array.from({ length: count }, (_, k) => s + k * interval + end));
   } else if (type === 'PathFollower' && port === 'arrival') {
     const w = ctx.source(nodeId, 'window');
     if (!w || ctx.type(w.nodeId) !== 'Schedule') throw new TimingError(`PathFollower "${nodeId}" needs a Schedule window to time its arrival.`, nodeId);
-    out = scheduleStarts(ctx, w.nodeId, depth + 1).flatMap(s => followerArrivals(ctx, nodeId, s).map(tr => s + tr));
+    out = windowStarts(ctx, w.nodeId, depth + 1).flatMap(s => {
+      const ticks = followerArrivals(ctx, nodeId, s).map(tr => s + tr);
+      return arrivals === 'first' ? [Math.min(...ticks)] : ticks;
+    });
   } else if (type === 'EventDelay') {
     const s = ctx.source(nodeId, 'events');
     if (!s) throw new TimingError(`EventDelay "${nodeId}" has no input event.`, nodeId);
     const d = ctx.raw(nodeId, 'delayTicks');
-    out = eventTicks(ctx, s.nodeId, s.port, depth + 1).map(t => t + d);
+    out = eventTicks(ctx, s.nodeId, s.port, depth + 1, arrivals).map(t => t + d);
   } else {
     throw new TimingError(`A Schedule trigger from ${type ?? 'an unknown node'} "${nodeId}" is not supported; use a Schedule, PathFollower arrival or EventDelay.`, nodeId);
   }

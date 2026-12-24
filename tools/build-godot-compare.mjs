@@ -5,10 +5,12 @@
 //   Godot_console.exe --path <projectDir> --write-movie out/<name>/f.png --fixed-fps 60 --quit-after <maxTick+2> -- <name>
 // Frame N of the movie is tick N. The exported scene's origin is the Source anchor, so cameras are converted to
 // Source-relative metres here.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unrealEffectFrom } from '../src/export/unreal/fromPlan.ts';
+import { exportFiles } from '../src/export/exportFiles.node.ts';
+import { writeTextures } from './export-textures.mjs';
 import { godotSceneFrom } from '../src/export/godot/scene.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,14 +21,15 @@ const spec = JSON.parse(readFileSync(specPath, 'utf8'));
 const cams = {};
 for (const e of spec) {
   const doc = JSON.parse(readFileSync(e.doc, 'utf8'));
-  const r = unrealEffectFrom(doc);
+  const { imported, texture } = exportFiles(doc, ROOT, dirname(resolve(e.doc)));
+  const r = unrealEffectFrom(doc, imported);
   if (!r.ok) { console.error(`${e.name}: ${r.message}`); continue; }
   const g = godotSceneFrom(r.value);
   const dir = join(out, 'vfx_studio', g.name);
   mkdirSync(join(dir, 'Textures'), { recursive: true });
   writeFileSync(join(dir, `${g.name}.tscn`), g.tscn);
   for (const f of g.files) { mkdirSync(dirname(join(dir, f.path)), { recursive: true }); writeFileSync(join(dir, f.path), f.text); }
-  for (const t of g.textures) copyFileSync(join(ROOT, 'assets', 'sprites', t), join(dir, 'Textures', t));
+  writeTextures(join(dir, 'Textures'), g.textures, t => texture(t, r.value.importedTextures));
   const src = doc.anchors.find(a => a.id === 'source').position;
   const rel = p => p.map((v, k) => Number((v - src[k]).toFixed(3)));
   cams[e.name] = { scene: `res://vfx_studio/${g.name}/${g.name}.tscn`, pos: rel(e.camera.position), target: rel(e.camera.target), fov: e.camera.fov ?? 50, ticks: e.ticks, floorY: -src[1] };

@@ -1,6 +1,6 @@
 # Look and quality: what makes an effect read well
 
-Hard-won rules from building the 49 included components against real references (the standalone flamethrower and
+Hard-won rules from building the included components against real references (the standalone flamethrower and
 the original lightning). Each rule names the mistake it prevents. Family-specific numbers are in [recipes/](recipes/).
 
 ## 1. Additive vs normal blending

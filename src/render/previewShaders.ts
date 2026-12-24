@@ -16,6 +16,38 @@ vec3 vfxPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
   return normalize(abs(det) * surfNorm - sign(det) * (dHdxy.x * r1 + dHdxy.y * r2));
 }`;
 
+/** Material colour grade and Colour shift, applied by every preview shader to its finished colour. */
+export const COLOUR_GLSL = /* glsl */ `
+uniform float uHue;
+uniform float uDim;
+uniform vec4 uGrade;
+uniform float uGradeMode;
+// Per-part colour (recolor.ts applyGrade): HSV grade in sRGB. Mode 0 off, 1 relative hue, 2 absolute hue.
+vec3 vfxGrade(vec3 lin) {
+  if (uGradeMode < 0.5) return lin;
+  vec3 c = pow(max(lin, vec3(0.0)), vec3(1.0 / 2.2));
+  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  float d = q.x - min(q.w, q.y), e = 1.0e-10;
+  vec3 h = vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+  h.x = uGradeMode > 1.5 ? uGrade.x : fract(h.x + uGrade.x + 1.0);
+  h.y = clamp(h.y * uGrade.y + uGrade.z, 0.0, 1.0);
+  h.z *= uGrade.w;
+  vec3 rgb = h.z * mix(vec3(1.0), clamp(abs(fract(h.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0), h.y);
+  return pow(rgb, vec3(2.2));
+}
+// Colour shift: CSS hue-rotate matrix (same as hueRotate in toParticles), luminance-preserving.
+vec3 vfxHue(vec3 c, float r) {
+  if (r == 0.0) return c;
+  float a = cos(r), b = sin(r);
+  return max(vec3(0.0), vec3(
+    dot(c, vec3(0.213 + 0.787 * a - 0.213 * b, 0.715 - 0.715 * a - 0.715 * b, 0.072 - 0.072 * a + 0.928 * b)),
+    dot(c, vec3(0.213 - 0.213 * a + 0.143 * b, 0.715 + 0.285 * a + 0.140 * b, 0.072 - 0.072 * a - 0.283 * b)),
+    dot(c, vec3(0.213 - 0.213 * a - 0.787 * b, 0.715 - 0.715 * a + 0.715 * b, 0.072 + 0.928 * a + 0.072 * b))));
+}
+`;
+
 export const VERTEX = /* glsl */ `
 attribute float lifeOpacity;
 attribute vec3 lifeColor;
@@ -80,35 +112,7 @@ void main() {
 }`;
 
 export const FRAGMENT = /* glsl */ `
-uniform float uHue;
-uniform float uDim;
-uniform vec4 uGrade;
-uniform float uGradeMode;
-// Per-part colour (recolor.ts applyGrade): HSV grade in sRGB. Mode 0 off, 1 relative hue, 2 absolute hue.
-vec3 vfxGrade(vec3 lin) {
-  if (uGradeMode < 0.5) return lin;
-  vec3 c = pow(max(lin, vec3(0.0)), vec3(1.0 / 2.2));
-  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
-  float d = q.x - min(q.w, q.y), e = 1.0e-10;
-  vec3 h = vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
-  h.x = uGradeMode > 1.5 ? uGrade.x : fract(h.x + uGrade.x + 1.0);
-  h.y = clamp(h.y * uGrade.y + uGrade.z, 0.0, 1.0);
-  h.z *= uGrade.w;
-  vec3 rgb = h.z * mix(vec3(1.0), clamp(abs(fract(h.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0), h.y);
-  return pow(rgb, vec3(2.2));
-}
-// Colour shift: CSS hue-rotate matrix (same as hueRotate in toParticles), luminance-preserving.
-vec3 vfxHue(vec3 c, float r) {
-  if (r == 0.0) return c;
-  float a = cos(r), b = sin(r);
-  return max(vec3(0.0), vec3(
-    dot(c, vec3(0.213 + 0.787 * a - 0.213 * b, 0.715 - 0.715 * a - 0.715 * b, 0.072 - 0.072 * a + 0.928 * b)),
-    dot(c, vec3(0.213 - 0.213 * a + 0.143 * b, 0.715 + 0.285 * a + 0.140 * b, 0.072 - 0.072 * a - 0.283 * b)),
-    dot(c, vec3(0.213 - 0.213 * a - 0.787 * b, 0.715 - 0.715 * a + 0.715 * b, 0.072 + 0.928 * a + 0.072 * b))));
-}
-uniform vec3 uColor;
+${COLOUR_GLSL}uniform vec3 uColor;
 uniform float uAlpha;
 uniform float uEmission;
 uniform float uCutoff;
@@ -198,35 +202,7 @@ void main() {
 }`;
 
 export const RIBBON_FRAGMENT = /* glsl */ `
-uniform float uHue;
-uniform float uDim;
-uniform vec4 uGrade;
-uniform float uGradeMode;
-// Per-part colour (recolor.ts applyGrade): HSV grade in sRGB. Mode 0 off, 1 relative hue, 2 absolute hue.
-vec3 vfxGrade(vec3 lin) {
-  if (uGradeMode < 0.5) return lin;
-  vec3 c = pow(max(lin, vec3(0.0)), vec3(1.0 / 2.2));
-  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
-  float d = q.x - min(q.w, q.y), e = 1.0e-10;
-  vec3 h = vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
-  h.x = uGradeMode > 1.5 ? uGrade.x : fract(h.x + uGrade.x + 1.0);
-  h.y = clamp(h.y * uGrade.y + uGrade.z, 0.0, 1.0);
-  h.z *= uGrade.w;
-  vec3 rgb = h.z * mix(vec3(1.0), clamp(abs(fract(h.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0), h.y);
-  return pow(rgb, vec3(2.2));
-}
-// Colour shift: CSS hue-rotate matrix (same as hueRotate in toParticles), luminance-preserving.
-vec3 vfxHue(vec3 c, float r) {
-  if (r == 0.0) return c;
-  float a = cos(r), b = sin(r);
-  return max(vec3(0.0), vec3(
-    dot(c, vec3(0.213 + 0.787 * a - 0.213 * b, 0.715 - 0.715 * a - 0.715 * b, 0.072 - 0.072 * a + 0.928 * b)),
-    dot(c, vec3(0.213 - 0.213 * a + 0.143 * b, 0.715 + 0.285 * a + 0.140 * b, 0.072 - 0.072 * a - 0.283 * b)),
-    dot(c, vec3(0.213 - 0.213 * a - 0.787 * b, 0.715 - 0.715 * a + 0.715 * b, 0.072 + 0.928 * a + 0.072 * b))));
-}
-uniform vec3 uColor;
+${COLOUR_GLSL}uniform vec3 uColor;
 uniform float uAlpha;
 uniform float uEmission;
 uniform float uCutoff;

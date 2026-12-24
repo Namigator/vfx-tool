@@ -7,8 +7,8 @@
 // - sphere: y uniform in [-1,1], azimuth uniform → uniform on S². cone: y uniform in [cos(angle),1] →
 //   uniform over the spherical cap (angle π equals sphere). disc: azimuth uniform in [0,2π).
 // - Length is uniform in [lengthMin, lengthMax]; lengthMin > lengthMax is rejected, not swapped.
-// - Random key: entityOrdinal = path index, sampleOrdinal 0, eventRandomKey ''. Path IDs are "p<index>",
-//   so changing count keeps earlier paths identical.
+// - Random key: entityOrdinal = path index, sampleOrdinal 0, eventRandomKey = `event` ('' for the first star). Path IDs
+//   are "p<index>", so changing count keeps earlier paths identical.
 import { rotate } from './rotate.ts';
 import type { Quaternion, Vec3 } from '../model/types.ts';
 import { assertStoredId, assertUint32, sampleUnit } from './random.ts';
@@ -26,6 +26,8 @@ export interface RadialOptions {
   /** Radians, [0, π]. Cone mode only. */
   coneAngle: number;
   orientation: Quaternion;
+  /** Names one of several stars thrown by the same node, each with its own pattern. */
+  event?: string;
 }
 
 export const MIN_RADIAL_COUNT = 1;
@@ -77,7 +79,7 @@ export function radialPaths(center: Vec3, options: RadialOptions): PathData[] {
   }
   const out: PathData[] = [];
   for (let i = 0; i < o.count; i += 1) {
-    const key = { documentSeed: o.documentSeed, randomStreamId: o.randomStreamId, eventRandomKey: '', entityOrdinal: i, sampleOrdinal: 0 };
+    const key = { documentSeed: o.documentSeed, randomStreamId: o.randomStreamId, eventRandomKey: o.event ?? '', entityOrdinal: i, sampleOrdinal: 0 };
     const u = sampleUnit({ ...key, propertyKey: 'radialU' });
     const v = sampleUnit({ ...key, propertyKey: 'radialV' });
     const w = sampleUnit({ ...key, propertyKey: 'radialLength' });

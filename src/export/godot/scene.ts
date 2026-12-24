@@ -8,11 +8,14 @@
 // "play" animation that autoplays. The scene origin is the Source anchor.
 import type { UeEmitter, UeLight, UeMeshEmitter, UeParticleTrail, UeRibbon, UnrealEffect } from '../unreal/types.ts';
 import { builtinMeshObj, isBuiltinMesh } from '../meshObj.ts';
+import { bodiesJson, VFX_BODIES_GD } from './vfx_bodies.gd.ts';
 import { VFX_RIBBONS_GD } from './vfx_ribbons.gd.ts';
 import { VFX_SHAKE_GD } from './vfx_shake.gd.ts';
 import { mergedBurstsMessage, splitSpawns } from '../spawnSplit.ts';
+import { EVEN_LIFE_MESSAGE, evenFlow } from '../flowKeys.ts';
 import { headTrailRibbon } from '../headTrail.ts';
 import { spriteShader, type SpriteShaderOptions } from './spriteShader.ts';
+import { VORTEX_RES, vortexCubes, type VortexCube } from './vortexField.ts';
 import { reportSections, sharedReport, type ReportItem, type SettingCode } from '../report.ts';
 
 /** Linear -> sRGB encoding, also above 1 (Godot decodes source_color values with the same curve). */
@@ -20,7 +23,7 @@ export const srgbEncode = (l: number) => (l <= 0.0031308 ? l * 12.92 : 1.055 * l
 
 /** A trail whose particle rides the moving source (a projectile's comet tail): baked into ribbons.json. */
 const ridesAnchor = (e: UeEmitter) => !!(e.attachToSource && e.sourceTrack?.length && e.shape.kind === 'point'
-  && e.speedCmSMax === 0 && e.acceleration.every(v => v === 0) && !e.noise && !e.vortex && !e.attract);
+  && e.speedCmSMax === 0 && e.acceleration.every(v => v === 0) && !e.noise && !e.vortex && !e.attract && !e.flow);
 
 /** The editor's trail strip (RIBBON_FRAGMENT, additive softness 1): brightness across the width 1 - smoothstep(0, 1, |v|). */
 function softBand(res: Resources): string {
@@ -105,8 +108,9 @@ type MeshPass = { file: string; orientation: UeMeshEmitter['orientation']; direc
 /** Godot sorts see-through materials by priority (-128..127), then distance; the last places share 127. */
 const renderPriority = (order = 0): number => Math.min(127, order);
 
-function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: number, tracks: Track[], report: GodotReportItem[], trail?: UeParticleTrail, mesh?: MeshPass): string {
-  const name = nodeName(trail ? `${trail.name}_Trail` : e.name);
+function emitterNode(res: Resources, authored: UeEmitter, texRoot: string, duration: number, tracks: Track[], report: GodotReportItem[], trail?: UeParticleTrail, mesh?: MeshPass): string {
+  const { e, speed: flowSpeed, evened } = evenFlow(authored), name = nodeName(trail ? `${trail.name}_Trail` : e.name);
+  if (evened) report.push({ level: 'approximated', item: e.name, message: EVEN_LIFE_MESSAGE });
   const lifeMax = Math.max(0.017, e.lifetimeSecMax), lifeMin = Math.min(lifeMax, Math.max(0.017, e.lifetimeSecMin));
   const speedMin = e.speedCmSMin / 100, speedMax = e.speedCmSMax / 100, speedAvg = (speedMin + speedMax) / 2;
   const dir = dirFromUe(e.direction);
@@ -119,7 +123,11 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
   else if (s.kind === 'disc') ppm.push('emission_shape = 6', `emission_ring_axis = ${vec3(dir)}`, `emission_ring_radius = ${n(s.radiusCm / 100)}`, 'emission_ring_inner_radius = 0.0', 'emission_ring_height = 0.0', 'spread = 0.0');
   else if (s.kind === 'cone') ppm.push(`spread = ${n(s.angleDeg)}`, ...(s.radiusCm > 0.5 ? ['emission_shape = 1', `emission_sphere_radius = ${n(s.radiusCm / 100)}`] : []));
   else ppm.push('spread = 0.0');
-  let damping = 0, noiseInfluence = [0, 0], vortexPeak = 0;
+  if (flowSpeed) {
+    const axes = [0, 1, 2].map(k => curve(res, flowSpeed.map(([t, v]) => ({ t, v: fromUe(v)[k] })), false));
+    ppm.push('directional_velocity_min = 1.0', 'directional_velocity_max = 1.0', `directional_velocity_curve = ${res.add('CurveXYZTexture', [`curve_x = ${axes[0]}`, `curve_y = ${axes[1]}`, `curve_z = ${axes[2]}`])}`);
+  }
+  let damping = 0, noiseInfluence = [0, 0], vortexes: (VortexCube & { node: string })[] = [];
   if (e.drag > 0) {
     // Godot damping is a constant deceleration (m/s^2), ours is proportional to speed. Match the DISTANCE travelled over
     // a lifetime, v0 (1 - e^-kL) / k = v0^2 / 2d: matching the initial slow-down (d = k v0) stopped particles at half
@@ -156,13 +164,16 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
       report.push({ level: 'approximated', item: e.name, message: 'Attraction becomes a GPUParticlesAttractorSphere3D (constant pull, no kill radius).' });
     } else report.push({ level: 'dropped', item: e.name, message: 'Attraction is not exported (more than 19 attracted emitters; add a GPUParticlesAttractorSphere3D by hand).' });
   }
-  // Vortex: Godot has no swirl force (orbit_velocity is 2D only), so the editor's field is sampled into a 3D texture
-  // for a GPUParticlesAttractorVectorField3D on the emitter's own layer bit (feature grid 2026-10-30).
   if (e.vortex && layerBit) {
-    const field = vortexField(res, `${name}_vortex`, e.vortex, layerBit);
-    vortexPeak = field.strength;
-    attractor = [attractor, field.node].filter(Boolean).join('\n\n');
-    report.push({ level: 'approximated', item: e.name, message: `Vortex becomes a GPUParticlesAttractorVectorField3D (the swirl sampled on a ${VORTEX_RES}³ grid).` });
+    const N = VORTEX_RES;
+    vortexes = vortexCubes(e, e.vortex).map((c, i) => ({ ...c, node: `${name}_vortex${i ? i + 1 : ''}` }));
+    for (const { half, strength, slices, node } of vortexes) {
+      const images = slices.map(bytes => res.add('Image', [`data = {"data": PackedByteArray(${bytes.join(', ')}), "format": "RGB8", "height": ${N}, "mipmaps": false, "width": ${N}}`]));
+      const tex = res.add('ImageTexture3D', [`_images = Array[Image]([${images.join(', ')}])`]);
+      attractor = [attractor, [`[node name=${str(node)} type="GPUParticlesAttractorVectorField3D" parent="."]`, `position = ${vec3(fromUe(e.vortex.positionCm))}`, `size = ${vec3([half * 2, half * 2, half * 2])}`,
+        `texture = ${tex}`, `strength = ${n(strength)}`, 'attenuation = 1.0', 'directionality = 0.0', `cull_mask = ${layerBit}`].join('\n')].filter(Boolean).join('\n\n');
+    }
+    report.push({ level: 'approximated', item: e.name, message: `Vortex becomes GPUParticlesAttractorVectorField3D nodes (the swirl sampled on ${VORTEX_RES}³ grids, finer toward the axis).` });
   } else if (e.vortex) report.push({ level: 'dropped', item: e.name, message: 'Vortex is not exported (more than 19 force-field emitters).' });
   // Ground collision: the process collides with the scene's floor box (godotSceneFrom adds one GPUParticlesCollisionBox3D).
   if (e.groundCollision) {
@@ -172,14 +183,26 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
   }
   // Forces whose strength changes over the effect: the animation drives the material's or the attractor's own value.
   const strengthTrack = (target: string, gain: [number, number][] | undefined, value: (g: number) => string) => {
-    if (gain) tracks.push({ path: target, interp: 1, update: 0, keys: gain.map(([tick, g]) => [Math.min(duration, tick) / 60, value(g)] as [number, string]) });
+    // interp 0: each value holds until the next key. The keys only mark changes, so blending would switch a force on early.
+    if (gain) tracks.push({ path: target, interp: 0, update: 0, keys: gain.map(([tick, g]) => [Math.min(duration, tick) / 60, value(g)] as [number, string]) });
   };
   const gain = e.forceGain ?? {}, own = (property: string) => `${name}:process_material:${property}`;
+  // Centres and axes that move: their attractor node is moved and turned.
+  const pointTrack = (target: string, keys: [number, V3][] | undefined, value: (p: V3) => string) => {
+    if (keys?.length) tracks.push({ path: target, interp: 1, update: 0, keys: keys.map(([tick, p]) => [Math.min(duration, tick) / 60, value(p)] as [number, string]) });
+  };
+  if (layerBit) {
+    pointTrack(`${name}_attract:position`, e.attract?.track, p => vec3(fromUe(p)));
+    for (const { node } of vortexes) {
+      pointTrack(`${node}:position`, e.vortex?.track, p => vec3(fromUe(p)));
+      pointTrack(`${node}:quaternion`, e.vortex?.axisTrack, a => `Quaternion(${quatFromTo(dirFromUe(e.vortex!.axis), dirFromUe(a)).map(n).join(', ')})`);
+    }
+  }
   strengthTrack(own('gravity'), gain.gravity, g => vec3(fromUe(e.acceleration).map(v => v * g)));
   for (const [k, v] of [['min', 0.8], ['max', 1.2]] as const) strengthTrack(own(`damping_${k}`), e.drag > 0 ? gain.drag : undefined, g => n(damping * v * g));
   if (e.noise) for (const [k, v] of [['min', noiseInfluence[0]], ['max', noiseInfluence[1]]] as const) strengthTrack(own(`turbulence_influence_${k}`), gain.noise, g => n(v * g));
   if (e.attract && layerBit) strengthTrack(`${name}_attract:strength`, gain.attract, g => n((e.attract!.strengthCmS2 / 100) * g));
-  if (e.vortex && layerBit) strengthTrack(`${name}_vortex:strength`, gain.vortex, g => n(vortexPeak * g));
+  for (const { node, strength } of vortexes) strengthTrack(`${node}:strength`, gain.vortex, g => n(strength * g));
   // Size: quad is 1 m; scale_min/max = birth size, the curve multiplies over life (keys relative to the mid size).
   // The curve is normalised to 0..1 (Godot clamps curve values to its range) and its peak moves into scale_min/max.
   const mid = Math.max(1e-4, (e.sizeCmMin + e.sizeCmMax) / 2);
@@ -293,6 +316,7 @@ function emitterNode(res: Resources, e: UeEmitter, texRoot: string, duration: nu
   }
   if (trail) node.push('trail_enabled = true', `trail_lifetime = ${n(Math.max(0.017, trail.lifetimeSec))}`);
   if (e.sourceTrack?.length) tracks.push({ path: `${name}:position`, interp: 1, update: 0, keys: e.sourceTrack.map(([tick, p]) => [t(tick), vec3(fromUe(p))] as [number, string]) });
+  pointTrack(`${name}:quaternion`, e.axisTrack, a => `Quaternion(${quatFromTo(dir, dirFromUe(a)).map(n).join(', ')})`);
   // Axis follows motion (editor axisMode motion*): the node turns its process direction along the track's travel each
   // key; the process material's velocity follows the emission transform (local_coords off). It emitted straight up.
   if (e.followMotion && e.sourceTrack && e.sourceTrack.length > 1) {
@@ -344,34 +368,6 @@ function spriteMaterial(res: Resources, o: SpriteShaderOptions, priority: string
   return res.add('ShaderMaterial', [...priority, `shader = ${shader}`, ...(texture ? [`shader_parameter/tex = ${res.extTexture(texture)}`] : [])]);
 }
 
-/** Vortex vector field: VORTEX_RES voxels per side over a box VORTEX_FALLOFFS falloffs (at least 2 m) around the centre. */
-const VORTEX_RES = 16, VORTEX_FALLOFFS = 3;
-
-/** A GPUParticlesAttractorVectorField3D holding the editor's vortex acceleration (runtime/particles.ts): tangential
- *  (axis x radial) minus inward, both x exp(-rho / falloff). Godot reads a texel as s = rgb * -2 + 1 (direction =
- *  normalize(s), amount = length(s)) x strength, so the field is stored as (1 - f / max) / 2 with strength = max. */
-function vortexField(res: Resources, name: string, v: NonNullable<UeEmitter['vortex']>, cullMask: number): { node: string; strength: number } {
-  const c = fromUe(v.positionCm), a = dirFromUe(v.axis), tang = v.strengthCmS2 / 100, inward = (v.inwardCmS2 ?? 0) / 100;
-  const falloff = Math.max(0.05, (v.falloffCm ?? 100) / 100), half = Math.max(2, VORTEX_FALLOFFS * falloff), N = VORTEX_RES;
-  const field: V3[] = [];
-  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const p = [x, y, z].map(i => ((i + 0.5) / N * 2 - 1) * half) as V3, along = p[0] * a[0] + p[1] * a[1] + p[2] * a[2];
-    const q: V3 = [p[0] - a[0] * along, p[1] - a[1] * along, p[2] - a[2] * along], rho = Math.hypot(...q);
-    if (rho < 1e-6) { field.push([0, 0, 0]); continue; }
-    const u: V3 = [q[0] / rho, q[1] / rho, q[2] / rho], t: V3 = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
-    const fall = Math.exp(-rho / falloff);
-    field.push([0, 1, 2].map(i => fall * (tang * t[i] - inward * u[i])) as V3);
-  }
-  const max = Math.max(1e-6, ...field.map(f => Math.hypot(...f)));
-  const byte = (s: number) => Math.max(0, Math.min(255, Math.round((1 - s / max) / 2 * 255)));
-  const images = Array.from({ length: N }, (_, z) => {
-    const bytes = field.slice(z * N * N, (z + 1) * N * N).flatMap(f => f.map(byte));
-    return res.add('Image', [`data = {"data": PackedByteArray(${bytes.join(', ')}), "format": "RGB8", "height": ${N}, "mipmaps": false, "width": ${N}}`]);
-  });
-  const tex = res.add('ImageTexture3D', [`_images = Array[Image]([${images.join(', ')}])`]);
-  return { strength: max, node: [`[node name=${str(name)} type="GPUParticlesAttractorVectorField3D" parent="."]`, `position = ${vec3(c)}`, `size = ${vec3([half * 2, half * 2, half * 2])}`,
-    `texture = ${tex}`, `strength = ${n(max)}`, 'attenuation = 0.0', 'directionality = 1.0', `cull_mask = ${cullMask}`].join('\n') };
-}
 /** A Godot node fires one burst; an emitter with more bursts than this becomes one stream instead, to bound the scene size. */
 const MAX_BURST_NODES = 16;
 
@@ -413,7 +409,7 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
   const trails = allTrails.filter((_, i) => !baked[i]), ribbons = [...e.ribbons, ...baked.filter(r => r !== null)];
   for (const trail of trails) nodes.push(emitterNode(res, trail.emitter, `${resRoot}/Textures`, duration, tracks, report, trail));
   // Mesh particles: each built-in mesh (height-stretched copy per scaleY) ships as Meshes/<id>.obj, Godot's OBJ importer
-  // makes it a Mesh for the draw pass. Imported GLB meshes are dropped by the IR.
+  // makes it a Mesh for the draw pass.
   const meshFiles = new Map<string, string>();
   for (const me of e.meshEmitters ?? []) {
     if (!isBuiltinMesh(me.mesh)) { report.push({ level: 'dropped', item: me.emitter.name, message: `Mesh "${me.mesh}" is not a built-in mesh.` }); continue; }
@@ -458,6 +454,12 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
     nodes.push(`[node name="Ribbons" type="Node3D" parent="."]\nscript = ${script}\ndata_path = ${str(`${resRoot}/ribbons.json`)}`);
     report.push({ level: 'info', item: 'ribbons', message: `${ribbons.length} beam/ribbon/projectile-trail layer(s) are drawn by vfx_ribbons.gd from ribbons.json (baked per frame, camera-facing strips).` });
   }
+  if (e.bodies?.length) {
+    const layers = e.bodies.map(({ order, textureFile, ...b }) => ({ ...b, ...(renderPriority(order) ? { priority: renderPriority(order) } : {}), ...(textureFile ? { texture: `${resRoot}/Textures/${textureFile}` } : {}) }));
+    files.push({ path: 'bodies.json', text: bodiesJson(layers) }, { path: 'vfx_bodies.gd', text: VFX_BODIES_GD });
+    nodes.push(`[node name="Bodies" type="Node3D" parent="."]\nscript = ${res.extOf('Script', `${resRoot}/vfx_bodies.gd`)}\ndata_path = ${str(`${resRoot}/bodies.json`)}`);
+    report.push({ level: 'info', item: '3D objects', message: `${layers.length} layer(s) of 3D objects (paths, paper and cloth, pictures, imported models) are drawn by vfx_bodies.gd from bodies.json, moving and bending as in the editor.` });
+  }
   if (e.shake?.length) {
     files.push({ path: 'vfx_shake.gd', text: VFX_SHAKE_GD });
     const all = e.shake.flatMap(t => t.frames);
@@ -465,7 +467,7 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
       `lengths = PackedInt32Array(${e.shake.map(t => t.frames.length).join(', ')})`, `offsets = PackedVector2Array(${all.map(f => `${n(f[0])}, ${n(f[1])}`).join(', ')})`].join('\n'));
     report.push({ level: 'approximated', item: 'camera shake', message: 'The CameraShake node moves the active camera sideways and up/down (no roll), fully within 20 m of the effect and not beyond 60 m; set its strength to 0 to turn it off.' });
   }
-  if ([...e.emitters, ...trails, ...ribbons, ...(e.meshEmitters ?? []).map(m => m.emitter)].some(l => l.order)) report.push({ level: 'info', item: 'draw order', message: 'Layers keep the editor\'s draw order through render_priority (0 and up). Give your own see-through materials (glass, water) a higher render_priority if the effect must appear behind them.' });
+  if ([...e.emitters, ...trails, ...ribbons, ...(e.meshEmitters ?? []).map(m => m.emitter), ...(e.bodies ?? [])].some(l => l.order)) report.push({ level: 'info', item: 'draw order', message: 'Layers keep the editor\'s draw order through render_priority (0 and up). Give your own see-through materials (glass, water) a higher render_priority if the effect must appear behind them.' });
   report.push(...sharedReport(e.report, HANDLES));
   if (trails.length) report.push({ level: 'info', item: 'trails', message: `${trails.length} particle trail layer(s) use separate seeded GPUParticles3D nodes with RibbonTrailMesh skinning.` });
   report.push({ level: 'info', item: 'scale', message: 'Godot uses metres and +Y up like VFX Studio; the scene origin is the Source anchor. The "play" animation autoplays; call $AnimationPlayer.play("play") to fire it again.' });
@@ -497,8 +499,8 @@ export function godotReadme(g: GodotScene): string {
     `2. Open the project; Godot imports the textures.`,
     `3. Instance \`${g.name}.tscn\` where the effect should start (its origin is the caster / nozzle). It plays once on load;`,
     '   call `$AnimationPlayer.play("play")` on the instance to play it again.',
-    '', 'Size, colour and fade over each particle\'s life are exact (Godot curves). Beams (if any) are drawn by vfx_ribbons.gd',
-    'from ribbons.json: when exporting a game, add *.json to the export resource filter. See report.md for what changed.', ''].join('\n');
+    '', 'Size, colour and fade over each particle\'s life are exact (Godot curves). Beams and moving 3D objects (if any) are',
+    'drawn by vfx_ribbons.gd / vfx_bodies.gd from their .json files: when exporting a game, add *.json to the export resource filter. See report.md for what changed.', ''].join('\n');
 }
 
 /** Ribbon layers as compact JSON for vfx_ribbons.gd: Godot metres (+Y up), flat [x, y, z, width] per point. */

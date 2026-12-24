@@ -1,7 +1,16 @@
-// Bytes of the textures an engine export needs: the included library from the site, the user's own from browser storage.
+// Bytes an engine export needs: included pictures from the site, the user's own pictures and 3D models from browser storage.
 import { spriteUrl } from '../assets/spriteUrl.ts';
 import { getAssetBytes } from '../model/assetStore.ts';
-import type { ImportedTextures } from '../export/importedTextures.ts';
+import type { EffectDocumentV2 } from '../model/types.ts';
+import type { ImportedFile } from '../export/bodies.ts';
+import { importedPicture, importedSource, type ImportedTextures } from '../export/importedTextures.ts';
+
+/** The user's 3D models of a document, loaded so the exporters can read them. */
+export async function importedModels(doc: EffectDocumentV2): Promise<ImportedFile> {
+  const bytes = new Map<string, Uint8Array>();
+  for (const a of doc.assets) if (a.kind === 'mesh') { const stored = await getAssetBytes(a.sha256); if (stored) bytes.set(a.sha256, new Uint8Array(await stored.blob.arrayBuffer())); }
+  return sha256 => bytes.get(sha256);
+}
 
 async function toPng(image: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(image, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -18,8 +27,8 @@ export async function exportTextures(files: readonly string[], imported: Importe
   for (const file of files) {
     let blob: Blob | undefined;
     if (imported[file]) {
-      const stored = await getAssetBytes(imported[file]);
-      blob = stored && (stored.mime === 'image/webp' ? await toPng(stored.blob).catch(() => undefined) : stored.blob);
+      const stored = await getAssetBytes(importedSource(imported[file])), picture = stored && importedPicture(imported[file], new Uint8Array(await stored.blob.arrayBuffer()));
+      if (picture) blob = stored.mime === 'image/webp' ? await toPng(stored.blob).catch(() => undefined) : new Blob([picture as Uint8Array<ArrayBuffer>]);
     } else {
       const res = await fetch(spriteUrl(file)).catch(() => null);
       if (res?.ok) blob = await res.blob();

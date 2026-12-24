@@ -273,14 +273,34 @@ test('screen flashes reach Unity and Godot (they were dropped everywhere)', asyn
   assert.match(g, /NodePath\("Flash\/Rect:color"\)/);
 });
 
-test('Godot vortex: the editor swirl sampled into a GPUParticlesAttractorVectorField3D on the emitter layer', async () => {
+test('Godot vortex: the exported cubes together push like the editor, also near the axis', async () => {
+  const { readVortexCube, vortexCubes } = await import('../src/export/godot/vortexField.ts');
+  const r = unrealEffectFrom(JSON.parse(readFileSync('tests/fixtures/feature-vortex.json', 'utf8')));
+  assert.ok(r.ok);
+  // Fast particles and a wide swirl: one cube alone would have cells of more than half a metre.
+  const e = { ...r.value.emitters.find(x => x.vortex)!, speedCmSMax: 800, lifetimeSecMax: 1, attract: undefined };
+  const v = { positionCm: [0, 0, 0], axis: [0, 0, 1], strengthCmS2: 600, inwardCmS2: 150, falloffCm: 200 } as NonNullable<typeof e.vortex>, cubes = vortexCubes(e, v);
+  assert.ok(cubes.length > 1);
+  for (const [x, z] of [[0.15, 0], [0, -0.3], [0.5, 0.5], [-1.5, 0.4]]) {
+    // Editor, axis up: tangential along up x outward, minus inward along outward.
+    const rho = Math.hypot(x, z), u = [x / rho, z / rho], fall = Math.exp(-rho / 2), want = [fall * (6 * u[1] - 1.5 * u[0]), 0, fall * (-6 * u[0] - 1.5 * u[1])];
+    const got = cubes.reduce((sum, c) => readVortexCube(c, [x, 0.1, z]).map((f, i) => f + sum[i]), [0, 0, 0]);
+    const off = Math.hypot(...got.map((g, i) => g - want[i]));
+    assert.ok(off < 0.25 * Math.hypot(...want), `at ${x}, ${z}: ${got} instead of ${want}`);
+  }
+});
+
+test('Godot vortex: the editor swirl sampled into GPUParticlesAttractorVectorField3D nodes on the emitter layer', async () => {
   const { godotSceneFrom } = await import('../src/export/godot/scene.ts');
   const r = unrealEffectFrom(JSON.parse(readFileSync('tests/fixtures/feature-vortex.json', 'utf8')));
   assert.ok(r.ok);
   const g = godotSceneFrom(r.value);
   assert.match(g.tscn, /type="GPUParticlesAttractorVectorField3D"/);
   assert.match(g.tscn, /\[sub_resource type="ImageTexture3D"/);
-  assert.equal((g.tscn.match(/\[sub_resource type="Image" /g) ?? []).length, 16);
+  // Godot blends any directionality toward the node's own Z: the swirl would become a push to one side.
+  const fields = g.tscn.split('[node ').filter(x => x.includes('AttractorVectorField3D'));
+  assert.ok(fields.length && fields.every(x => /attenuation = 1\.0/.test(x) && /directionality = 0\.0/.test(x)));
+  assert.equal((g.tscn.match(/\[sub_resource type="Image" /g) ?? []).length, 16 * fields.length);
   const mask = g.tscn.match(/cull_mask = (\d+)/)![1];
   assert.match(g.tscn, new RegExp(`layers = ${mask}`));
   assert.ok(!g.report.some(x => x.level === 'dropped' && /Vortex/.test(x.message)));

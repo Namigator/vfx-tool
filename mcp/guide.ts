@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 export const GUIDE: Record<string, string> = {
   basics: `BASICS
 - Graph: Schedule (when) -> Emitter (how many/where) -> InitialProperties (size/colour/spin) -> forces (Gravity, Drag, NoiseForce, Attract, Vortex, GroundCollision) -> BillboardRenderer/MeshRenderer/ParticleTrail + Material -> EffectOutput.visual. Paths (LinePath, BezierPath, JaggedPath, HelixPath, RingPath...) -> RibbonRenderer draw beams, bolts, rings.
-- Time is in ticks (60/s). A Schedule "window" opens [startTicks, startTicks+durationTicks); continuous emitters use Rate + a window and Burst 0; bursts use Burst + Trigger (Schedule start, PathFollower arrival, ParticleEvents...).
+- Time is in ticks (60/s). A Schedule "window" opens [startTicks, startTicks+durationTicks); mode "repeat" opens it again and again, and everything it drives starts over; continuous emitters use Rate + a window and Burst 0; bursts use Burst + Trigger (Schedule start, PathFollower arrival, ParticleEvents...).
 - Event-relative timing: connect an event to Schedule.trigger so the window starts relative to it (impacts after an arrival).
 - vfx_compile after every batch: read warnings (tail cut off, event ticks, lights). vfx_render_frames: always look at the images; it also reports lit/bright coverage and warns on glow flooding.
 - Tip: build one layer at a time and render it alone before stacking the next.`,
@@ -43,7 +43,7 @@ export const GUIDE: Record<string, string> = {
   sparks: `SPARKS / EMBERS / DEBRIS
 - spark-streak sprite, additive, alignment velocity, stretchRatio 3-6, pivot 0.7-0.8, size 0.015-0.04, emission 0.8-1.5.
 - Burst on an event (impact) or a low rate (20-60/s) during a window; Gravity down for sparks, up for embers; Drag 1-2; GroundCollision bounce restitution 0.3 for impacts.
-- colorOverLife white -> orange -> dark red with alpha 0 at the end. ParticleTrail adds tapered streaks (history 0.08-0.15 s); it needs a separate SpriteUnlit Material (additive, tinted).
+- colorOverLife white -> orange -> dark red with alpha 0 at the end. ParticleTrail adds tapered streaks (history 0.08-0.15 s); it needs a Material of its own (SpriteUnlit, additive, tinted; SpriteTextured stretches a picture along each streak).
 - Stones/debris: MeshRenderer rock-a/b/c, orientation tumble, lit, rough Material (roughness 0.85). For real stone add surfaceDetail 0.75, detailScale 5, colorVariation 0.7, reflection 0.3 and a mid-brown tint (#7A6654); without them rocks read as flat plastic.
 - Ice: lit crystal/shard meshes, tint #4E94BE, roughness 0.08, reflection 0.6, surfaceDetail 0.3, colorVariation 0.45, rim 0.25 (#CFF4FF), opacity 0.88. Keep reflection and rim low or it glows like neon. Cold air: a slow rate emitter of smoke-puff (opacity about 0.16) under the shards for as long as they stand.
 - Water: never a solid blue ribbon. RibbonRenderer + Material liquid 0.85, pale tint (#D8EEF8), blend normal; droplets = sprite droplet, blend normal, near-white tint. Additive dots read as sparks, not water.
@@ -56,12 +56,13 @@ export const GUIDE: Record<string, string> = {
 - Textured ribbons (Material SpriteTextured electric-arc / smoke-puff) with uvScroll and uvDistort for flowing energy/wind.`,
 
   projectile: `PROJECTILES AND TIMING
-- BezierPath from Source to Target -> PathFollower (Travel ticks, or Speed m/s). Its Anchor output moves SpriteRenderer cores, emitters (trails of sparks), PointLights and MotionTrail.
+- BezierPath from Source to Target -> PathFollower (Travel ticks, or Speed m/s). Its Anchor output moves SpriteRenderer cores, emitters (trails of sparks), PointLights, MotionTrail and 3D objects (PropMesh), and works wherever an anchor goes: Attract/Vortex centres, aims, OffsetAnchor.
+- PathFlow sends a whole swarm along a path: Emitter at the path start -> PathFlow (paths) -> renderer. Radius of the emitter = width of the stream; NoiseForce before it adds drift. Use PathFollower for one object, PathFlow for many.
 - Its Arrival event triggers impact Schedules (Schedule.trigger), bursts (Emitter.trigger) and flashes, so the impact always lands when the projectile does.
 - Charge-up before launch: Attract pulls motes inward to an anchor; a SpriteRenderer core grows with sizeOverWindow.`,
 
   props: `PROPS AND MESHES
-- PropMesh: one static mesh (cylinder, box, cone, orb, shard, rock-*, crystal*, or an imported GLB) at an anchor, pointing at Aim (another anchor) or along Direction. Width = size, Length = along the pointing direction. pivot start: the mesh begins at the anchor and extends along the pointing direction (legs, posts); pivot end: it ends at the anchor, body behind (nozzles, barrels); center: centred.
+- PropMesh: one static mesh (cylinder, box, cone, orb, shard, rock-*, crystal*, sheet, or an imported GLB) at an anchor or riding a PathFollower, pointing at Aim (another anchor) or along Direction. Width = size, Length = along the pointing direction. pivot start: the mesh begins at the anchor and extends along the pointing direction (legs, posts); pivot end: it ends at the anchor, body behind (nozzles, barrels); center: centred. Paper or cloth in flight: mesh sheet + SpriteTextured Material (sprite paper-cloth) + flutter ~0.6 (softness 0 paper, ~0.6 cloth).
 - A forward or sideways offset must turn with the shot: write it for a shot along +X and connect OffsetAnchor.aim to node-target.out (tilt true = also up/down). The same for Vortex.aim, and turnWithTarget true on BezierPath.
 - OffsetAnchor moves an anchor by a fixed offset (a floor point under the target, a point above a hand...).
 - Lit meshes need light: a PointLight near them; Material roughness/metalness shape the look; rim adds an edge glow.

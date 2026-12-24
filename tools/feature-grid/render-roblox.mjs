@@ -20,7 +20,7 @@ const assetIds = existsSync(idsFile) ? JSON.parse(readFileSync(idsFile, 'utf8'))
 mkdirSync(join(G, 'roblox'), { recursive: true });
 let bad = 0;
 for (const c of CASES) {
-  if (only && !c.id.includes(only)) continue;
+  if (only && !only.split(',').some(x => c.id.includes(x))) continue;
   const docPath = join(G, 'docs', `${c.id}.json`), dst = join(G, 'roblox', `${c.id}.png`);
   if (!existsSync(docPath)) { console.log(`skip ${c.id} (no doc)`); continue; }
   if (process.env.FG_RESUME && existsSync(dst)) { console.log(`have ${c.id}`); continue; }

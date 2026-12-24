@@ -1,7 +1,10 @@
 // Unity export: the engine-neutral IR (src/export/unreal/fromPlan.ts, also behind the Godot export) converted to
 // Unity units and axes (types.ts header): Unreal cm, (x, y=our z, z=our y) -> Unity m, (x, y, -z).
+import { EVEN_LIFE_MESSAGE, evenFlow } from '../flowKeys.ts';
 import { headTrailRibbon } from '../headTrail.ts';
-import type { UeColorKey, UeEmitter, UeFloatKey, UeLight, UeRibbon, UnrealEffect, Vec3Width } from '../unreal/types.ts';
+import { BODY_FRAME } from '../bodies.ts';
+import { unityBody } from './bodies.ts';
+import type { UeColorKey, UeEmitter, UeFloatKey, UeLight, UePointTrack, UeRibbon, UnrealEffect, Vec3Width } from '../unreal/types.ts';
 import type { UnityEffect, UnityEmitter, UnityLight, UnityReportItem, UnityRibbon } from './types.ts';
 import { builtinMeshObj, isBuiltinMesh } from '../meshObj.ts';
 import { reportSections, sharedReport, type SettingCode } from '../report.ts';
@@ -13,6 +16,10 @@ const r4 = (x: number) => Math.round(x * 10000) / 10000;
 /** Unreal cm (x, our z, our y) -> Unity m (x, y, -z). */
 const pos = (p: readonly number[]): number[] => [r4(p[0] / 100), r4(p[2] / 100), r4(-p[1] / 100)];
 const dir = (p: readonly number[]): number[] => { const v = [p[0], p[2], -p[1]], l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(x => r4(x / l)); };
+/** A sparse track as Unity's two flat arrays, under the given field names. */
+const keyed = <T extends string, V extends string>(ticks: T, values: V, track: UePointTrack | undefined, convert: (p: readonly number[]) => number[]): Record<T | V, number[]> =>
+  ({ [ticks]: (track ?? []).map(([t]) => t), [values]: (track ?? []).flatMap(([, p]) => convert(p)) }) as Record<T | V, number[]>;
+
 /** Preview light intensity (Three.js, ~candela at metre scale) -> Unity built-in Light.intensity (0..8 typical), and the
  *  range stretch: Unity's built-in falloff reaches zero at the range, three's decays smoothly past it. Measured on the
  *  feature grid light row (pool brightness x1.08, lit area x0.96 vs the editor; 0.1 / x1 gave x0.46 / x0.28), 2026-10-29. */
@@ -23,7 +30,9 @@ export const UNITY_LIGHT_SCALE = 0.15;
 export const UNITY_ATTRACT_SCALE = 0.03;
 export const UNITY_LIGHT_RANGE = 1.3;
 
-function emitterFrom(e: UeEmitter, report: UnityReportItem[]): UnityEmitter {
+function emitterFrom(authored: UeEmitter, report: UnityReportItem[]): UnityEmitter {
+  const { e, speed: flow = [], evened } = evenFlow(authored);
+  if (evened) report.push({ level: 'approximated', item: e.name, message: EVEN_LIFE_MESSAGE });
   const s = e.shape, mid = Math.max(1e-6, (e.sizeCmMin + e.sizeCmMax) / 2);
   const bursts = e.bursts.filter(b => b.count > 0);
   const flat = (keys: UeFloatKey[], f: (v: number) => number) => ({ t: keys.map(k => r4(k.t)), v: keys.map(k => r4(f(k.v))) });
@@ -47,7 +56,10 @@ function emitterFrom(e: UeEmitter, report: UnityReportItem[]): UnityEmitter {
     lifetimeMin: r4(e.lifetimeSecMin), lifetimeMax: r4(e.lifetimeSecMax), speedMin: r4(e.speedCmSMin / 100), speedMax: r4(e.speedCmSMax / 100),
     acceleration: pos(e.acceleration), drag: r4(e.drag),
     hasNoise: !!e.noise, noiseAmplitude: r4((e.noise?.amplitudeCmS2 ?? 0) / 100), noiseFrequency: r4(e.noise?.frequency ?? 0),
+    flowKeysT: flow.map(([t]) => r4(t)), flowKeysSpeed: flow.flatMap(([, v]) => pos(v)),
     hasAttract: !!e.attract, attractPosition: e.attract ? pos(e.attract.positionCm) : [0, 0, 0], attractStrength: r4(((e.attract?.strengthCmS2 ?? 0) / 100) * UNITY_ATTRACT_SCALE),
+    ...keyed('attractTrackTicks', 'attractTrackPositions', e.attract?.track, pos), ...keyed('vortexTrackTicks', 'vortexTrackPositions', e.vortex?.track, pos),
+    ...keyed('vortexAxisTicks', 'vortexAxisValues', e.vortex?.axisTrack, dir), ...keyed('axisTicks', 'axisValues', e.axisTrack, dir),
     attractKillRadius: r4((e.attract?.killRadiusCm ?? 0) / 100),
     // Exact editor forces (VfxStudioEffect.ApplyFields): pull in m/s² and soft radius in m.
     attractAccel: r4((e.attract?.strengthCmS2 ?? 0) / 100), attractSoftRadius: r4((e.attract?.softRadiusCm ?? 0) / 100),
@@ -149,7 +161,7 @@ export function unityEffectFrom(e: UnrealEffect): { effect: UnityEffect; report:
   if (meshEmitters.length) report.push({ level: 'approximated', item: 'meshes', message: `${meshEmitters.length} mesh-particle layer(s) use the Particle System's Mesh render mode with the built-in mesh (Meshes/*.obj); tumbling uses random 3D start rotations.` });
   const effect: UnityEffect = {
     format: 'vfx-studio-unity', version: 1, name: e.name, durationTicks: e.durationTicks, ticksPerSecond: 60, sourceHeight: r4((e.sourceHeightCm ?? 0) / 100),
-    emitters: [...e.emitters.map(x => emitterFrom(x, report)), ...trailEmitters, ...meshEmitters], lights: e.lights.map(lightFrom), ribbons: [...e.ribbons.map(ribbonFrom), ...trailRibbons], textures: e.textures, meshes: [...meshFiles],
+    emitters: [...e.emitters.map(x => emitterFrom(x, report)), ...trailEmitters, ...meshEmitters], lights: e.lights.map(lightFrom), ribbons: [...e.ribbons.map(ribbonFrom), ...trailRibbons], textures: e.textures, meshes: [...meshFiles], bodies: (e.bodies ?? []).map(unityBody),
     flashes: (e.flashes ?? []).map(f => ({ tick: f.tick, durationTicks: f.durationTicks, color: f.color.map(r4), alpha: r4(f.alpha) })),
     // Z mirrors with the axes; a roll about the view axis looks the same in both.
     shakes: (e.shake ?? []).map(t => ({ tick: t.tick, frames: t.frames.flatMap(([x, y, z, roll]) => [x, y, r4(-z), r4((roll * 180) / Math.PI)]) })),
@@ -158,6 +170,8 @@ export function unityEffectFrom(e: UnrealEffect): { effect: UnityEffect; report:
   if (effect.flashes.length) report.push({ level: 'approximated', item: 'flashes', message: 'Screen flashes become a full-screen quad in front of the camera (VfxStudioEffect.flashCamera, else Camera.main).' });
   if (effect.shakes.length) report.push({ level: 'info', item: 'camera shake', message: 'The effect shakes the camera it is seen by (VfxStudioEffect.flashCamera, else Camera.main), fully within 20 m and not beyond 60 m; set cameraShake to 0 to turn it off.' });
   if (trailRibbons.length) report.push({ level: 'approximated', item: 'trails', message: `${trailRibbons.length} particle trail(s) behind moving heads are baked as beam layers (head track over the trail history, width/fade like the editor; head stays full, tail fades).` });
+  if (effect.bodies.length) report.push({ level: 'info', item: '3D objects', message: `${effect.bodies.length} layer(s) of 3D objects (paths, paper and cloth, pictures, imported models) are moved and bent by VfxStudioEffect as in the editor.` });
+  for (const b of e.bodies ?? []) if (b.repeats && b.textureFile && new Set(b.pieces.flatMap(p => p.frames.filter((_, i) => i % BODY_FRAME === BODY_FRAME - 1))).size > 1) report.push({ level: 'approximated', item: b.name, message: 'A tiled or scrolling picture on a 3D object shows one cell of its sheet.' });
   if (e.ribbons.length) report.push({ level: 'info', item: 'ribbons', message: `${e.ribbons.length} beam/ribbon layer(s) are drawn by LineRenderers from baked per-frame geometry (camera-facing; one sheet cell per path, tiled or stretched, UV scroll and soft edges like the editor; no distortion).` });
   report.push({ level: 'info', item: 'scale', message: `Unity uses metres and +Y up; Z is mirrored (Unity is left-handed). The prefab origin is the Source anchor. Light intensity = preview intensity x ${UNITY_LIGHT_SCALE} (built-in pipeline scale).` });
   return { effect, report, files: [...meshFiles].map(f => ({ path: `Meshes/${f}`, text: builtinMeshObj(f.replace(/\.obj$/, '') as Parameters<typeof builtinMeshObj>[0]) })) };

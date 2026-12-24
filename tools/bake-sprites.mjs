@@ -253,6 +253,36 @@ function pnoise(x, y, p, s) { const i = Math.floor(x), j = Math.floor(y), fx = x
     const g = i === 0 ? 1 - y : i === 1 ? clamp(1 - r) : i === 2 ? Math.exp(-(((x - .5) / .18) ** 2)) : clamp((x + (1 - y)) / 2);
     return [g, g, g, 1];
   }, { blend: 'normal', usage: 'neutral gradient utilities: linear (0), radial (1), band (2), diagonal (3); tint or use as masks' });
+
+  // Surfaces for 3D sheets (2×2): 0 written page, 1 talisman strip, 2 woven cloth, 3 torn plain paper.
+  sheet('paper-cloth', 2, 2, 'variants', (i, x, y) => {
+    const fibre = fbm(x * 26, y * 26, 950 + i) - .5, stain = fbm(x * 3, y * 3, 960 + i) - .5, edge = Math.min(x, 1 - x, y, 1 - y);
+    if (i === 2) {
+      // Threads over and under: two crossed waves, one on top in every other square.
+      const n = 40, over = (Math.floor(x * n) + Math.floor(y * n)) % 2, thread = over ? Math.sin(Math.PI * ((y * n) % 1)) : Math.sin(Math.PI * ((x * n) % 1));
+      const l = .62 + .34 * thread + .1 * stain;
+      return [l, l, l * .985, 1];
+    }
+    const aged = 1 - .16 * smooth(.09, 0, edge) + .1 * fibre + .14 * stain;
+    let c = [.95 * aged, .9 * aged, .78 * aged], a = 1, ink = 0;
+    if (i === 0) {
+      const line = (y - .12) * 15, row = Math.floor(line), at = line - row, end = .86 - .22 * hash3(row, 3, 951) * (row % 4 === 3 ? 2 : .4);
+      if (row >= 0 && row < 12 && x > .12 && x < end) ink = smooth(.2, .32, at) * smooth(.62, .5, at) * smooth(.3, .42, noise2(x * 46, row * 9, 952)) * .8;
+    } else if (i === 1) {
+      const border = Math.abs(edge - .07);
+      ink = smooth(.012, .006, border);
+      const u = (x - .5) * 2, stroke = d => smooth(.05, .03, Math.abs(d));
+      if (y > .14 && y < .86 && Math.abs(u) < .62) ink = Math.max(ink, stroke(u + .16 * Math.sin(y * 21)), stroke(((y * 7) % 1 - .5) * .5) * smooth(.62, .5, Math.abs(u) + .3 * hash3(Math.floor(y * 7), 1, 953)));
+      ink *= .9 + .5 * fibre;
+    } else {
+      const tear = .035 + .05 * fbm(x * 7 + 3, y * 7, 954);
+      a = smooth(tear - .012, tear, edge);
+      const rim = smooth(.03, 0, edge - tear);
+      c = c.map(v => mix(v, 1, .5 * rim));
+    }
+    const inked = i === 1 ? [.72, .1, .08] : [.16, .14, .16];
+    return [...c.map((v, k) => mix(v, inked[k], clamp(ink))), a];
+  }, { blend: 'normal', usage: 'pictures for 3D sheets: written page (0), talisman (1), woven cloth to tint (2), torn paper (3)' });
 }
 
 // 10 "Include ... intended usage and license/provenance": every entry records its generator, seed policy and rights.

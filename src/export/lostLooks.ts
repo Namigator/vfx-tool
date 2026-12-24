@@ -1,6 +1,7 @@
 // Settings the editor draws that an engine export cannot, so the report names every one (16-PORTABILITY: no silent loss).
 import type { ParticlePreviewPlan } from '../graph/toParticles.ts';
 import type { LayerAnimation } from '../graph/keyframes.ts';
+import type { MeshLayer } from '../graph/particlePlan.ts';
 import type { SettingCode, SharedReportItem } from './report.ts';
 
 const NAMES: Record<string, string> = { opacity: 'opacity', emission: 'emission', hueShift: 'colour shift', color: 'colour', colorOverLife: 'colour over life', grade: 'recolour', range: 'light range', intensity: 'light intensity' };
@@ -33,12 +34,12 @@ export function lostLooks(plan: ParticlePreviewPlan, keyedOk: { sprites?: readon
   return out;
 }
 
-/** Lit-mesh looks no exporter carries (Roblox reports its own in meshBake.ts). */
-export function lostMeshLooks(plan: ParticlePreviewPlan): SharedReportItem[] {
-  return plan.meshes.flatMap(m => {
-    const s = m.surface, lost = [
-      m.rim && 'rim glow', s?.reflection && 'reflection', s?.detail && 'surface grain', s?.variation && 'colour variation between pieces',
-      m.normalMap && 'normal map', m.refraction && 'refraction', m.faceMode && 'which faces are drawn', m.depthTest === false && 'depth test off', keyedNames(m.animation, []).length && 'keyframed look',
+/** Mesh looks no exporter carries (Roblox reports its own in meshBake.ts). `baked`: exported as bodies.ts tracks, which hold more. */
+export function lostMeshLooks(meshes: readonly MeshLayer[], baked = false): SharedReportItem[] {
+  return meshes.flatMap(m => {
+    const s = m.surface, keyed = keyedNames(m.animation, baked ? ['opacity', 'color', 'colorOverLife'] : []), lost = [
+      m.rim && 'rim glow', s?.reflection && 'reflection', s?.detail && 'surface grain', !baked && s?.variation && 'colour variation between pieces',
+      m.normalMap && 'normal map', m.refraction && 'refraction', !baked && m.faceMode && 'which faces are drawn', m.depthTest === false && 'depth test off', keyed.length && `keyframed ${keyed.join(', ')}`,
     ].filter((x): x is string => typeof x === 'string');
     return lost.length ? [{ level: 'dropped' as const, item: m.nodeId, message: `Mesh look not exported: ${lost.join(', ')}.` }] : [];
   });

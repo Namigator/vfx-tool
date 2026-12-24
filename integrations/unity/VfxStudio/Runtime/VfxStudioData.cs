@@ -27,10 +27,16 @@ namespace VfxStudio
         public float[] acceleration;
         public float drag;
         public bool hasNoise; public float noiseAmplitude, noiseFrequency;
+        public float[] flowKeysT, flowKeysSpeed; // path flow: carried speed over life (m/s, 3 floats per key); empty = none
         public bool hasAttract; public float[] attractPosition; public float attractStrength, attractKillRadius;
         public bool hasVortex; public float[] vortexPosition, vortexAxis; public float vortexStrength, vortexInward;
         // Exact editor forces (VfxStudioEffect.ApplyFields); zero in packages from older exporters.
         public float attractAccel, attractSoftRadius, vortexTangential, vortexFalloff;
+        // Centres and axes that move: 3 floats per tick listed; empty = the fixed ones above.
+        public int[] attractTrackTicks, vortexTrackTicks, vortexAxisTicks; public float[] attractTrackPositions, vortexTrackPositions, vortexAxisValues;
+        public Vector3 AttractAt(float tick) => VfxEffectData.Track(attractTrackTicks, attractTrackPositions, tick, out var p) ? p : VfxEffectData.V(attractPosition);
+        public Vector3 VortexAt(float tick) => VfxEffectData.Track(vortexTrackTicks, vortexTrackPositions, tick, out var p) ? p : VfxEffectData.V(vortexPosition);
+        public Vector3 VortexAxisAt(float tick) => VfxEffectData.Track(vortexAxisTicks, vortexAxisValues, tick, out var p) ? p : VfxEffectData.V(vortexAxis);
         public bool ExactFields => attractAccel > 0f || vortexFalloff > 0f;
         public VfxGainData[] gains;
         public bool HasGains => gains != null && gains.Length > 0;
@@ -54,6 +60,7 @@ namespace VfxStudio
         public int flipStartFrame; // static sheets: authored cell, -1 = random per particle
         public bool attachToSource;
         public int followMotion; // 1 / -1: the emitter axis follows (/ opposes) the track motion each tick; 0 = fixed
+        public int[] axisTicks; public float[] axisValues; // emission axis per tick while it aims at or from something moving
         public int[] trackTicks; public float[] trackPositions;
         public VfxTrailData trail; // per-particle trails (sparks); JsonUtility fills an empty one when absent: lifetime 0 = none
         public bool HasTrail => trail != null && trail.lifetime > 0f;
@@ -139,13 +146,14 @@ namespace VfxStudio
         public string[] meshes; // OBJ files under Meshes/
         public VfxFlashData[] flashes;
         public VfxShakeData[] shakes;
+        public VfxBodyData[] bodies;
 
         public static VfxEffectData Parse(string json)
         {
             var d = JsonUtility.FromJson<VfxEffectData>(json);
             if (d == null || d.format != "vfx-studio-unity") throw new Exception("Not a VFX Studio Unity export (format must be vfx-studio-unity).");
             if (d.version > 1) Debug.LogWarning($"[VfxStudio] effect version {d.version} is newer than this importer (1); some features may be missing.");
-            d.shakes ??= new VfxShakeData[0]; d.flashes ??= new VfxFlashData[0]; d.emitters ??= new VfxEmitterData[0]; d.lights ??= new VfxLightData[0]; d.ribbons ??= new VfxRibbonData[0];
+            d.shakes ??= new VfxShakeData[0]; d.flashes ??= new VfxFlashData[0]; d.emitters ??= new VfxEmitterData[0]; d.lights ??= new VfxLightData[0]; d.ribbons ??= new VfxRibbonData[0]; d.bodies ??= new VfxBodyData[0];
             if (d.ticksPerSecond <= 0) d.ticksPerSecond = 60;
             return d;
         }

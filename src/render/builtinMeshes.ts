@@ -2,9 +2,12 @@
 // (seeded jitter), unit-sized (~1 m across), centred at the origin, +Y is the "forward" axis used by
 // velocity orientation. Created once per viewport and shared by every MeshRenderer layer.
 import * as THREE from 'three';
+import type { BuiltinMesh } from '../graph/meshKinds.ts';
+export { BUILTIN_MESHES, type BuiltinMesh } from '../graph/meshKinds.ts';
 
-export const BUILTIN_MESHES = ['shard', 'rock-a', 'rock-b', 'rock-c', 'orb', 'cone', 'crystal', 'crystal-b', 'cylinder', 'box', 'plane'] as const;
-export type BuiltinMesh = typeof BUILTIN_MESHES[number];
+export const SHEET_CELLS = 16;
+/** A flat 1 m card in the XY plane, `cells` squares each way. */
+export const sheetGeometry = (cells: number): THREE.BufferGeometry => new THREE.PlaneGeometry(1, 1, cells, cells);
 
 function rng(seed: number): () => number {
   let s = seed | 0;
@@ -36,6 +39,8 @@ export function createBuiltinMesh(kind: BuiltinMesh): THREE.BufferGeometry {
     case 'cone': return new THREE.ConeGeometry(0.35, 1, 16);
     // Flat 1 m card in the XY plane (+Y forward), e.g. ground decals or debris flakes; use Faces = double to see both sides.
     case 'plane': return new THREE.PlaneGeometry(1, 1);
+    // The same card with enough points to bend (paper, cloth, flags: meshBend.ts).
+    case 'sheet': return sheetGeometry(SHEET_CELLS);
     // Faceted ice crystals: a column with a pointed tip (hexagonal / square), jittered so no two faces match.
     case 'crystal': return jitter(new THREE.LatheGeometry([new THREE.Vector2(0.26, -0.5), new THREE.Vector2(0.3, 0.12), new THREE.Vector2(0.001, 0.5)], 6).toNonIndexed(), 51, 0.12, new THREE.Vector3(1, 1, 0.85));
     case 'crystal-b': return jitter(new THREE.LatheGeometry([new THREE.Vector2(0.3, -0.5), new THREE.Vector2(0.24, 0.25), new THREE.Vector2(0.001, 0.5)], 4).toNonIndexed(), 61, 0.15, new THREE.Vector3(1, 1, 0.8));

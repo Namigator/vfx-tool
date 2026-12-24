@@ -7,11 +7,12 @@
 // about Niagara carry only: 'unreal'. Keyframed emitter values other than the rate are exported at tick 0 (reported).
 import type { ColorValue, EffectDocumentV2 } from '../../model/types.ts';
 import { TICKS_PER_SECOND } from '../../model/types.ts';
-import { multiplyColors } from '../../graph/recolor.ts';
-import { compileParticlePreview, type ParticlePreviewLayer, type PointLightLayer } from '../../graph/toParticles.ts';
+import { compileParticlePreview, type ParticlePreviewLayer, type ParticleTrailLayer, type PointLightLayer } from '../../graph/toParticles.ts';
 import { compilePathPreview, type PathPreviewLayer } from '../../graph/toPaths.ts';
+import type { StripPicture } from '../../graph/pathPlan.ts';
+import type { SpriteSheet } from '../../assets/spriteLibrary.ts';
 import type { ParticleEmitterDescriptor } from '../../runtime/particles.ts';
-import { bakeTrailFrames, trailNeedsBake } from '../trailBake.ts';
+import { bakeTrailFrames, trailBakeReason } from '../trailBake.ts';
 import { compileLifeCurve, compileLifeGradient, sampleLifeCurve, sampleLifeGradient } from '../../render/billboardLife.ts';
 import { lightTrack } from '../../graph/lightIntensity.ts';
 import { shakeTracks } from '../../graph/cameraShake.ts';
@@ -19,12 +20,17 @@ import { rateTrack } from '../rateTrack.ts';
 import { DISSOLVE_MESSAGE, dissolveFade, dissolveTimes } from '../dissolveFade.ts';
 import { lostLooks, lostMeshLooks } from '../lostLooks.ts';
 import { emitterParentRandomKey, fnv1a32Utf8 } from '../../runtime/random.ts';
-import { applyGrade, greyTextured, hueRotate, type ColorGrade } from '../../graph/recolor.ts';
+import { applyGrade, greyTextured, hueRotate, multiplyColors } from '../../graph/recolor.ts';
 import { layerTint, settledColor } from '../../graph/pathColor.ts';
 import { trackValue } from '../../graph/keyframes.ts';
 import type { LayerAnimation } from '../../graph/keyframes.ts';
-import { alongPath } from '../alongPath.ts';
+import type { MovingPoint } from '../../runtime/movingPoint.ts';
+import { engineParts, partsReport } from '../engineParts.ts';
+import { flowKeys } from '../flowKeys.ts';
+import { changedTicks, pathCount } from '../onTrack.ts';
 import { INHERITED_MESSAGE, inheritedLaunch } from '../inheritedLaunch.ts';
+import { bodiesFrom, needsBody, type ImportedFile } from '../bodies.ts';
+import { meshIsTransparent } from '../../graph/particlePlan.ts';
 import { plainLayer } from '../plainLayer.ts';
 import { softEdge } from '../softEdge.ts';
 import { drawOrder, rankOrders } from '../drawOrder.ts';
@@ -43,16 +49,14 @@ const srgbToLinear = (s: number) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1
 const safeName = (id: string) => id.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 60);
 /** Screen-flash sprite size (cm): covers the view from up to ~100 m away at a 90° field of view. */
 const FLASH_SIZE_CM = 20000;
-/** Baked many-particle trails (trailRibbons): one ribbon frame every this many ticks. */
-const TRAIL_BAKE_STEP = 2;
 /** The preview's transverse soft edge of untextured ribbons (RibbonGeometry.ts ribbonSoftness; not imported: it pulls in three). */
 const ribbonSoftness = (blend: string) => (blend === 'additive' ? 1 : blend === 'normal' ? 0.25 : 0);
-/** UeRibbon.crossSection: the editor's smoothstep soft edge for untextured strips, a variant sheet's straightened line. */
-function crossSectionOf(l: PathPreviewLayer): { crossSection?: [number, number][] } {
-  if (l.sprite) {
-    const sh = l.sprite.sheet;
-    return sh.lineProfile && sh.columns * sh.rows > 1 ? { crossSection: sh.lineProfile.map(([o, a]) => [o, a] as [number, number]) } : {};
-  }
+/** A sheet of thin lines (lightning): nothing of it reaches the outer 80% of the strip. */
+const isThinLine = (sheet: SpriteSheet) => !!sheet.lineProfile && sheet.columns * sheet.rows > 1 && sheet.lineProfile.every(([offset, alpha]) => offset < 0.2 || alpha < 0.02);
+/** UeRibbon.crossSection: the editor's smoothstep soft edge for untextured strips, a line sheet's straightened line (many
+ *  such strips can share one mesh); every other picture is drawn as it is. */
+function crossSectionOf(l: StripPicture & Pick<PathPreviewLayer, 'blend'>): { crossSection?: [number, number][] } {
+  if (l.sprite) return isThinLine(l.sprite.sheet) ? { crossSection: l.sprite.sheet.lineProfile!.map(([o, a]) => [o, a] as [number, number]) } : {};
   const s = ribbonSoftness(l.blend);
   if (s <= 0) return {};
   return { crossSection: softEdge(s) };
@@ -131,6 +135,12 @@ function gainTrack(gain: number[]): UeStepTrack {
   return out;
 }
 
+const unitUe = (v: readonly number[]): Vec3 => toUeDir([v[0], v[1], v[2]]).map(r3) as Vec3;
+
+/** A moving centre or axis under `key`, when there is one (the descriptor is already this path's own, onTrack.ts). */
+const moving = <K extends string>(key: K, points: MovingPoint[] | undefined, value: (p: readonly number[]) => Vec3): { [k in K]?: [number, Vec3][] } =>
+  (points ? { [key]: changedTicks(points[0], value) } : {}) as { [k in K]?: [number, Vec3][] };
+
 function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescriptor, origin: readonly number[], duration: number, name: string, report: UeReportItem[]): UeEmitter {
   const relCm = (p: readonly number[]): Vec3 => toUe([p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]]);
   const inherited = inheritedLaunch(d);
@@ -155,11 +165,11 @@ function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescriptor, 
     if (op.kind === 'gravity') { const g = toUe(op.acceleration).map((v, i) => acceleration[i] + v) as Vec3; acceleration = g; }
     else if (op.kind === 'drag') drag += op.coefficient / Math.LN2;
     else if (op.kind === 'noise') { noise = { amplitudeCmS2: r3(op.amplitude * CM_PER_METER), frequency: r3(op.frequency) }; report.push({ level: 'info', item: layer.nodeId, only: 'unreal', message: `Turbulence exported as Niagara Curl Noise Force (amplitude ${r3(op.amplitude * CM_PER_METER)} cm/s²) — unlike Roblox this is kept, not dropped.` }); }
-    else if (op.kind === 'attract') attract = { positionCm: relCm(op.center), strengthCmS2: r3(op.acceleration * CM_PER_METER), softRadiusCm: r3(op.softRadius * CM_PER_METER), killRadiusCm: r3(op.killRadius * CM_PER_METER) };
-    else if (op.kind === 'vortex') { vortex = { positionCm: relCm(op.center), axis: toUeDir(op.axis), strengthCmS2: r3(op.tangential * CM_PER_METER), inwardCmS2: r3(op.inward * CM_PER_METER), falloffCm: r3(op.falloff * CM_PER_METER) }; report.push({ level: 'approximated', item: layer.nodeId, only: 'unreal', message: 'Vortex exported as a Niagara Vortex/curl force around the given axis; spin sign kept as authored — flip the axis in Niagara if the swirl direction looks mirrored (axis-swap caveat, see the export README).' }); }
+    else if (op.kind === 'attract') attract = { positionCm: relCm(op.center), ...moving('track', op.centers, relCm), strengthCmS2: r3(op.acceleration * CM_PER_METER), softRadiusCm: r3(op.softRadius * CM_PER_METER), killRadiusCm: r3(op.killRadius * CM_PER_METER) };
+    else if (op.kind === 'vortex') vortex = { positionCm: relCm(op.center), axis: toUeDir(op.axis), ...moving('track', op.centers, relCm), ...moving('axisTrack', op.axes, unitUe), strengthCmS2: r3(op.tangential * CM_PER_METER), inwardCmS2: r3(op.inward * CM_PER_METER), falloffCm: r3(op.falloff * CM_PER_METER) };
     else if (op.kind === 'ground') groundCollision = { groundZCm: r3(-origin[1] * CM_PER_METER), // the floor (world y 0) relative to the origin
        restitution: op.restitution, mode: op.mode === 'slide' ? 'stop' as const : op.mode === 'kill' ? 'kill' as const : 'bounce' as const };
-    if (op.kind !== 'ground' && op.gain?.some(g => g !== 1)) {
+    if (op.kind !== 'ground' && op.kind !== 'flow' && op.gain?.some(g => g !== 1)) {
       // Two gravities with different strengths share one acceleration: only a lone force keeps its track.
       const alone = d.operators.filter(o => o.kind === op.kind).length === 1;
       if (alone) forceGain[op.kind] = gainTrack(op.gain);
@@ -179,13 +189,8 @@ function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescriptor, 
   const stretchRatio = velocityAligned ? Math.max(1, layer.stretchRatio) : 1;
   if (layer.dissolve) report.push({ level: 'approximated', item: layer.nodeId, message: DISSOLVE_MESSAGE });
   if (layer.rim) report.push({ level: 'dropped', item: layer.nodeId, message: 'Sprite rim glow is not exported.' });
-  const spin = d.spin;
-  const sourceTrack: UeEmitter['sourceTrack'] = d.sourceTrack ? (() => {
-    const out: [number, Vec3][] = [];
-    let prev = '';
-    d.sourceTrack!.positions.forEach((p, i) => { const q = relCm(p), k = q.join(); if (k !== prev) { out.push([d.sourceTrack!.startTick + i, q]); prev = k; } });
-    return out;
-  })() : undefined;
+  const spin = d.spin, flow = flowKeys(d);
+  const sourceTrack: UeEmitter['sourceTrack'] = d.sourceTrack && changedTicks(d.sourceTrack, relCm);
   for (const t of d.animation ?? []) {
     const p = t.path.join('.');
     if (p === 'rate.perSecond') continue;
@@ -211,6 +216,7 @@ function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescriptor, 
     speedCmSMin: speed[0], speedCmSMax: speed[1],
     acceleration, drag: r3(drag),
     ...(noise ? { noise } : {}), ...(attract ? { attract } : {}), ...(vortex ? { vortex } : {}), ...(groundCollision ? { groundCollision } : {}),
+    ...(flow ? { flow: { seconds: r3(flow.seconds), keys: flow.keys.map(([t, p]): [number, Vec3] => [Math.round(t * 1e4) / 1e4, toUe(p).map(r3) as Vec3]) } } : {}),
     ...(Object.keys(forceGain).length ? { forceGain } : {}),
     ...(layer.groundFade ? { groundFadeCm: r3(layer.groundFade * CM_PER_METER) } : {}), ...(layer.depthTest === false ? { depthTest: false as const } : {}),
     ...(layer.spinOverLife && spin ? { spinOverLife: layer.spinOverLife.keys.map(k => ({ t: r3(k.x), v: r3(k.y) })) } : {}),
@@ -234,7 +240,7 @@ function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescriptor, 
     })() : { textureFile: 'soft-disc.png' }),
     loop: false,
     ...(sourceTrack ? { sourceTrack } : {}),
-    ...(sourceTrack && d.emission?.followMotion ? { followMotion: d.emission.followMotion } : {}),
+    ...(sourceTrack && d.emission?.followMotion ? { followMotion: d.emission.followMotion } : moving('axisTrack', d.emission?.axes, unitUe)),
     attachToSource: d.attachToSource === true,
   };
 }
@@ -242,7 +248,7 @@ function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescriptor, 
 function lightFrom(l: PointLightLayer, origin: readonly number[], duration: number): UeLight {
   const relCm = (p: readonly number[]): Vec3 => toUe([p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]]);
   // Niagara Light renderer intensity is roughly candela: the preview's own units (unlike Roblox's 0..5 Brightness squeeze).
-  const { color, gain } = layerTint(l, l.pathTrack ?? 0, [l.startTick, l.endTick]);
+  const { color, gain } = layerTint(l, l.pathTrack ?? 0, l);
   const intensity = lightTrack(l, compileLifeCurve(l.intensityOverWindow), duration, v => Math.round(v * 100) / 100, gain);
   const rgb = [1, 3, 5].map(i => parseInt(color.srgb.slice(i, i + 2), 16) / 255) as [number, number, number];
   return {
@@ -268,10 +274,7 @@ function ribbonsFrom(doc: EffectDocumentV2, origin: readonly number[], report: U
       const live = l.active ? l.paths.filter(p => p.points.length >= 2) : [];
       const points: Vec3Width[] = live.length ? toPoints(live[0]) : [];
       const layerAlpha = Math.min(1, l.opacity * l.color.alpha);
-      // A random cell per path, keyed on the path id like the editor (RibbonGeometry strip.z).
-      const cells = l.sprite && l.sprite.variant < 0 ? l.sprite.sheet.columns * l.sprite.sheet.rows : 0;
-      const paths = live.map(p => ({ points: toPoints(p), alpha: r3(Math.min(1, layerAlpha * p.opacityScale)),
-        ...(cells > 1 ? { cell: Math.floor((fnv1a32Utf8(String(p.id)) / 4294967296) * cells) } : {}) }));
+      const paths = live.map(p => ({ points: toPoints(p), alpha: r3(Math.min(1, layerAlpha * p.opacityScale)), ...ownCell(l.sprite, String(p.id)) }));
       const key = JSON.stringify(paths);
       if (key === b.last) continue;
       b.last = key;
@@ -287,13 +290,30 @@ function ribbonsFrom(doc: EffectDocumentV2, origin: readonly number[], report: U
   return out;
 }
 
-function ribbonLayer(l: PathPreviewLayer, report: UeReportItem[]): UeRibbon & { last: string } {
-  const grey = l.sprite ? greyTextured(l.sprite.sheet, l.grade as ColorGrade | undefined, l.hueShift) : undefined;
+/** The picture of a strip (beam or trail) as export fields; `tinted` turns the strip's colour into the one drawn over it. */
+function stripPicture(l: StripPicture & Pick<ParticleTrailLayer, 'nodeId' | 'grade' | 'hueShift'>, report: UeReportItem[]): { tinted: (color: ColorValue) => ColorValue; picture: Pick<UeRibbon, 'textureFile' | 'sheetGrid' | 'cell' | 'scroll'> } {
+  const grey = l.sprite ? greyTextured(l.sprite.sheet, l.grade, l.hueShift ?? 0) : undefined, scroll = l.uvAnim?.scroll;
   if (grey) report.push(greyNote(l.nodeId, l.sprite!.sheet.file, grey.file));
-  const c = hueRotate(applyGrade(grey ? multiplyColors(l.color, grey.hue) : l.color, l.grade as ColorGrade | undefined), l.hueShift);
+  if (l.uvAnim && l.uvAnim.distort > 0) report.push({ level: 'dropped', item: l.nodeId, message: 'Texture distortion on ribbons is not exported.' });
+  return {
+    tinted: color => hueRotate(applyGrade(grey ? multiplyColors(color, grey.hue) : color, l.grade), l.hueShift ?? 0),
+    picture: l.sprite ? {
+      textureFile: grey?.file ?? l.sprite.sheet.file, sheetGrid: [l.sprite.sheet.columns, l.sprite.sheet.rows], cell: l.sprite.variant < 0 ? -1 : l.sprite.variant,
+      ...(scroll && (scroll[0] || scroll[1]) ? { scroll: [r3(scroll[0]), r3(scroll[1])] as [number, number] } : {}),
+    } : {},
+  };
+}
+
+/** The cell a strip draws when each picks its own, keyed on its id like the editor (RibbonGeometry strip.z). */
+function ownCell(sprite: StripPicture['sprite'], id: string): { cell?: number } {
+  const cells = sprite && sprite.variant < 0 ? sprite.sheet.columns * sprite.sheet.rows : 0;
+  return cells > 1 ? { cell: Math.floor((fnv1a32Utf8(id) / 4294967296) * cells) } : {};
+}
+
+function ribbonLayer(l: PathPreviewLayer, report: UeReportItem[]): UeRibbon & { last: string } {
+  const { tinted, picture } = stripPicture(l, report), c = tinted(l.color);
   const rgb = [1, 3, 5].map(i => parseInt(c.srgb.slice(i, i + 2), 16) / 255) as [number, number, number];
   if (l.liquid > 0) report.push({ level: 'approximated', item: l.nodeId, message: 'The liquid look (clear core, lit edges) becomes a plain translucent/additive ribbon material.' });
-  if (l.uvAnim && l.uvAnim.distort > 0) report.push({ level: 'dropped', item: l.nodeId, message: 'Texture distortion on ribbons is not exported.' });
   if (l.orientation !== 'camera') report.push({ level: 'approximated', item: l.nodeId, message: 'A ribbon with its own twist (parallel transport) always faces the camera.' });
   if (l.depthTest === false) report.push({ level: 'dropped', item: l.nodeId, message: 'Depth test off (drawn over solid objects) is not exported: walls and props hide it.' });
   return {
@@ -301,13 +321,9 @@ function ribbonLayer(l: PathPreviewLayer, report: UeReportItem[]): UeRibbon & { 
     blend: l.blend === 'additive' ? 'additive' : 'translucent',
     endFade: r3(l.endFade),
     ...(l.emission ? { emission: r3(l.emission) } : {}),
-    ...(l.sprite ? { textureFile: grey?.file ?? l.sprite.sheet.file } : {}),
+    ...picture,
     widthCm: r3(Math.max(0.1, l.uvTileLength * CM_PER_METER)),
-    ...(l.sprite ? {
-      sheetGrid: [l.sprite.sheet.columns, l.sprite.sheet.rows] as [number, number], cell: l.sprite.variant < 0 ? -1 : l.sprite.variant,
-      ...(l.uvMode === 'tile' ? { tileCm: r3(Math.max(0.1, l.uvTileLength * CM_PER_METER)) } : {}),
-      ...(l.uvAnim && (l.uvAnim.scroll[0] || l.uvAnim.scroll[1]) ? { scroll: [r3(l.uvAnim.scroll[0]), r3(l.uvAnim.scroll[1])] as [number, number] } : {}),
-    } : { softness: ribbonSoftness(l.blend) }),
+    ...(!l.sprite ? { softness: ribbonSoftness(l.blend) } : l.uvMode === 'tile' ? { tileCm: r3(Math.max(0.1, l.uvTileLength * CM_PER_METER)) } : {}),
     ...crossSectionOf(l),
     frames: [], last: '',
   };
@@ -319,14 +335,13 @@ function atStrongestOpacity<T extends { opacity: number; animation?: LayerAnimat
   return keyed ? { ...layer, opacity: Math.max(...keyed.keys.map(k => k[1])) } : layer;
 }
 
-/** Converts a validated document into the shared export format (units: Unreal's). Fails only when the effect itself does not compile. */
-export function unrealEffectFrom(doc: EffectDocumentV2): { ok: true; value: UnrealEffect } | { ok: false; message: string } {
+/** Converts a validated document into the shared export format (units: Unreal's). Fails only when the effect itself does not compile.
+ *  `file` gives the bytes of imported 3D models; without it they are left out and reported. */
+export function unrealEffectFrom(doc: EffectDocumentV2, file: ImportedFile = () => undefined): { ok: true; value: UnrealEffect } | { ok: false; message: string } {
   const plan = compileParticlePreview(doc, { ribbonsHandled: true, audioHandled: true });
   if (!plan.ok) return { ok: false, message: plan.errors.map(e => e.message).join(' ') };
   plan.value.layers = plan.value.layers.map(atStrongestOpacity);
   plan.value.trails = plan.value.trails.map(atStrongestOpacity);
-  plan.value.meshes = plan.value.meshes.map(atStrongestOpacity);
-  const report: UeReportItem[] = [...lostLooks(plan.value), ...lostMeshLooks(plan.value)];
   const src = doc.anchors.find(a => a.id === 'source')?.position ?? [0, 0, 0];
   // The Niagara system's origin is the Source anchor itself (the caster / nozzle): in Unreal you attach the effect
   // there, and emitters that start at Source then need no spawn offset. (Niagara's ShapeLocation Offset /
@@ -334,6 +349,8 @@ export function unrealEffectFrom(doc: EffectDocumentV2): { ok: true; value: Unre
   // captures, so offsets from Source are reported, not relied on.)
   const origin = [src[0], src[1], src[2]];
   const systems = new Map(plan.value.systems.map(s => [s.id, s.descriptor]));
+  const meshLayers = plan.value.meshes.filter(m => systems.has(m.systemId)), baked = meshLayers.filter(m => needsBody(m, systems.get(m.systemId)!)), spawned = meshLayers.filter(m => !baked.includes(m)).map(atStrongestOpacity);
+  const report: UeReportItem[] = [...lostLooks(plan.value), ...lostMeshLooks(spawned), ...lostMeshLooks(baked, true)];
   const usedBy = new Map<string, string>(), names = new Set<string>();
   const unique = (base: string) => { let n = safeName(base), i = 2; while (names.has(n)) n = `${safeName(base)}_${i++}`; names.add(n); return n; };
   const emitters: UeEmitter[] = [];
@@ -346,40 +363,27 @@ export function unrealEffectFrom(doc: EffectDocumentV2): { ok: true; value: Unre
     else usedBy.set(layer.systemId, layer.nodeId);
     const at = (k: number) => (layer.pathTint ? { ...layer, color: settledColor(layer.color, layer.pathTint, k) } : layer);
     if (layer.pathTint) report.push({ level: 'approximated', item: layer.nodeId, message: 'Colour by path / colour over window: each path exports the colour it settles on (the fade from the original colour is not exported).' });
-    const split = alongPath(d);
-    if (split) {
-      report.push({ level: 'approximated', item: layer.nodeId, message: `Emission along a path becomes ${split.length} small emitters spaced along it.` });
-      const parts = split.map((p, k) => emitterFrom(layer, p, origin, plan.value.durationTicks, unique(k ? `${layer.nodeId}_along${k + 1}` : layer.nodeId), report));
-      emitters.push(...parts);
-      if (!systemEmitters.has(layer.systemId)) systemEmitters.set(layer.systemId, parts);
-      continue;
-    }
-    const first = emitterFrom(at(0), d, origin, plan.value.durationTicks, unique(layer.nodeId), report);
-    emitters.push(first);
-    const matching = [first];
-    // A PathFollower over several paths: one source per path, each emitting the full amount (as in the editor).
-    (d.extraSourceTracks ?? []).forEach((track, k) => {
-      const extra = emitterFrom(at(k + 1), { ...d, sourceTrack: track, extraSourceTracks: undefined }, origin, plan.value.durationTicks, unique(`${layer.nodeId}_path${k + 2}`), report);
-      emitters.push(extra); matching.push(extra);
-    });
+    const parts = engineParts(d);
+    report.push(...partsReport(d, parts).map(message => ({ level: 'approximated' as const, item: layer.nodeId, message })));
+    const matching = parts.map(p => emitterFrom(at(p.path), p.d, origin, plan.value.durationTicks, unique(layer.nodeId + p.suffix), report));
+    emitters.push(...matching);
     if (!systemEmitters.has(layer.systemId)) systemEmitters.set(layer.systemId, matching);
   }
   const trails: UeParticleTrail[] = [];
   for (const layer of plan.value.trails) {
     const d = systems.get(layer.systemId);
-    if (!d || trailNeedsBake(layer)) continue;
+    if (!d || layer.sprite || trailBakeReason(layer, d)) continue;
     const parents = systemEmitters.get(layer.systemId);
-    const tracks = [d.sourceTrack, ...(d.extraSourceTracks ?? [])];
-    tracks.forEach((track, k) => {
-      const { color, gain } = layerTint(layer, k, layer.window ?? [0, plan.value.durationTicks]);
+    engineParts(d).forEach((part, k) => {
+      const { color, gain } = layerTint(layer, part.path, layer.window ?? { startTick: 0, endTick: plan.value.durationTicks });
       if (gain) report.push({ level: 'approximated', item: layer.nodeId, only: 'unreal', message: 'The trail keeps its full brightness until it ends (its fade over the effect is not exported).' });
       const c = hueRotate(applyGrade(color, layer.grade), layer.hueShift ?? 0);
       const rgb = [1, 3, 5].map(i => r3(parseInt(c.srgb.slice(i, i + 2), 16) / 255));
-      const name = unique(k ? `${layer.nodeId}_path${k + 1}` : layer.nodeId);
+      const name = unique(layer.nodeId + part.suffix);
       const parent = parents?.[k];
       // Trail-only sinks still need their own spawn descriptor; this layer never becomes a sprite of its own.
       const neutral = plainLayer({ ...layer, opacity: 1, emission: 0 });
-      const emitter = parent ?? emitterFrom(neutral, { ...d, sourceTrack: track, extraSourceTracks: undefined }, origin, plan.value.durationTicks, name, report);
+      const emitter = parent ?? emitterFrom(neutral, part.d, origin, plan.value.durationTicks, name, report);
       // The editor smoothsteps width and alpha at the old tail only (fadeHead:false).
       const times = lifeTimes(layer.endFade > 0 ? [0.25, 0.5, 0.75, 1].map(t => t * layer.endFade) : undefined);
       const fade = (t: number) => { const u = layer.endFade > 0 ? Math.min(1, t / layer.endFade) : 1; return u * u * (3 - 2 * u); };
@@ -396,40 +400,44 @@ export function unrealEffectFrom(doc: EffectDocumentV2): { ok: true; value: Unre
     });
   }
   // Trails left by many particles (sparks): the importer builds Niagara ribbons only for one moving head, so these are
-  // baked from the editor's own simulation into ribbon frames (one path per live particle every TRAIL_BAKE_STEP ticks),
+  // baked from the editor's own simulation into ribbon frames (one path per live particle),
   // drawn like beams. Unreal only: Unity and Godot have native per-particle trails (feature grid 2026-10-30).
   const trailRibbons: UeRibbon[] = [], bakedRibbons: UeRibbon[] = [];
   for (const layer of plan.value.trails) {
-    const d = systems.get(layer.systemId), shared = trailNeedsBake(layer);
+    const d = systems.get(layer.systemId), shared = d && (trailBakeReason(layer, d) ?? (layer.sprite ? 'a picture' : undefined));
     if (!d || (d.sourceTrack && !shared)) continue;
-    const tint = layerTint(layer, 0, layer.window ?? [0, plan.value.durationTicks]);
-    const c = hueRotate(applyGrade(tint.color, layer.grade), layer.hueShift ?? 0), alpha = Math.min(1, layer.opacity * c.alpha);
-    const frames: UeRibbon['frames'] = bakeTrailFrames(layer, d, plan.value.durationTicks, TRAIL_BAKE_STEP).map(f => {
-      const paths = f.paths.map(pt => ({ alpha: r3(pt.alpha * alpha * (tint.gain ? trackValue(tint.gain, f.tick) : 1)), points: pt.points.map((q, i): Vec3Width => { const u = toUe([q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]]); return [r3(u[0]), r3(u[1]), r3(u[2]), r3(pt.widths[i] * CM_PER_METER)]; }) }));
-      return { tick: f.tick, points: paths[0]?.points ?? [], ...(paths.length ? { paths } : {}) };
-    });
-    const rgb = [1, 3, 5].map(i => r3(parseInt(c.srgb.slice(i, i + 2), 16) / 255));
-    (shared ? bakedRibbons : trailRibbons).push({ name: unique(`${layer.nodeId}_baked`), order: drawOrder(layer), color: { t: 0, r: rgb[0], g: rgb[1], b: rgb[2], a: 1 }, blend: layer.blend === 'additive' ? 'additive' : 'translucent',
-      ...(layer.emission ? { emission: r3(layer.emission) } : {}), widthCm: r3(layer.width * CM_PER_METER), endFade: 0, softness: layer.blend === 'additive' ? 1 : 0.25, maxSlices: frames.length, frames });
-    if (shared) report.push({ level: 'approximated', item: layer.nodeId, message: `A trail with ${layer.spiral ? 'a spiral' : 'a width over the trail'} is baked from the editor into ribbon frames every ${TRAIL_BAKE_STEP} ticks (engines cannot shape a native trail like this).` });
+    const baked = bakeTrailFrames(layer, d, plan.value.durationTicks);
+    const { tinted, picture } = stripPicture(layer, report);
+    // One colour per ribbon, so paths with colours of their own each need one.
+    for (let k = 0; k < (layer.pathTint ? pathCount(d) : 1); k++) {
+      const tint = layerTint(layer, k, layer.window ?? { startTick: 0, endTick: plan.value.durationTicks });
+      const c = tinted(tint.color), alpha = Math.min(1, layer.opacity * c.alpha);
+      const frames: UeRibbon['frames'] = baked.map(f => {
+        const paths = f.paths.filter(pt => !layer.pathTint || pt.track === k).map(pt => ({ alpha: r3(pt.alpha * alpha * (tint.gain ? trackValue(tint.gain, f.tick) : 1)), points: pt.points.map((q, i): Vec3Width => { const u = toUe([q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]]); return [r3(u[0]), r3(u[1]), r3(u[2]), r3(pt.widths[i] * CM_PER_METER)]; }), ...ownCell(layer.sprite, pt.id) }));
+        return { tick: f.tick, points: paths[0]?.points ?? [], ...(paths.length ? { paths } : {}) };
+      });
+      const rgb = [1, 3, 5].map(i => r3(parseInt(c.srgb.slice(i, i + 2), 16) / 255));
+      (shared ? bakedRibbons : trailRibbons).push({ name: unique(`${layer.nodeId}_baked`), order: drawOrder(layer), color: { t: 0, r: rgb[0], g: rgb[1], b: rgb[2], a: 1 }, blend: layer.blend === 'additive' ? 'additive' : 'translucent',
+        ...(layer.emission ? { emission: r3(layer.emission) } : {}), widthCm: r3(layer.width * CM_PER_METER), endFade: 0, ...(layer.sprite ? { ...picture, ...crossSectionOf(layer) } : { softness: layer.blend === 'additive' ? 1 : 0.25 }), maxSlices: frames.length, frames });
+    }
+    if (shared) report.push({ level: 'approximated', item: layer.nodeId, message: `A trail with ${shared} is baked from the editor into ribbon frames (engines cannot shape a native trail like this).` });
   }
-  if (plan.value.trails.length) report.push({ level: 'approximated', item: 'trails', only: 'unreal', message: `${plan.value.trails.length} trail layer(s) exported as particle trails: the importer builds one Niagara ribbon per moving head (sourceTrack); trails left by many particles (spark/shed trails) are baked from the editor simulation into ribbon frames every ${TRAIL_BAKE_STEP} ticks (trailRibbons).` });
-  // Mesh particles: spawn/motion/size/colour through the sprite path (a neutral layer), plus the mesh and its orientation.
-  // Unity and Godot draw them (built-in meshes shipped as OBJ); imported GLB meshes are not exported (feature grid 2026-10-29).
+  if (plan.value.trails.length) report.push({ level: 'approximated', item: 'trails', only: 'unreal', message: `${plan.value.trails.length} trail layer(s) exported as particle trails: the importer builds one Niagara ribbon per moving head (sourceTrack); trails left by many particles (spark/shed trails) are baked from the editor simulation into ribbon frames (trailRibbons).` });
+  // Plain mesh particles: spawn/motion/size/colour through the sprite path (a neutral layer), plus the mesh and its
+  // orientation; every engine spawns them itself from the built-in mesh shipped as OBJ. The others are baked (bodies.ts).
   const meshEmitters: UeMeshEmitter[] = [];
-  for (const m of plan.value.meshes) {
-    const d = systems.get(m.systemId);
-    if (!d) continue;
-    if (m.meshAsset) { report.push({ level: 'dropped', item: m.nodeId, message: 'An imported mesh (GLB) is not exported; only the built-in meshes are.' }); continue; }
-    const neutral = plainLayer(m, { sizeOverLife: m.sizeOverLife, colorOverLife: m.colorOverLife });
+  for (const m of spawned) {
+    const d = systems.get(m.systemId)!;
+    const neutral = plainLayer(m, { sizeOverLife: m.sizeOverLife, colorOverLife: m.colorOverLife, ...(m.opacityOverLife ? { opacityOverLife: m.opacityOverLife } : {}), ...(m.dissolve ? { dissolve: m.dissolve } : {}) });
     const emitter = emitterFrom(neutral, d, origin, plan.value.durationTicks, unique(m.nodeId), report);
     delete emitter.textureFile; delete emitter.flipbook;
     emitter.order = drawOrder(m);
-    if (m.blend !== 'additive' && m.opacity >= 1) emitter.blend = 'opaque';
-    meshEmitters.push({ emitter, mesh: m.mesh, scale: r3(m.scale), scaleY: r3(m.scaleY ?? 1), orientation: m.orientation, tilt: r3(m.tilt ?? 0.2), lit: m.lit,
+    if (m.dissolve ? false : !meshIsTransparent(m)) emitter.blend = 'opaque';
+    meshEmitters.push({ emitter, mesh: m.mesh, scale: r3(m.scale), scaleY: r3(m.scaleY ?? 1), orientation: m.orientation as UeMeshEmitter['orientation'], tilt: r3(m.tilt ?? 0.2), lit: m.lit,
       ...(m.orientation === 'fixed' ? { direction: toUeDir(m.direction ?? [0, 1, 0]) } : {}) });
   }
   if (meshEmitters.length) report.push({ level: 'approximated', item: 'meshes', only: 'unreal', message: `${meshEmitters.length} mesh-particle layer(s) draw the built-in mesh (Meshes/*.obj); in Unreal with a random size and orientation per particle (size over life is not kept).` });
+  const bodies = bodiesFrom(baked, systems, origin, plan.value.durationTicks, unique, file, report);
   const flashes = plan.value.presentation.flashes.map(f => ({ name: f.nodeId, tick: f.tick, durationTicks: f.durationTicks, color: [1, 3, 5].map(i => r3(parseInt(f.color.srgb.slice(i, i + 2), 16) / 255)) as [number, number, number], alpha: r3(f.alpha) }));
   // Unreal: each flash is one huge camera-facing sprite at the Source that the importer draws with a depth-test-off flash
   // material, so it tints the whole view while the Source is in front of the camera (they were dropped; feature grid 2026-10-30).
@@ -453,13 +461,13 @@ export function unrealEffectFrom(doc: EffectDocumentV2): { ok: true; value: Unre
   const ribbons = [...ribbonsFrom(doc, origin, report), ...bakedRibbons];
   // Trails without a sprite own their emitter; its place is the trail's.
   for (const t of trails) if (!t.parentEmitterName) t.emitter.order = t.order;
-  const places = rankOrders([...emitters, ...ribbons, ...trailRibbons, ...trails, ...trails.map(t => t.emitter), ...meshEmitters.map(m => m.emitter)]);
+  const places = rankOrders([...emitters, ...ribbons, ...trailRibbons, ...trails, ...trails.map(t => t.emitter), ...meshEmitters.map(m => m.emitter), ...bodies]);
   for (const f of flashEmitters) f.order = places;
-  const importedTextures = nameImportedTextures([...emitters, ...ribbons, ...trails.map(t => t.emitter)], doc.assets);
-  const textures = [...new Set([...emitters.map(e => e.textureFile), ...ribbons.map(b => b.textureFile)].filter((x): x is string => !!x))];
+  const importedTextures = nameImportedTextures([...emitters, ...ribbons, ...trails.map(t => t.emitter), ...bodies], doc.assets);
+  const textures = [...new Set([...emitters.map(e => e.textureFile), ...ribbons.map(b => b.textureFile), ...bodies.map(b => b.textureFile)].filter((x): x is string => !!x))];
   report.push({ level: 'info', item: 'scale', only: 'unreal', message: `1 m = ${CM_PER_METER} cm. Axis mapping: ue.x=src.x*100, ue.y=src.z*100, ue.z=src.y*100 (our +Y up -> Unreal +Z up). The NiagaraSystem's origin is the Source anchor: place or attach the actor at the caster / nozzle.` });
   return { ok: true, value: {
     name: safeName(doc.name || 'Effect'), durationTicks: plan.value.durationTicks, ticksPerSecond: 60,
-    emitters, ribbons, ...(trails.length ? { trails } : {}), ...(meshEmitters.length ? { meshEmitters } : {}), ...(flashes.length ? { flashes, flashEmitters } : {}), ...(trailRibbons.length ? { trailRibbons } : {}), ...(shake.length ? { shake } : {}), lights, textures, ...(Object.keys(importedTextures).length ? { importedTextures } : {}), report, sourceHeightCm: r3(origin[1] * CM_PER_METER),
+    emitters, ribbons, ...(trails.length ? { trails } : {}), ...(meshEmitters.length ? { meshEmitters } : {}), ...(bodies.length ? { bodies } : {}), ...(flashes.length ? { flashes, flashEmitters } : {}), ...(trailRibbons.length ? { trailRibbons } : {}), ...(shake.length ? { shake } : {}), lights, textures, ...(Object.keys(importedTextures).length ? { importedTextures } : {}), report, sourceHeightCm: r3(origin[1] * CM_PER_METER),
   } };
 }

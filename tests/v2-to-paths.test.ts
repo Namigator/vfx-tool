@@ -192,11 +192,6 @@ test('invalid reachable settings return addressed errors', () => {
   const missing = errorsOf(compilePathPreview(chain(d => { find(d, 'node-target').params.anchorId = 'nowhere'; }), 0));
   assert.ok(missing.some(e => e.nodeId === 'node-target' && e.fieldPath?.endsWith('.params.anchorId')));
 
-  const rd = withRibbons([], [['n-line', 'paths']], [edge('e-w', 'node-schedule', 'window', 'n-rib0', 'window')]);
-  find(rd, 'node-schedule').params.mode = 'repeat';
-  const repeat = errorsOf(compilePathPreview(rd, 0));
-  assert.ok(repeat.some(e => e.nodeId === 'node-schedule' && e.code === 'INVALID_VALUE'));
-
   for (const bad of [-1, 1.5, Number.NaN]) {
     assert.equal(errorsOf(compilePathPreview(chain(), bad))[0].code, 'INVALID_VALUE');
   }

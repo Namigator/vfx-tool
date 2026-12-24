@@ -8,6 +8,24 @@ import { whenAssetUrl } from '../assets/assetUrls.ts';
 import type { MeshLayer } from '../graph/toParticles.ts';
 import { createBuiltinMesh, type BuiltinMesh } from './builtinMeshes.ts';
 
+/** An imported model's own look: its pictures side by side in one square atlas of grid × grid cells. The geometry's
+ *  `modelColor` attribute holds the base colour and, in alpha, the cell (-1 = plain colour). */
+export type ModelColours = { atlas: THREE.Texture | null; grid: number };
+
+const MODEL_CELL = 1024;
+function modelAtlas(pictures: THREE.Texture[]): ModelColours {
+  if (!pictures.length) return { atlas: null, grid: 1 };
+  const grid = Math.ceil(Math.sqrt(pictures.length)), canvas = document.createElement('canvas'), size = grid === 1 ? 2 * MODEL_CELL : MODEL_CELL;
+  canvas.width = canvas.height = grid * size;
+  const g = canvas.getContext('2d')!;
+  pictures.forEach((t, i) => g.drawImage(t.image as CanvasImageSource, (i % grid) * size, Math.floor(i / grid) * size, size, size));
+  const atlas = new THREE.CanvasTexture(canvas);
+  atlas.flipY = false; // glTF pictures start at the top left.
+  atlas.colorSpace = THREE.SRGBColorSpace;
+  atlas.anisotropy = 4;
+  return { atlas, grid };
+}
+
 function basePivot(g: THREE.BufferGeometry, base: boolean): THREE.BufferGeometry {
   if (!base) return g;
   g.computeBoundingBox();
@@ -19,6 +37,8 @@ export class PreviewAssets {
   readonly #onLoaded: () => void;
   readonly #onMeshLoaded: (placeholder: THREE.BufferGeometry, loaded: THREE.BufferGeometry) => void;
   #disposed = false;
+  /** Imported models still being read; their places show a placeholder until then. */
+  #modelsLoading = 0;
 
   /** `onLoaded`: something new can be drawn. `onMeshLoaded`: swap the placeholder an imported mesh was given. */
   constructor(renderer: THREE.WebGLRenderer, onLoaded: () => void, onMeshLoaded: (placeholder: THREE.BufferGeometry, loaded: THREE.BufferGeometry) => void) {
@@ -100,28 +120,40 @@ export class PreviewAssets {
 
   /**
    * Imported GLB for MeshRenderer: a small placeholder until the bytes are registered and parsed, then every
-   * mesh in the scene is flattened (world transforms applied) into one non-indexed position+normal geometry,
+   * mesh in the scene is flattened (world transforms applied) into one non-indexed geometry with UVs and model colours,
    * centred and fitted to ≈1 m like the included meshes (or, with `realScale`, kept at file units × realScale
    * meters), and swapped into the instanced meshes using it.
    */
   #importedMesh(sha256: string, key: string, base = false, realScale?: number): THREE.BufferGeometry {
     const placeholder = new THREE.OctahedronGeometry(0.15, 0);
-    whenAssetUrl(sha256, url => new GLTFLoader().load(url, gltf => {
+    whenAssetUrl(sha256, url => { this.#modelsLoading++; new GLTFLoader().load(url, gltf => {
+      this.#modelsLoading--;
       if (this.#disposed) return;
       gltf.scene.updateMatrixWorld(true);
-      const pos: number[] = [], nor: number[] = [];
+      const pos: number[] = [], nor: number[] = [], uvs: number[] = [], colours: number[] = [], pictures: THREE.Texture[] = [];
       gltf.scene.traverse(o => {
         const m = o as THREE.Mesh;
         if (!m.isMesh) return;
         let g = m.geometry.clone().applyMatrix4(m.matrixWorld);
         if (g.index) g = g.toNonIndexed();
         if (!g.getAttribute('normal')) g.computeVertexNormals();
+        const look = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial, uv = g.getAttribute('uv'), own = g.getAttribute('color'), base = look.color ?? new THREE.Color(1, 1, 1);
+        let cell = -1;
+        if (look.map?.image && uv) { cell = pictures.indexOf(look.map); if (cell < 0) cell = pictures.push(look.map) - 1; }
         for (const x of Array.from(g.getAttribute('position').array as ArrayLike<number>)) pos.push(x);
         for (const x of Array.from(g.getAttribute('normal').array as ArrayLike<number>)) nor.push(x);
+        for (let i = 0; i < g.getAttribute('position').count; i++) {
+          // The preview's pictures start at the bottom left, glTF's at the top left.
+          uvs.push(uv ? uv.getX(i) : 0, uv ? 1 - uv.getY(i) : 0);
+          colours.push(base.r * (own ? own.getX(i) : 1), base.g * (own ? own.getY(i) : 1), base.b * (own ? own.getZ(i) : 1), cell);
+        }
       });
       const merged = new THREE.BufferGeometry();
       merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       merged.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      merged.setAttribute('modelColor', new THREE.Float32BufferAttribute(colours, 4));
+      merged.userData.model = modelAtlas(pictures);
       merged.computeBoundingBox();
       const bb = merged.boundingBox!, size = new THREE.Vector3(), centre = new THREE.Vector3();
       bb.getSize(size); bb.getCenter(centre);
@@ -132,12 +164,13 @@ export class PreviewAssets {
       this.#onMeshLoaded(placeholder, merged);
       placeholder.dispose();
       this.#onLoaded();
-    }, undefined, () => { /* Unreadable bytes: the placeholder stays; import already validated the file. */ }));
+    }, undefined, () => { this.#modelsLoading--; /* Unreadable bytes: the placeholder stays; import already validated the file. */ }); });
     return placeholder;
   }
 
-  /** Every texture asked for so far has its image. */
+  /** Every texture and imported model asked for so far has arrived. */
   get ready(): boolean {
+    if (this.#modelsLoading > 0) return false;
     for (const t of this.#textures.values()) if (!t.image) return false;
     return !this.#noiseTex || !!this.#noiseTex.image; // Sprites that dissolve are invisible until the noise is there.
   }
@@ -145,7 +178,7 @@ export class PreviewAssets {
   dispose(): void {
     this.#disposed = true;
     for (const t of this.#textures.values()) t.dispose();
-    for (const g of this.#meshGeometries.values()) g.dispose();
+    for (const g of this.#meshGeometries.values()) { (g.userData.model as ModelColours | undefined)?.atlas?.dispose(); g.dispose(); }
     this.#envTexture?.dispose();
     this.#noiseTex?.dispose();
     this.#textures.clear();

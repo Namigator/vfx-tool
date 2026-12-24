@@ -109,7 +109,10 @@ async function main(): Promise<void> {
   if (q.get('label') === '1') msg.textContent = `${d.name} — tick ${tick}/${d.durationTicks}`;
   // Let sprite atlases finish loading and a few frames present before the screenshot is taken.
   await new Promise(r => setTimeout(r, 1200));
+  // Headless Chrome runs timers ahead of real work such as decoding a model's pictures; only network requests hold it back.
+  for (let i = 0; i < 500 && !vp.texturesReady(); i++) await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
   vp.seek(Math.min(tick, d.durationTicks - 1));
+  vp.measureFrame(); // waits for the GPU, which compiles a model's shader only now
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   if (failed) { await pending; return; }
   await report('ok');

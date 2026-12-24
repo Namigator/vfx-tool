@@ -818,6 +818,78 @@
       "thumbnail": "assets/sprites/preview.html"
     },
     {
+      "id": "paper-cloth",
+      "file": "paper-cloth.png",
+      "kind": "variants",
+      "cell": [
+        256,
+        256
+      ],
+      "columns": 2,
+      "rows": 2,
+      "meanColor": "#E4D9C3",
+      "greyFile": "paper-cloth.grey.png",
+      "lineProfile": [
+        [
+          0,
+          0.996
+        ],
+        [
+          0.01,
+          0.996
+        ],
+        [
+          0.02,
+          0.995
+        ],
+        [
+          0.03,
+          0.995
+        ],
+        [
+          0.045,
+          0.995
+        ],
+        [
+          0.065,
+          0.995
+        ],
+        [
+          0.09,
+          0.995
+        ],
+        [
+          0.13,
+          0.995
+        ],
+        [
+          0.2,
+          0.995
+        ],
+        [
+          0.35,
+          0.994
+        ],
+        [
+          0.6,
+          0.995
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "blend": "normal",
+      "usage": "pictures for 3D sheets: written page (0), talisman (1), woven cloth to tint (2), torn paper (3)",
+      "provenance": {
+        "origin": "authored",
+        "generator": "tools/bake-sprites.mjs",
+        "seed": "fixed seeds in the generator (deterministic bake)"
+      },
+      "license": "VFX Studio included asset (procedural, no third-party rights)",
+      "thumbnail": "assets/sprites/preview.html"
+    },
+    {
       "id": "sim-fireball",
       "file": "sim-fireball.png",
       "kind": "flipbook",

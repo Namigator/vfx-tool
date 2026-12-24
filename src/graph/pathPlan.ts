@@ -3,13 +3,21 @@
 import type { SpriteSheet } from '../assets/spriteLibrary.ts';
 import type { ColorValue, CurveValue } from '../model/types.ts';
 import type { PathData } from '../runtime/paths.ts';
+import type { Spanned } from '../runtime/spans.ts';
 import type { ColorGrade } from './recolor.ts';
 
-export type PathPreviewLayer = {
+/** A picture on a strip (SpriteTextured material): u along it, v across; one cell per strip, picked by its id when variant < 0. */
+export type StripPicture = {
+  sprite?: { sheet: SpriteSheet; variant: number };
+  /** 09 UV animation: scroll (UV/s) and noise distortion amplitude. */
+  uvAnim?: { scroll: [number, number]; distort: number };
+};
+
+export type PathPreviewLayer = StripPicture & {
   /** RibbonRenderer node ID. */
   nodeId: string;
-  /** Visible tick range [startTick, endTick); null when the window Schedule is disabled. */
-  window: { startTick: number; endTick: number } | null;
+  /** When it is visible; null when the window Schedule is disabled. */
+  window: Spanned | null;
   active: boolean;
   /** World-space paths at effectTick; empty when inactive. Consumers skip paths with < 2 points. */
   paths: PathData[];
@@ -19,10 +27,6 @@ export type PathPreviewLayer = {
   /** Fraction (0..0.5) of each path's arc length over which both ends taper and fade. */
   endFade: number;
   uvMode: 'stretch' | 'tile';
-  /** SpriteTextured material: library sheet mapped along the ribbon (u = arc, v = across); cell per path. */
-  sprite?: { sheet: SpriteSheet; variant: number };
-  /** 09 UV animation for textured ribbons: scroll (UV/s) and noise distortion amplitude. */
-  uvAnim?: { scroll: [number, number]; distort: number };
   uvTileLength: number;
   orientation: 'camera' | 'parallelTransport';
   renderOrderOffset: number;

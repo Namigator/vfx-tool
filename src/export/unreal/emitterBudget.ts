@@ -24,8 +24,10 @@ export function ribbonSlices(r: UeRibbon): number {
   return Math.min(most, r.maxSlices ?? most, shapeStarts(r).length);
 }
 
+/** Drawn with its picture; a sheet with a crossSection is drawn as that line instead (as the importer does). */
+const showsPicture = (r: UeRibbon): boolean => !!r.textureFile && !r.crossSection;
 const layersOf = (e: UnrealEffect): UeRibbon[] => [...e.ribbons, ...(e.trailRibbons ?? [])];
-const singles = (e: UnrealEffect): number => e.emitters.length + (e.flashEmitters?.length ?? 0) + e.lights.length + (e.trails?.length ?? 0);
+const singles = (e: UnrealEffect): number => e.emitters.length + (e.flashEmitters?.length ?? 0) + e.lights.length + (e.trails?.length ?? 0) + (e.bodies?.length ?? 0);
 export const ueEmitterCount = (e: UnrealEffect): number => singles(e) + layersOf(e).reduce((n, r) => n + ribbonSlices(r), 0);
 
 /** All layers of one blend mode in one: one mesh per moment, each path in its own style. A mesh draws its strips in the
@@ -71,8 +73,8 @@ export function fitEmitterBudget(e: UnrealEffect, budget = UE_MAX_EMITTERS): Unr
   if (before <= budget) return e;
   const { trails, baked } = bakeTrails(e);
   const { trails: _t, trailRibbons: _r, ...rest } = e;
-  const layers = [...layersOf(e), ...baked], blends = [...new Set(layers.map(r => r.blend))];
-  const fitted: UnrealEffect = { ...rest, ribbons: blends.map(b => mergeLayers(layers.filter(r => r.blend === b))), ...(trails.length ? { trails } : {}) };
+  const layers = [...layersOf(e), ...baked], pictures = layers.filter(showsPicture), plain = layers.filter(r => !showsPicture(r)), blends = [...new Set(plain.map(r => r.blend))];
+  const fitted: UnrealEffect = { ...rest, ribbons: [...blends.map(b => mergeLayers(plain.filter(r => r.blend === b))), ...pictures], ...(trails.length ? { trails } : {}) };
   const shapes = fitted.ribbons.map(ribbonSlices), room = budget - singles(fitted);
   let each = UE_MAX_MERGED_SLICES;
   while (each > MIN_SLICES && shapes.reduce((n, s) => n + Math.min(s, each), 0) > room) each--;

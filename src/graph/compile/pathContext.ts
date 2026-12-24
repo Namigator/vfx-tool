@@ -2,11 +2,16 @@
 import type { CurveValue, Vec3 } from '../../model/types.ts';
 import { TICKS_PER_SECOND } from '../../model/types.ts';
 import type { PathData } from '../../runtime/paths.ts';
-import { anchorResolver } from '../anchorResolve.ts';
+import { movingPointAt } from '../../runtime/movingPoint.ts';
+import { inverseTransformPoint } from '../../runtime/rotate.ts';
+import type { Spanned } from '../../runtime/spans.ts';
+import { anchorResolver, type AnchorResolver } from '../anchorResolve.ts';
 import { EFFECT_TIME_NODES } from '../effectTime.ts';
 import type { ExpandedNode } from '../expand.ts';
 import { evalSignal, isTimeVarying, SignalError, type SignalContext } from '../signals.ts';
-import { signalView, type GraphContext } from './graphContext.ts';
+import { Fail, signalView, type GraphContext } from './graphContext.ts';
+import { followerOf } from './particleProbe.ts';
+import { windowOf } from './windows.ts';
 
 /** Output port → paths. */
 export type NodeOutputs = Map<string, PathData[]>;
@@ -16,7 +21,9 @@ export type PathContext = GraphContext & {
   /** effectTick in seconds: the clock of every time-driven value. */
   seconds: number;
   signals: SignalContext;
-  staticAnchor(n: ExpandedNode): Vec3 | undefined;
+  anchors: AnchorResolver;
+  /** The document as given, before its keyed knobs were set to this tick: what depends on every tick is cached against it. */
+  source: unknown;
   /** Each node is evaluated once per compile, however many ribbons share it. */
   outputs: Map<string, NodeOutputs>;
   /** Nodes that already recorded their error; a second consumer gives up silently. */
@@ -25,10 +32,10 @@ export type PathContext = GraphContext & {
   spent: { paths: number; points: number; emitted: number };
 };
 
-export function pathContext(g: GraphContext, effectTick: number): PathContext {
+export function pathContext(g: GraphContext, effectTick: number, source: unknown): PathContext {
   return {
-    ...g, effectTick, seconds: effectTick / TICKS_PER_SECOND, outputs: new Map(), failed: new Set(), spent: { paths: 0, points: 0, emitted: 0 },
-    staticAnchor: anchorResolver({ ...g, anchors: g.doc.anchors }),
+    ...g, source, effectTick, seconds: effectTick / TICKS_PER_SECOND, outputs: new Map(), failed: new Set(), spent: { paths: 0, points: 0, emitted: 0 },
+    anchors: anchorResolver({ ...g, anchors: g.doc.anchors }),
     signals: signalView(g, nodeId => {
       const n = g.nodes.get(nodeId);
       if (n?.node.type === 'Constant') return g.num(n, 'value');
@@ -37,12 +44,30 @@ export function pathContext(g: GraphContext, effectTick: number): PathContext {
   };
 }
 
-export function anchorInto(c: PathContext, n: ExpandedNode, port: string): Vec3 {
+/** Where an anchor input is at this tick: one point, or one per path when a PathFollower carries it. */
+export function anchorInto(c: PathContext, n: ExpandedNode, port: string): Vec3[] {
   const id = n.node.id, a = c.only(id, port);
-  if (!a || (a.node.type !== 'Anchor' && a.node.type !== 'OffsetAnchor') || (a.node.type === 'Anchor' && !a.effectiveEnabled)) {
-    return c.fail('MISSING_REFERENCE', `Required input "${port}" of "${id}" needs an enabled Anchor or OffsetAnchor (a disabled Anchor acts absent).`, id);
+  if (!a || !['Anchor', 'OffsetAnchor', 'PathFollower'].includes(a.node.type) || (a.node.type !== 'OffsetAnchor' && !a.effectiveEnabled)) {
+    return c.fail('MISSING_REFERENCE', `Required input "${port}" of "${id}" needs an enabled Anchor, OffsetAnchor or PathFollower (a disabled one acts absent).`, id);
   }
-  return c.staticAnchor(a) ?? c.fail('MISSING_REFERENCE', `Anchor chain into "${id}.${port}" does not resolve to an existing document anchor.`, a.node.id);
+  const points = c.anchors.points(a, f => followerAt(c, f));
+  return points.length ? points : c.fail('MISSING_REFERENCE', `Anchor chain into "${id}.${port}" does not resolve to an existing document anchor or a running PathFollower.`, a.node.id);
+}
+
+/** When a node with a window input is on: the whole effect while unconnected, null when its Schedule is disabled. */
+export function windowInto(c: PathContext, n: ExpandedNode): Spanned | null {
+  const id = n.node.id, duration = c.doc.durationTicks, s = c.only(id, 'window');
+  if (!s) return { startTick: 0, endTick: duration };
+  if (s.node.type !== 'Schedule') return c.fail('UNKNOWN_NODE', `${n.node.type} "${id}" window source "${s.node.id}" (${s.node.type}) is not supported; use a Schedule.`, id);
+  if (!s.effectiveEnabled) return null;
+  c.noDrivenParams(s, []);
+  return windowOf(c, s) ?? { startTick: duration, endTick: duration };
+}
+
+function followerAt(c: PathContext, f: ExpandedNode): Vec3[] {
+  const r = followerOf(c.source, f.node.id);
+  if (!r.ok) { c.errors.push(...r.errors); throw new Fail('follower'); }
+  return r.value.map(t => inverseTransformPoint(c.doc.rootTransform, movingPointAt(t, c.effectTick)));
 }
 
 /**

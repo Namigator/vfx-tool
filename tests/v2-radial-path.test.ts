@@ -112,15 +112,8 @@ test('compiler: root transform applies once; disabled RadialPath is empty', () =
   assert.deepEqual(off.value.layers[0].paths, []);
 });
 
-test('compiler: invalid length range and connected window are addressed errors', () => {
+test('compiler: an invalid length range is an addressed error', () => {
   const bad = compilePathPreview(radialDoc({ lengthMin: 3, lengthMax: 1 }), 0);
   assert.equal(bad.ok, false);
   if (!bad.ok) assert.ok(bad.errors.some(e => e.nodeId === 'n-rad'));
-
-  const d = radialDoc();
-  d.graphs[0].nodes.push(node('n-sch', 'Schedule'));
-  d.graphs[0].edges.push(edge('e-rw', 'n-sch', 'window', 'n-rad', 'window'));
-  const w = compilePathPreview(d, 0);
-  assert.equal(w.ok, false);
-  if (!w.ok) assert.ok(w.errors.some(e => e.nodeId === 'n-rad' && /window/.test(e.message)));
 });

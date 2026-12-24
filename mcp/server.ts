@@ -35,6 +35,7 @@ import { FAMILIES } from '../src/core/types.ts';
 import { createL01AudioDocument } from '../src/graph/audioFixtures.ts';
 import { compileParticlePreview } from '../src/graph/toParticles.ts';
 import { compilePathPreview } from '../src/graph/toPaths.ts';
+import { exportFiles } from '../src/export/exportFiles.node.ts';
 import { robloxEffectFrom } from '../src/export/roblox/fromPlan.ts';
 import { writeRbxmx } from '../src/export/roblox/rbxmx.ts';
 import { effectPlayerSource } from '../src/export/roblox/playerSource.node.ts';
@@ -63,6 +64,7 @@ import { createMeshAsset } from '../src/assets/importMesh.ts';
 import { buildPack, readPack, type PackAsset } from '../src/model/vfxpack.ts';
 import { FEEDBACK_KINDS, feedbackLink, sendFeedback } from '../src/feedback.ts';
 import { tidyLayout } from '../src/model/tidyLayout.ts';
+import { spansOf } from '../src/runtime/spans.ts';
 
 export type VfxServerOptions = { root?: string; editorUrl?: string; chromePath?: string };
 
@@ -450,9 +452,9 @@ ${formatMigrationReport(report)}`);
     if (p.ok) {
       for (const f of p.value.presentation.flashes) out.push(`screen flash ${f.nodeId}: ticks ${f.tick}-${f.tick + f.durationTicks}, alpha ${f.alpha}, colour ${f.color.srgb}`);
       for (const i of p.value.presentation.impulses) out.push(`camera shake ${i.nodeId}: ticks ${i.tick}-${i.tick + i.durationTicks}, translation ${i.translation} m, rotation ${i.rotation} rad`);
-      for (const l of p.value.lights) out.push(`light ${l.nodeId}: ticks ${l.startTick}-${l.endTick}, intensity ${l.intensity}, range ${l.range} m${l.track ? ', moving' : ''}`);
+      for (const l of p.value.lights) out.push(`light ${l.nodeId}: ticks ${spansOf(l).map(s => `${s.startTick}-${s.endTick}`).join(', ')}, intensity ${l.intensity}, range ${l.range} m${l.track ? ', moving' : ''}`);
     }
-    if (p.ok) for (const f of p.value.followers) out.push(f.pathCount > 1 ? `travel ${f.nodeId}: follows ${f.pathCount} paths (${f.speedMode ? 'speed' : 'duration'} mode), arrivals at ticks ${[...new Set(f.travels.map(t => f.startTick + t))].sort((x, y) => x - y).join(', ')}` : `travel ${f.nodeId}: ${f.lengthMeters.toFixed(2)} m in ${f.travelTicks} ticks = ${(f.lengthMeters / (f.travelTicks / 60)).toFixed(1)} m/s (${f.speedMode ? 'speed' : 'duration'} mode)`);
+    if (p.ok) for (const f of p.value.followers) out.push(f.pathCount > 1 ? `travel ${f.nodeId}: follows ${f.pathCount} paths (${f.speedMode ? 'speed' : 'duration'} mode), arrivals at ticks ${[...new Set(f.flights.flatMap(start => f.travels.map(t => start + t)))].sort((x, y) => x - y).join(', ')}` : `travel ${f.nodeId}: ${f.lengthMeters.toFixed(2)} m in ${f.travelTicks} ticks = ${(f.lengthMeters / (f.travelTicks / 60)).toFixed(1)} m/s (${f.speedMode ? 'speed' : 'duration'} mode)${f.flights.length > 1 ? `, flown ${f.flights.length} times from ticks ${f.flights.join(', ')}` : ''}`);
     const cut = truncationWarning(d);
     if (cut) out.push(`WARNING: ${cut.message}`);
     if (hasAudio) { const a = compileAudio(d, { samples: loadSoundsNode(soundsUsed(d)) }); out.push(a.ok ? `audio OK: ${a.value.kind}, peak ${a.value.mix.postPeak.toFixed(3)}${a.value.mix.severeLimiting ? ' (SEVERE LIMITING)' : ''}` : `audio FAILED:\n${fmtErrors(a.errors)}`); }
@@ -495,12 +497,7 @@ ${formatMigrationReport(report)}`);
   // Imported bytes live beside the mirrored documents (work/mcp/assets/<sha256>.<ext>), which is where the
   // capture page and the editor's ?doc= loader look for a document's bundle assets.
   const assetDir = join(root, 'work', 'mcp', 'assets');
-  /** Where an engine export's texture lies on disk: the included library, or the user's own image (WebP has no converter here). */
-  const textureOnDisk = (d: EffectDocumentV2, file: string, imported: Record<string, string> = {}): string | undefined => {
-    const a = imported[file] ? d.assets.find(x => x.sha256 === imported[file]) : undefined;
-    const f = !imported[file] ? join(root, 'assets', 'sprites', file) : a?.source.kind === 'bundle' && a.mime !== 'image/webp' ? join(root, 'work', 'mcp', a.source.path) : '';
-    return f && existsSync(f) ? f : undefined;
-  };
+  const filesOf = (d: EffectDocumentV2) => exportFiles(d, root, join(root, 'work', 'mcp'));
   tool('vfx_import_texture', 'Import a PNG/static WebP/JPEG (path relative to the project) as a document texture or flipbook asset (≤16 MiB, ≤4096 px; grid 1..16). Optionally set it on a Material: color/mask → template SpriteTextured + textureAsset; normal → normalAsset (lit meshes); noise → noiseAsset (dissolve pattern). Returns the asset id. vfx_add_asset_component then inserts a ready-made component using it.', {
     docId: z.string(), path: z.string(), role: z.enum(['color', 'mask', 'normal', 'noise']).optional(), rows: z.number().int().min(1).max(16).optional(), columns: z.number().int().min(1).max(16).optional(), materialId: z.string().optional(),
   }, async ({ docId, path, role, rows, columns, materialId }) => {
@@ -592,7 +589,7 @@ ${formatMigrationReport(report)}`);
       return `Replaced ${asset.provenance.originalFilename} with ${name} (new asset ${r.value.asset.id}; ${uses} use(s) updated).`;
     });
   });
-  tool('vfx_import_mesh', 'Import a self-contained .glb (project path; ≤20 MiB, ≤50k triangles, no animation/cameras/lights) as a mesh asset; optionally set it on a MeshRenderer (meshAsset). By default the model is fitted to ≈1 m; with MeshRenderer importedSize "real" it keeps file units × importScale meters. Particle size × Scale multiplies either.', {
+  tool('vfx_import_mesh', 'Import a self-contained .glb (project path; ≤20 MiB, ≤50k triangles, no animation/cameras/lights) as a mesh asset; optionally set it on a MeshRenderer (3D particles) or PropMesh (one object, also along a path), wearing its own colours and pictures (modelColors). By default the model is fitted to ≈1 m; with importedSize "real" it keeps file units × importScale meters. Particle size × Scale (PropMesh: Width and Length) multiplies either.', {
     docId: z.string(), path: z.string(), rendererId: z.string().optional(), importScale: z.number().positive().max(1000).optional(),
   }, async ({ docId, path, rendererId, importScale }) => {
     const bytes = new Uint8Array(readFileSync(safeProjectPath(path)));
@@ -605,8 +602,8 @@ ${formatMigrationReport(report)}`);
       if (!d.assets.some(a => a.id === asset.id)) d.assets.push(asset);
       if (rendererId) {
         const m = rootGraph(d).nodes.find(n => n.id === rendererId);
-        if (!m || m.type !== 'MeshRenderer') throw new Error(`"${rendererId}" is not a MeshRenderer in the root graph.`);
-        m.params.meshAsset = asset.id;
+        if (!m || !['MeshRenderer', 'PropMesh'].includes(m.type)) throw new Error(`"${rendererId}" is not a MeshRenderer or PropMesh in the root graph.`);
+        Object.assign(m.params, { meshAsset: asset.id, modelColors: true });
       }
       return `Imported ${asset.provenance.originalFilename} (${summary.triangles} triangles, id ${asset.id})${rendererId ? `; set on ${rendererId}` : ''}.`;
     });
@@ -632,7 +629,7 @@ ${formatMigrationReport(report)}`);
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
-    const r = robloxEffectFrom(d);
+    const r = robloxEffectFrom(d, filesOf(d).imported);
     if (!r.ok) return bad(r.message);
     const idsFile = join(root, 'work', 'roblox', 'asset-ids.json');
     const assetIds: Record<string, string> = existsSync(idsFile) ? JSON.parse(readFileSync(idsFile, 'utf8')) : {};
@@ -650,7 +647,7 @@ ${md}`);
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
-    const r = unrealEffectFrom(d);
+    const r = unrealEffectFrom(d, filesOf(d).imported);
     if (!r.ok) return bad(r.message);
     const g = godotSceneFrom(r.value);
     const outDir = safeProjectPath(path ?? `work/godot/${docId}`);
@@ -661,8 +658,8 @@ ${md}`);
     for (const f of g.files) writeFileSync(join(outDir, f.path), f.text);
     const missing: string[] = [];
     for (const t of g.textures) {
-      const f = textureOnDisk(d, t, r.value.importedTextures);
-      if (f) writeFileSync(join(outDir, 'Textures', t), readFileSync(f)); else missing.push(t);
+      const bytes = filesOf(d).texture(t, r.value.importedTextures);
+      if (bytes) writeFileSync(join(outDir, 'Textures', t), bytes); else missing.push(t);
     }
     const counts = (lvl: string) => g.report.filter(x => x.level === lvl).length;
     return ok(`Wrote ${outDir}/ (${g.name}.tscn, README.md, report.md, ${g.textures.length - missing.length} texture(s)). ${r.value.emitters.length} emitters, ${r.value.lights.length} lights; ${counts('approximated')} approximations, ${counts('dropped')} left out.${missing.length ? ` Missing textures: ${missing.join(', ')}.` : ''}`);
@@ -672,7 +669,7 @@ ${md}`);
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
-    const r = unrealEffectFrom(d);
+    const r = unrealEffectFrom(d, filesOf(d).imported);
     if (!r.ok) return bad(r.message);
     const { effect, report, files: extra } = unityEffectFrom(r.value);
     const outDir = safeProjectPath(path ?? `work/unity/${docId}`);
@@ -683,8 +680,8 @@ ${md}`);
     for (const f of extra) { mkdirSync(join(outDir, f.path, '..'), { recursive: true }); writeFileSync(join(outDir, f.path), f.text); }
     const missing: string[] = [];
     for (const t of effect.textures) {
-      const f = textureOnDisk(d, t, r.value.importedTextures);
-      if (f) writeFileSync(join(outDir, 'Textures', t), readFileSync(f)); else missing.push(t);
+      const bytes = filesOf(d).texture(t, r.value.importedTextures);
+      if (bytes) writeFileSync(join(outDir, 'Textures', t), bytes); else missing.push(t);
     }
     const counts = (lvl: string) => report.filter(x => x.level === lvl).length;
     return ok(`Wrote ${outDir}/ (effect.unity.json, README.md, report.md, ${effect.textures.length - missing.length} texture(s)). ${effect.emitters.length} emitters, ${effect.lights.length} lights, ${effect.ribbons.length} ribbons; ${counts('approximated')} approximations, ${counts('dropped')} left out.${missing.length ? ` Missing textures: ${missing.join(', ')}.` : ''}`);
@@ -694,15 +691,15 @@ ${md}`);
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
-    const r = unrealEffectFrom(d);
+    const r = unrealEffectFrom(d, filesOf(d).imported);
     if (!r.ok) return bad(r.message);
     const e = r.value;
     const outDir = safeProjectPath(path ?? `work/unreal/${docId}`);
     mkdirSync(outDir, { recursive: true });
     const textureBytes = new Map<string, Uint8Array>();
     for (const t of e.textures) {
-      const f = textureOnDisk(d, t, e.importedTextures);
-      if (f) textureBytes.set(t, new Uint8Array(readFileSync(f)));
+      const bytes = filesOf(d).texture(t, e.importedTextures);
+      if (bytes) textureBytes.set(t, bytes);
     }
     const files = buildUnrealPackage(e, textureBytes);
     for (const f of files) {

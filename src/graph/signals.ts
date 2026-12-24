@@ -15,8 +15,8 @@ export type SignalContext = {
   param(id: string, parameter: string): ParameterValue;
   /** Node output feeding `nodeId.port`, if any. */
   source(nodeId: string, port: string): { nodeId: string; port: string } | undefined;
-  /** Schedule window feeding a Time node's `window` input, in ticks. */
-  window(nodeId: string): { startTicks: number; durationTicks: number } | undefined;
+  /** Schedule window feeding a Time node's `window` input, in ticks: the opening running (or last run) at `tick`. */
+  window(nodeId: string, tick: number): { startTicks: number; durationTicks: number } | undefined;
   /** Once-per-cast value of a constant value node (Constant, RandomRange, PublicParameter). */
   constant(nodeId: string): number;
 };
@@ -47,7 +47,7 @@ export function evalSignal(ctx: SignalContext, nodeId: string, port: string, sec
     case 'Oscillator':
       try { return effectTimeValue(n.type, p, seconds); } catch (e) { throw new SignalError(`${n.type} "${nodeId}": ${e instanceof Error ? e.message : String(e)}`, nodeId, 'curve'); }
     case 'Time': {
-      const w = ctx.window(nodeId);
+      const w = ctx.window(nodeId, Math.round(seconds * TICKS_PER_SECOND * 1e6) / 1e6);
       if (port === 'effectSeconds' || !w) return port === 'progress' && !w ? 0 : seconds;
       const local = seconds - w.startTicks / TICKS_PER_SECOND;
       if (port === 'localSeconds') return Math.max(0, local);

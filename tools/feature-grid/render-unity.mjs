@@ -3,11 +3,13 @@
 // into work/feature-grid/unity-pkg/<id>/ (effect.unity.json, Textures/, report.json), then renders them all in ONE
 // batch Unity launch (VfxStudioCapture -vfxBatch) with the grid camera -> work/feature-grid/unity/<id>.png.
 //   node --experimental-strip-types tools/feature-grid/render-unity.mjs [id-filter]
-// Needs Unity (VFX_UNITY_EXE) and Unity Hub RUNNING (its licensing client holds the entitlement; else exit 198).
+// Needs Unity (VFX_UNITY_EXE). Exit 198 = no licence: start Unity Hub once (it ran without the Hub on 2026-12-24).
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { unrealEffectFrom } from '../../src/export/unreal/fromPlan.ts';
+import { exportFiles } from '../../src/export/exportFiles.node.ts';
+import { writeTextures } from '../export-textures.mjs';
 import { unityEffectFrom } from '../../src/export/unity/fromUnreal.ts';
 import { CAMERA, CASES, DEFAULT_TICK, STAGE } from './cases.mjs';
 
@@ -25,17 +27,17 @@ const cam = [...u(CAMERA.position), ...u(CAMERA.target), CAMERA.fov].map(v => +v
 
 const lines = [], names = {};
 for (const c of CASES) {
-  if (only && !c.id.includes(only)) continue;
+  if (only && !only.split(',').some(x => c.id.includes(x))) continue;
   const docFile = join(G, 'docs', `${c.id}.json`);
   if (!existsSync(docFile)) { console.log(`skip ${c.id} (no doc)`); continue; }
   const pkg = join(G, `${COL}-pkg`, c.id);
   rmSync(pkg, { recursive: true, force: true }); mkdirSync(join(pkg, 'Textures'), { recursive: true });
-  const r = unrealEffectFrom(JSON.parse(readFileSync(docFile, 'utf8')));
+  const d = JSON.parse(readFileSync(docFile, 'utf8')), { imported, texture } = exportFiles(d, ROOT, join(G, 'docs')), r = unrealEffectFrom(d, imported);
   if (!r.ok) { writeFileSync(join(pkg, 'report.json'), JSON.stringify({ exportError: r.message })); console.log(`EXPORT FAIL ${c.id}: ${r.message}`); continue; }
   const { effect, report, files } = unityEffectFrom(r.value);
   writeFileSync(join(pkg, 'effect.unity.json'), JSON.stringify(effect));
   writeFileSync(join(pkg, 'report.json'), JSON.stringify({ report, counts: { emitters: effect.emitters.length, ribbons: effect.ribbons.length, lights: effect.lights.length } }));
-  for (const t of effect.textures) copyFileSync(join(ROOT, 'assets', 'sprites', t), join(pkg, 'Textures', t));
+  writeTextures(join(pkg, 'Textures'), effect.textures, t => texture(t, r.value.importedTextures));
   for (const f of files) { mkdirSync(join(pkg, f.path, '..'), { recursive: true }); writeFileSync(join(pkg, f.path), f.text); }
   const tick = c.tick ?? DEFAULT_TICK;
   names[c.id] = { file: `${effect.name.replace(/[^A-Za-z0-9_-]/g, '_')}-t${tick}.png` };

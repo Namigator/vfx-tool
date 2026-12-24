@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { robloxEffectFrom } from '../src/export/roblox/fromPlan.ts';
+import { exportFiles } from '../src/export/exportFiles.node.ts';
 import { writeRbxmx } from '../src/export/roblox/rbxmx.ts';
 import { effectPlayerSource } from '../src/export/roblox/playerSource.node.ts';
 import { reportMarkdown } from '../src/export/roblox/report.ts';
@@ -20,7 +21,7 @@ for (const arg of docs) {
   const [named, path] = arg.includes('=') ? arg.split('=') : [undefined, arg];
   const doc = JSON.parse(readFileSync(path, 'utf8'));
   const name = named ?? String(doc.name ?? 'Effect').replace(/[^A-Za-z0-9]/g, '');
-  const r = robloxEffectFrom(doc);
+  const r = robloxEffectFrom(doc, exportFiles(doc, ROOT, dirname(resolve(path))).imported);
   if (!r.ok) { console.error(`${name}: ${r.message}`); process.exitCode = 1; continue; }
   writeFileSync(join(out, `${name}.rbxmx`), writeRbxmx(r.value, { assetIds, playerSource: effectPlayerSource() }));
   writeFileSync(join(out, `${name}.report.md`), reportMarkdown(r.value, assetIds));

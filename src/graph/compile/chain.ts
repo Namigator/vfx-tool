@@ -3,7 +3,7 @@ import type { CurveValue, ParameterValue } from '../../model/types.ts';
 import type { ExpandedNode } from '../expand.ts';
 import type { Chain, ParticleContext } from './particleContext.ts';
 
-const FORCE_TYPES = ['Gravity', 'Drag', 'NoiseForce', 'Attract', 'Vortex', 'GroundCollision'];
+const FORCE_TYPES = ['Gravity', 'Drag', 'NoiseForce', 'Attract', 'Vortex', 'PathFlow', 'GroundCollision'];
 
 /** undefined: nothing is connected or the Emitter is disabled, so there is nothing to draw. */
 export function chainInto(c: ParticleContext, rendererId: string): Chain | undefined {

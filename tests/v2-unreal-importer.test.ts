@@ -10,6 +10,7 @@ import { unrealEffectFrom } from '../src/export/unreal/fromPlan.ts';
 import { buildUnrealPackage } from '../src/export/unreal/package.ts';
 
 const importer = readFileSync(new URL('../integrations/unreal/VfxStudioImporter/Source/VfxStudioImporter/Private/VfxNiagaraImporter.cpp', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const stackInputs = readFileSync(new URL('../integrations/unreal/VfxStudioImporter/Source/VfxStudioImporter/Private/VfxStackInputs.cpp', import.meta.url), 'utf8');
 const section = (start: string, end: string) => {
   const a = importer.indexOf(start), b = importer.indexOf(end, a + start.length);
   assert.ok(a >= 0 && b > a, `importer section ${start}`);
@@ -54,7 +55,7 @@ for (const component of ['helix-beam', 'arc-beam', 'light-pulse']) {
     const mesh = section('UStaticMesh* BuildRibbonMesh(', 'struct FRibbonSlice');
     assert.match(mesh, /GetStaticMaterials\(\)\.Add\(FStaticMaterial\(Mat,/);
     assert.match(mesh, /MinFadePoints = 17/); // Two-point Pulse/core strips need nonzero interior alpha.
-    const renderer = section('void BuildRibbonEmitter(', 'TArray<UNiagaraNodeFunctionCall\*> OrderedModules(');
+    const renderer = section('void BuildRibbonEmitter(', 'bool OverrideOnNode(');
     assert.match(renderer, /NewObject<UNiagaraMeshRendererProperties>/);
     assert.match(renderer, /M\.Mesh = S\.Mesh/);
     assert.match(renderer, /AddRenderer\(MeshR, Inst\.Version\)/);
@@ -106,16 +107,19 @@ for (const count of [1, 3]) {
     assert.match(position, /Data->bLocalSpace = true/);
     assert.match(position, /ParticleUpdateScript/);
     assert.match(position, /TEXT\("Particles.Position"\)/);
-    assert.match(position, /SetSourceTrackCurve\(Dyn, TEXT\("Input Position"\), Track\)/);
-    const curve = section('bool SetSourceTrackCurve(', 'bool SetTrailSourceTrack(');
-    assert.match(curve, /TEXT\("Engine.System.Age"\)/);
-    assert.match(curve, /Pair\[0\]->AsNumber\(\) \/ 60\.0/);
+    assert.match(position, /SetTickCurve\(Dyn, TEXT\("Input Position"\), Track\)/);
+    assert.match(stackInputs, /EffectAge = TEXT\("Engine.System.Age"\)/);
+    assert.match(stackInputs, /SetVectorCurve\(Fn, Input, Track, EffectAge, 1\.0 \/ 60\.0\)/);
     const sprites = section('// Material: an MIC over', 'System->RequestCompile(true)');
     assert.match(sprites, /Cast<UNiagaraSpriteRendererProperties>/);
     assert.match(sprites, /Sprite->Material = MIC/);
     assert.ok(sprites.indexOf('ApplySpriteSourceTrack(Data, E)') > sprites.indexOf('ApplyForces(Data, E)'));
   });
 }
+
+test('Unreal mesh particles keep the corner order of the file, or they show their inside', () => {
+  assert.match(section('UStaticMesh* BuildObjMesh(', 'if (!FacesV.Num())'), /FacesV\.Add\(FIntVector\(Vi\[0\], Vi\[1\], Vi\[2\]\)\)/);
+});
 
 test('Unreal literal overrides replace dynamic links; sprite modes read exported centimetre ranges and HDR gain', () => {
   const override = section('bool OverrideOnNode(', '/** Adds a stock module');
@@ -131,7 +135,7 @@ test('Unreal literal overrides replace dynamic links; sprite modes read exported
 test('Unreal burst windows stop spawning without killing live particles; baked beams initialize unit mesh scale', () => {
   const window = section('void SetEmitterWindow(', 'bool ApplyPositionTrack(');
   assert.match(window, /TEXT\("Inactive Response"\), TEXT\("NewEnumerator0"\)/);
-  const beam = section('void BuildRibbonEmitter(', 'TArray<UNiagaraNodeFunctionCall*> OrderedModules(');
+  const beam = section('void BuildRibbonEmitter(', 'bool OverrideOnNode(');
   assert.match(beam, /TEXT\("Mesh Scale Mode"\), TEXT\("NewEnumerator3"\)/);
   assert.match(beam, /TEXT\("Mesh Uniform Scale"\), F, TEXT\("1\.0"\)/);
   assert.match(beam, /TEXT\("Color Mode"\), TEXT\("NewEnumerator1"\)/);
@@ -175,7 +179,8 @@ test('Unreal many-particle trails: baked from the editor simulation into trailRi
 });
 
 test('re-importing builds into the old mesh asset after loading it (saving read the old file over the new mesh)', () => {
-  const open = section('UStaticMesh* OpenStaticMesh(', 'FVector JsonVec3(');
+  const assets = readFileSync('integrations/unreal/VfxStudioImporter/Source/VfxStudioImporter/Private/VfxAssets.cpp', 'utf8'), bodies = readFileSync('integrations/unreal/VfxStudioImporter/Source/VfxStudioImporter/Private/VfxBodies.cpp', 'utf8');
+  const open = assets.slice(assets.indexOf('UStaticMesh* VfxAssets::OpenStaticMesh('), assets.indexOf('void VfxAssets::FinishStaticMesh('));
   assert.ok(open.indexOf('FullyLoad()') < open.indexOf('NewObject<UStaticMesh>'));
-  assert.equal(importer.split('NewObject<UStaticMesh>').length - 1, 1, 'every mesh goes through OpenStaticMesh');
+  assert.equal((importer + bodies + assets).split('NewObject<UStaticMesh>').length - 1, 1, 'every mesh goes through OpenStaticMesh');
 });

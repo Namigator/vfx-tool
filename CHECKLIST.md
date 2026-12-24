@@ -105,12 +105,13 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Roblox real meshes: the 11 built-in meshes uploaded, MeshIds resolved (Asset Delivery), exported as MeshParts; ids shipped in src/export/roblox/assets.ts so the deployed editor uses them too · [SAW] work/compare/rbx-meshes2.png, rbx-rocks-mat.png · 2026-10-30
 - [x] Unreal screen flash: huge camera-facing sprite, depth-test-off flash material, opacity linearised (IR flashEmitters) · [SAW] grid screen-flash (mean 37 vs editor 33) · 2026-10-30
 - [x] Unreal many-particle trails (sparks) baked from the editor simulation into ribbon frames (IR trailRibbons) · [SAW] grid particle-trail · 2026-10-30
-- [x] Godot vortex: editor swirl sampled into a GPUParticlesAttractorVectorField3D (16³ texture) · [SAW] g-vortex-gain.png (x20 probe swirls) + grid OK · 2026-10-30
+- [x] Godot vortex swirls like the editor · [SAW] work/clips/strips/godot-e.png · 2026-12-24 (the 2026-10-30 tick was wrong: it pushed everything one way)
 - [x] Godot tumbling mesh pieces: random rotation per particle in the draw-pass vertex shader · [SAW] work/compare/g-mesh-zoom.png · 2026-10-30
 - [x] Unreal attract motes stay around the orb (no clumps jumping far away) · [RAN] motion-diff Pulse 19 -> 4 jump frames, [SAW] pu-cmp · 2026-11-02
 - [x] Unreal Charge motes last to the end (not gone at tick 70) · [SAW] tick 100 side by side, lit area 0.14x -> 0.80x · 2026-11-02
 - [x] Unreal beams/rings change shape smoothly (no 12-17 tick snaps) · [RAN] stutter scan: Arc every 3 ticks like editor, Helix every ~4 · 2026-11-02
-- [ ] BROKEN Unreal attract motes barely move toward the orb (pull near zero; stopped after 4 tries, see STATE) · [SAW] pu-v2 · 2026-11-02
+- [x] Unreal particles are pulled to a point, also while it moves · [SAW] grid attract and pull-moving, work/clips/strips/unreal-d.png · 2026-12-24
+- [ ] Unreal Charge and Pulse with the new pull · untested
 - [x] Roblox side-by-side video of the 10 Arcane effects · [RAN] work/video/roblox-vs-editor.mp4, all 10 synced · 2026-11-02
 - [ ] BACKLOG Roblox Charge motes spread 2x wider (no attraction force in Roblox), Bolt/Orb white sparkles around the head · [SAW] rb-mid · 2026-11-02
 
@@ -141,3 +142,27 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] Camera shake in exports (Godot, Unity, Roblox) · [PROXY] tests only, not seen in motion · 2026-12-23
 - [ ] Your own imported textures arrive in Unity, Unreal and Godot exports · [PROXY] package contents tested, not opened in an engine · 2026-12-23
 - [ ] BACKLOG Slash crescent cannot be duplicated in one effect (1034 connections, the limit is 1024) · 2026-12-23
+
+## 3D objects on paths, paper and cloth (2026-12-24)
+
+- [x] Godot export of 3D objects on paths, pictures, paper and flag, 8 scenes · [SAW] beside the editor · 2026-12-24
+- [x] Editor: 3D objects ride paths, wear pictures, bend like paper or cloth · [SAW] paper and imported lantern on a path · 2026-12-24
+- [x] Unity export of the same 8 scenes, shape and motion; lit colours are paler than the editor · [SAW] work/clips/strips/unity-a.png, unity-b.png · 2026-12-24
+- [x] Unreal export of 3D objects on paths: paper, pictures, colours, imported lantern, the right way out · [SAW] zoomed, work/clips/strips/z.png · 2026-12-24 (an earlier tick was wrong: they showed their inside)
+- [ ] Roblox export of bending sheets as strips · numbers tested only, never seen in Roblox
+- [x] Imported 3D model with its own picture and colours flies along a path, editor and Godot · [SAW] work/clips/strips/model.png · 2026-12-24
+- [x] The same imported model in Unity · [SAW] work/clips/strips/unity-a.png · 2026-12-24
+- [ ] BACKLOG Imported models with see-through pictures (cut-out leaves) draw those parts black, or solid in Unity · found by reading the code · 2026-12-24
+- [x] Moving points work as aim, force centre and path ends, editor and Godot · [SAW] pull-moving, aim-moving, watch-moving · 2026-12-24
+- [x] Repeating schedules restart everything they drive, editor and Godot · [SAW] repeat-flight, repeat-rings · 2026-12-24
+- [x] A swarm of particles follows a path (Path flow), editor and Godot · [SAW] swarm-spiral, swarm-papers, swarm-split · 2026-12-24
+- [x] Pictures on trails, and looping pictures on single sprites, editor and Godot · [SAW] trail-picture, trail-picture-swarm, sprite-loop · 2026-12-24
+- [x] Swarm on a path, pictures on trails, looping pictures, repeating flight in Unreal · [SAW] work/clips/strips/unreal-b.png · 2026-12-24
+- [x] Sparks pulled to, aimed at or from a moving point in Unreal · [SAW] unreal-c.png, unreal-d.png · 2026-12-24
+- [x] Forces that switch on or change halfway, editor, Godot, Unity and Unreal · [SAW] force-time in godot-e.png, unity-d.png, unreal-d.png · 2026-12-24
+- [x] A jet that pulses keeps its separate puffs in Unreal · [SAW] repeat-rings in unreal-d.png · 2026-12-24
+- [ ] BACKLOG Unreal: rings show two small breaks · [SAW] repeat-rings in unreal-d.png · 2026-12-24
+- [ ] BACKLOG Godot: particles pulled with drag overshoot the moving point a little (Godot slows them linearly) · [SAW] pull-moving in godot-e.png · 2026-12-24
+- [ ] BACKLOG Unreal: a flying trail with a picture or a repeating flight stops a little short of its head (one shape per ~4 frames, limit 24) · [SAW] · 2026-12-24
+- [x] Moving points, repeating schedules, swarm on a path, pictures on trails and looping pictures in Unity · [SAW] unity-a.png, unity-b.png, unity-d.png · 2026-12-24
+- [ ] The same five in Roblox · numbers tested only, never seen in Roblox

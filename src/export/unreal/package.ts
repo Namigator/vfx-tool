@@ -1,7 +1,8 @@
 // Writes the Unreal export as a folder package: <name>/effect.json (IR), <name>/Textures/*.png, <name>/README.md,
-// <name>/report.md. Pure data in (no filesystem access here) so it works from both mcp/server.ts (Node fs) and the
+// <name>/Bodies/*.bin (baked 3D objects), <name>/report.md. Pure data in (no filesystem access here) so it works from both mcp/server.ts (Node fs) and the
 // editor (fetch + File System/download); callers supply the texture bytes already resolved.
 import type { UnrealEffect } from './types.ts';
+import { unrealBodies } from './bodyFrames.ts';
 import { forUnreal } from './forUnreal.ts';
 import { reportMarkdown } from './report.ts';
 import { builtinMeshObj, isBuiltinMesh } from '../meshObj.ts';
@@ -17,6 +18,7 @@ export function readmeMarkdown(e: UnrealEffect): string {
     '## Contents',
     '- `effect.json` — the engine-neutral IR (emitters, ribbons, lights, curves) the importer reads.',
     '- `Textures/*.png` — the sprite sheets referenced by the effect.',
+    '- `Bodies/*.bin` — moving 3D objects (things on paths, paper, cloth, imported models), if any.',
     '- `report.md` — every approximation or drop versus the VFX Studio preview.',
     '',
     '## Import steps',
@@ -46,9 +48,9 @@ export function readmeMarkdown(e: UnrealEffect): string {
 
 /** Assembles the package files; `textureBytes` maps sheet filename -> PNG bytes (caller resolves from disk/fetch). */
 export function buildUnrealPackage(shared: UnrealEffect, textureBytes: Map<string, Uint8Array>): UnrealPackageFile[] {
-  const e = forUnreal(shared);
+  const fitted = forUnreal(shared), { bodies, files: vertexFiles, report } = unrealBodies(fitted.bodies ?? []), e = { ...fitted, report: [...fitted.report, ...report] };
   const files: UnrealPackageFile[] = [
-    { path: 'effect.json', bytes: JSON.stringify(e, null, 2) },
+    { path: 'effect.json', bytes: JSON.stringify({ ...e, bodies }, null, 2) }, ...vertexFiles,
     { path: 'README.md', bytes: readmeMarkdown(e) },
     { path: 'report.md', bytes: reportMarkdown(e) },
   ];

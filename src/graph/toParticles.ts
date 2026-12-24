@@ -10,9 +10,9 @@ import { anchorResolver } from './anchorResolve.ts';
 import { lightBudgetError, particleBudgetError } from './compile/budget.ts';
 import { chainFrom } from './compile/chain.ts';
 import { emitterDescriptor } from './compile/emitter.ts';
-import { followerTravelList, warnUnevenArrivals } from './compile/followers.ts';
+import { followerTracks, followerTravelList, warnUnevenArrivals } from './compile/followers.ts';
 import { Fail, openGraph, rejectAudio, signalView } from './compile/graphContext.ts';
-import type { ParticleContext } from './compile/particleContext.ts';
+import type { ParticleContext, Track } from './compile/particleContext.ts';
 import { compilePresentation } from './compile/presentation.ts';
 import { compileBillboard, compileSprite } from './compile/sinks/billboard.ts';
 import { compileLight } from './compile/sinks/light.ts';
@@ -34,7 +34,23 @@ export function compileParticlePreview(input: unknown, options: ParticlePreviewO
   return !options.descriptorTracks && hasKeyframes(input) ? compileKeyframed(input, options, compileOnce) : compileOnce(input, options);
 }
 
+/** World positions per tick of every path a PathFollower walks (paths hung on a moving point ask this). */
+export function compileFollower(input: unknown, nodeId: string): ValidationResult<Track[]> {
+  const opened = openParticles(input, { audioHandled: true });
+  if (!opened.ok) return opened;
+  const c = opened.value;
+  let tracks: Track[] = [];
+  try { tracks = followerTracks(c, c.nodes.get(nodeId) ?? c.fail('MISSING_REFERENCE', `PathFollower "${nodeId}" is not in the expanded graph.`, nodeId)); } catch (e) { if (!(e instanceof Fail)) throw e; }
+  return c.errors.length ? { ok: false, errors: c.errors } : { ok: true, value: tracks, warnings: c.warnings };
+}
+
 function compileOnce(input: unknown, options: ParticlePreviewOptions = {}): ValidationResult<ParticlePreviewPlan> {
+  const opened = openParticles(input, options);
+  if (!opened.ok) return opened;
+  return options.probeParticles !== undefined ? probeChain(opened.value, options.probeParticles) : compileEffect(opened.value);
+}
+
+function openParticles(input: unknown, options: ParticlePreviewOptions): ValidationResult<ParticleContext> {
   const opened = openGraph(input, { name: 'point preview', shapeNodes: true, valueNodes: true, stopOnDriven: false });
   if (!opened.ok) return opened;
   const g = opened.value;
@@ -42,11 +58,11 @@ function compileOnce(input: unknown, options: ParticlePreviewOptions = {}): Vali
   const c: ParticleContext = {
     ...g, options, transform: g.doc.rootTransform, tracks: new Map(),
     signals: signalView(g, id => g.values.valueOf(g.nodes.get(id)!)),
-    staticAnchor: anchorResolver({ ...g, anchors: g.doc.anchors }),
+    anchors: anchorResolver({ ...g, anchors: g.doc.anchors }),
     plan: { systems: [], layers: [], trails: [], lights: [], meshes: [] },
     descriptorOf: (chain, depth) => emitterDescriptor(c, chain, depth),
   };
-  return options.probeParticles !== undefined ? probeChain(c, options.probeParticles) : compileEffect(c);
+  return { ok: true, value: c, warnings: [] };
 }
 
 function compileEffect(c: ParticleContext): ValidationResult<ParticlePreviewPlan> {

@@ -35,9 +35,7 @@ the node when you click an error.
 |---|---|
 | `Emitter burst is nonzero but no trigger is connected` | Continuous: `burst: 0` + `rate` + a Schedule `window`. Burst: connect `Schedule.start` (or another event) to `Emitter.trigger`. |
 | `The effect ends at tick N but parts are still visible until tick M` | `vfx_set_document { durationTicks: M }`, or end emission earlier. Knob edits lengthen automatically; manual edits don't. |
-| `A repeating Schedule window is not supported by the … preview` | Use `mode: "window"` or `"once"`; for repeated bursts use `repeat` on a Schedule that *triggers* bursts. |
 | `Emitter aim anchor coincides with the emitter position` | Source and Target are at the same point (or the aim anchor is the emitter's own anchor). Move one. |
-| `ParticleTrail draws untextured ribbons in the preview; use a SpriteUnlit material` | Give the trail its own Material with template SpriteUnlit. |
 | `N point lights are active at tick T; the limit is …` | Shorten or merge light windows. |
 | `BranchPath … would create up to N branches` / `Path preview would evaluate N paths/points` | Lower branch counts or path samples. |
 | `"param" is a structural … parameter and cannot be bound/connected` | Structural parameters (shape, counts that change the graph) can't be knobs or links; set them directly. |

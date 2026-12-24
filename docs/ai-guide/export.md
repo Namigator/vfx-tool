@@ -112,6 +112,8 @@ Roblox flipbooks must be 2×2, 4×4 or 8×8; other grids play as a single image.
 |---|---|
 | Velocity stretch | Squash on velocity-parallel particles |
 | Trails behind many particles | stretched velocity-aligned particles |
+| Picture on a trail | stretched along the Trail (one cell of its sheet); it does not flow |
+| Swarm on a path (PathFlow) | small groups of particles, each on an emitter that rides the path |
 | Over-life curves | NumberSequence / ColorSequence, max 20 keys |
 | Keyframed knobs | the first key's value (not animated) |
 | Forces that change over time | full strength |
@@ -162,10 +164,8 @@ ue.Z = src.Y * 100      (our up -> Unreal's up)
 ```
 
 Keep X, swap Y and Z, scale metres to centimetres. This also flips handedness correctly (a right-handed source
-becomes Unreal's left-handed frame), so shapes and windings come through unmirrored. The one place this needs a
-manual check is a **signed rotation about a single axis** — a vortex/curl force's swirl direction: the exporter keeps
-the authored sign, and the report flags every vortex export so you can flip the axis in Niagara if the swirl looks
-mirrored. The NiagaraSystem's origin is the **Source** anchor (the caster / nozzle): place or attach the actor
+becomes Unreal's left-handed frame), so shapes and windings come through unmirrored, and the importer turns a vortex
+the same way round as the editor. The NiagaraSystem's origin is the **Source** anchor (the caster / nozzle): place or attach the actor
 there.
 
 ### Importing it: the VfxStudioImporter plugin
@@ -196,12 +196,11 @@ What the importer actually builds today (seen in UE 5.8 on the flamethrower, lig
 
 | VFX Studio | In Unreal (Niagara) today |
 |---|---|
-| Spawn rate over time | the window's peak rate, emitting only inside the window (Emitter State: once, delayed to the start, lasting the window); ramps inside the window are flattened |
+| Spawn rate over time | **exact**: a rate that changes or pauses is a stepped curve on Spawn Rate, inside the emitting window (Emitter State: once, delayed to the start, lasting the window) |
 | Bursts (up to 32, at the emitter's position) | one Spawn Burst Instantaneous each, timed exactly |
 | Bursts at their own positions (smoke/embers born at flame deaths), up to 16 | one emitter per burst, there |
 | Even more bursts | a stream with the same total that visits the burst places in order |
 | A rate and bursts on one emitter | two emitters |
-| A rate that changes over time | its average (same number of particles) |
 | Lifetime, speed range, direction and cone spread, gravity/acceleration, drag | kept (burst emitters get the Shape Location / Add Velocity / Gravity / Drag modules their template lacks) |
 | Opacity over life | **exact**: written into the templates' Scale Alpha curve |
 | Size over life | **exact**: a Scale Sprite Size module with a size curve over life (particles are born at the curve's first size) |
@@ -210,10 +209,15 @@ What the importer actually builds today (seen in UE 5.8 on the flamethrower, lig
 | Velocity-stretched sprites | velocity-aligned sprites, length = width x stretch |
 | Untextured (procedural) sprites | the built-in soft-glow sheet's tight cell |
 | Emitters that start away from Source (smoke at the target...) | kept: Shape Location offset (the importer turns on its Offset Mode switch, which the stock template ships off) |
-| Curl noise, attraction, vortex, ground collision | stock Curl Noise / Point Attraction (no falloff, particles reaching the core die) / Vortex / Collision modules before the force solver; the vortex has no distance falloff in Niagara, so far particles swirl a little harder |
+| Attraction and vortex | **exact**: the editor's own formula as a custom expression on the particle velocity, before the force solver; centres and axes that move are curves, particles reaching the core die |
+| Curl noise, ground collision | stock Curl Noise and Collision modules (Unreal's own noise pattern) |
+| Forces that change strength over time | **exact**: a stepped curve multiplies the force |
 | Keyframed knobs | their tick-0 value |
 | Lights | one single-particle emitter each with a Niagara Light renderer: colour x peak intensity, radius, on/off timing, intensity track as its brightness over life (exponent falloff) |
-| Ribbons (lightning, streams, rings) | baked into static meshes (each path a cross of two strips, its width, end fade and per-path opacity): one mesh per shape the layer takes, up to 24 per layer, with the flicker kept as opacity; past 24, neighbouring shapes share one; no texture |
+| Ribbons (lightning, streams, rings) | baked into static meshes (each path a cross of two strips, its width, end fade and per-path opacity): one mesh per shape the layer takes, up to 24 per layer, with the flicker kept as opacity; past 24, neighbouring shapes share one; pictures are drawn, except lightning sheets, which become their straightened line |
+| Pictures on trails | baked from the editor into up to 24 shapes, like ribbons |
+| Swarm on a path (PathFlow) | the path as a curve that carries each particle; sprites and meshes that point along their motion use their own drift, not the path |
+| 3D objects on a path, bent paper and cloth, pictures on meshes, imported GLB | one static mesh holding every moment, shown one at a time by its material |
 | More than 50 Niagara emitters (each held ribbon shape counts as one; lightning, water, wind, lances, slash crescent) | all beams and single-head trails of one blend mode share one layer of up to 48 shapes, each strip keeping its own colour and soft edge. 74 emitters needed 9 GB of memory to import, 207 never finished |
 | Light position | kept (a light at the target lights the target) |
 | Mesh particles, screen flash | exported; approximations are in report.md |
@@ -251,11 +255,13 @@ writes `<name>.tscn`, `Textures/*.png`, `README.md` and `report.md`, plus `ribbo
 | Curl noise | turbulence with a small influence (check the look) |
 | Velocity-stretched sprites, flat sprites from a sheet | kept, drawn by a small bundled shader that faces them like the editor and picks each particle's cell |
 | Trail behind one moving source | baked per frame in `ribbons.json`, like beams |
-| Trails behind many particles | `RibbonTrailMesh` on a second emitter with the same seed |
+| Trails behind many particles | `RibbonTrailMesh` on a second emitter with the same seed (with a picture: baked in `ribbons.json`) |
+| Swarm on a path (PathFlow) | a speed curve that adds up to the path; every particle gets the average lifetime |
+| 3D objects on a path, bent paper and cloth, pictures on meshes, imported GLB | kept, drawn by `vfx_bodies.gd` |
 | Burning-edge dissolve | a plain fade that ends at the same moment |
 | Rim glow | left out |
 | Beams/ribbons (lightning, streams, rings) | every path (trunk + branches) with its flicker/decay, baked per frame in `ribbons.json`, drawn by the bundled `vfx_ribbons.gd` as camera-facing strips; no distortion |
-| Mesh particles, attraction, vortex, ground collision | exported (meshes as OBJ, the vortex as a sampled vector field); approximations are in report.md |
+| Mesh particles, attraction, vortex, ground collision | exported (meshes as OBJ, the vortex as sampled vector fields, finer toward its axis); approximations are in report.md |
 | Screen flash | exported |
 | Forces that change over time, sprites that fade at the floor or draw over everything, spin over life | kept |
 | Camera shake | kept (`CameraShake` node, `vfx_shake.gd`): sideways and up/down, fades out from 20 to 60 m; `strength = 0` turns it off |

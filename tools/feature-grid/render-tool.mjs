@@ -17,7 +17,7 @@ mkdirSync(out, { recursive: true });
 const only = process.argv[2];
 let bad = 0;
 for (const c of CASES) {
-  if (only && !c.id.includes(only)) continue;
+  if (only && !only.split(',').some(x => c.id.includes(x))) continue;
   const tick = c.tick ?? DEFAULT_TICK;
   if (!existsSync(join(ROOT, `work/feature-grid/docs/${c.id}.json`))) { console.log(`skip ${c.id} (no doc; run build-docs)`); continue; }
   for (const glow of [1, 0]) {

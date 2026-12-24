@@ -9,6 +9,7 @@
 // Ticks are 60 per second, like the editor. The prefab origin is the Source anchor (same as the Godot export), so
 // placing the prefab at a caster's hand plays the effect from there.
 
+import type { UnityBody } from './bodies.ts';
 import type { ReportItem } from '../report.ts';
 
 export type UnityReportItem = ReportItem;
@@ -47,8 +48,13 @@ export type UnityEmitter = {
   /** Curl-noise acceleration amplitude (m/s²) and spatial frequency (1/m). */
   noiseAmplitude: number;
   noiseFrequency: number;
+  /** Path flow: how fast a path carries the particle (m/s, 3 numbers per key) over its life; empty = none. */
+  flowKeysT: number[];
+  flowKeysSpeed: number[];
   hasAttract: boolean;
   attractPosition: number[];
+  /** Centres and axes that move: value per tick, changed ticks only (3 floats per tick); empty = the fixed one. */
+  attractTrackTicks: number[]; attractTrackPositions: number[]; vortexTrackTicks: number[]; vortexTrackPositions: number[]; vortexAxisTicks: number[]; vortexAxisValues: number[];
   /** m/s² toward the point. */
   attractStrength: number;
   /** Particles reaching this distance die (0 = never). */
@@ -106,6 +112,8 @@ export type UnityEmitter = {
   attachToSource: boolean;
   /** 1 = the emitter axis follows the source track motion, -1 = against it (axisMode motionForward / motionBackward), 0 = fixed. */
   followMotion: number;
+  /** Emission axis per tick while it aims at or from something moving, changed ticks only; empty = `direction`. */
+  axisTicks: number[]; axisValues: number[];
   /** Moving spawn origin (projectiles): position per tick, changed ticks only (3 floats per tick). */
   trackTicks: number[];
   trackPositions: number[];
@@ -176,6 +184,8 @@ export type UnityEffect = {
   lights: UnityLight[];
   ribbons: UnityRibbon[];
   textures: string[];
+  /** Baked 3D objects: paths, paper and cloth, pictures, imported models. */
+  bodies: UnityBody[];
   /** Mesh files under Meshes/ (OBJ, written next to effect.unity.json by every exporter: see unityEffectFrom's files). */
   meshes: string[];
   /** Screen flashes (the IR's): sRGB colour, alpha fading linearly to 0 over durationTicks from tick. */

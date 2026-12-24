@@ -133,7 +133,7 @@ export function TexturePanel({ document: doc, graphId, selectedNodeId, onEdit, m
   const gi = doc.graphs.findIndex(g => g.id === graphId);
   const ni = gi < 0 || !selectedNodeId ? -1 : doc.graphs[gi].nodes.findIndex(n => n.id === selectedNodeId);
   const material = ni >= 0 && doc.graphs[gi].nodes[ni].type === 'Material' ? doc.graphs[gi].nodes[ni] : undefined;
-  const meshRenderer = ni >= 0 && doc.graphs[gi].nodes[ni].type === 'MeshRenderer' ? doc.graphs[gi].nodes[ni] : undefined;
+  const meshRenderer = ni >= 0 && ['MeshRenderer', 'PropMesh'].includes(doc.graphs[gi].nodes[ni].type) ? doc.graphs[gi].nodes[ni] : undefined;
   const models = doc.assets.filter(a => a.kind === 'mesh');
 
   const importFile = async (f: File) => {
@@ -150,7 +150,7 @@ export function TexturePanel({ document: doc, graphId, selectedNodeId, onEdit, m
     setStatus(`Imported ${f.name} (${header.width}×${header.height}${flip ? `, ${flip.columns}×${flip.rows} flipbook` : ''})${stored.ok ? '' : ` — not saved locally: ${stored.message}`}.`);
   };
 
-  /** GLB import (10-ASSETS): validated, stored locally, listed in the document; "Use on selected MeshRenderer" applies it. */
+  /** GLB import (10-ASSETS): validated, stored locally, listed in the document; "Use on selected" applies it to a MeshRenderer or PropMesh. */
   const importModel = async (f: File) => {
     setStatus(`Reading ${f.name}…`);
     const bytes = new Uint8Array(await f.arrayBuffer());
@@ -165,7 +165,7 @@ export function TexturePanel({ document: doc, graphId, selectedNodeId, onEdit, m
   };
   const useModel = (assetId: string, name: string) => {
     if (!meshRenderer) return;
-    onEdit(`Use model ${name} on ${meshRenderer.label}`, [{ op: 'set', path: ['graphs', gi, 'nodes', ni, 'params', 'meshAsset'], value: assetId }]);
+    onEdit(`Use model ${name} on ${meshRenderer.label}`, [{ op: 'set', path: ['graphs', gi, 'nodes', ni, 'params', 'meshAsset'], value: assetId }, { op: 'set', path: ['graphs', gi, 'nodes', ni, 'params', 'modelColors'], value: true }]);
   };
 
   const useOn = (assetId: string, name: string, role: string) => {
@@ -186,7 +186,7 @@ export function TexturePanel({ document: doc, graphId, selectedNodeId, onEdit, m
           <input type="number" min={1} max={16} value={grid.rows} aria-label="Flipbook rows" onChange={e => { const rows = Math.max(1, Math.min(16, Math.round(Number(e.currentTarget.value) || 1))); setGrid(g => ({ ...g, rows })); }} /></label>
         <button type="button" onClick={() => fileRef.current?.click()} title="PNG, static WebP or JPEG; up to 16 MiB and 4096 px">Import texture…</button>
         <input ref={fileRef} type="file" accept="image/png,image/webp,image/jpeg" hidden onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) { clearPending(); setPending({ file: f, url: URL.createObjectURL(f) }); setStatus(''); } }} />
-        <label title="File units → meters, used when a MeshRenderer's Imported size is 'real' (0.01 for a model made in centimetres)">Model scale <input type="number" min={0.001} max={1000} step="any" value={meshScale} aria-label="Model import scale"
+        <label title="File units → meters, used when the node's Imported size is 'real' (0.01 for a model made in centimetres)">Model scale <input type="number" min={0.001} max={1000} step="any" value={meshScale} aria-label="Model import scale"
           onChange={e => { const v = Number(e.currentTarget.value); if (v > 0 && v <= 1000) setMeshScale(v); }} /></label>
         <button type="button" onClick={() => meshRef.current?.click()} title="Self-contained .glb (glTF 2.0), up to 20 MiB and 50k triangles; no animation">Import 3D model…</button>
         <input ref={meshRef} type="file" accept=".glb,model/gltf-binary" hidden onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void chooseModel(f); }} />
@@ -220,7 +220,7 @@ export function TexturePanel({ document: doc, graphId, selectedNodeId, onEdit, m
             <strong>{pendingModel.file.name}</strong>
             <span>{pendingModel.summary.triangles} triangles · {pendingModel.summary.meshes} mesh(es) · {pendingModel.summary.materials} material(s)</span>
             {pendingModel.preview && (() => { const [x, y, z] = pendingModel.preview.size, m = (v: number) => (v * meshScale).toFixed(v * meshScale < 1 ? 3 : 2);
-              return <span>Size {x.toFixed(2)} × {y.toFixed(2)} × {z.toFixed(2)} file units = {m(x)} × {m(y)} × {m(z)} m at Model scale {meshScale} (used when a MeshRenderer's Imported size is "real"; "fit" makes it ≈1 m).</span>; })()}
+              return <span>Size {x.toFixed(2)} × {y.toFixed(2)} × {z.toFixed(2)} file units = {m(x)} × {m(y)} × {m(z)} m at Model scale {meshScale} (used when the node's Imported size is "real"; "fit" makes it ≈1 m).</span>; })()}
             {pendingModel.error && <span className="pv2-muted">Could not picture it ({pendingModel.error}); it passed the import checks.</span>}
             <span>
               <button type="button" onClick={() => { const f = pendingModel.file; setPendingModel(null); void importModel(f); }}>Add model</button>
@@ -255,7 +255,7 @@ export function TexturePanel({ document: doc, graphId, selectedNodeId, onEdit, m
             <li key={a.id}>
               <span>{missingIds.includes(a.id) && <strong className="pv2-warn">MISSING </strong>}{a.provenance.originalFilename} · 3D model</span>
               {assetButtons(a)}
-              <button type="button" disabled={!meshRenderer} onClick={() => useModel(a.id, a.provenance.originalFilename)} title={meshRenderer ? `Draw ${meshRenderer.label} particles as this model` : 'Select a MeshRenderer node first'}>Use on selected MeshRenderer</button>
+              <button type="button" disabled={!meshRenderer} onClick={() => useModel(a.id, a.provenance.originalFilename)} title={meshRenderer ? `Draw ${meshRenderer.label} as this model` : 'Select a MeshRenderer or PropMesh node first'}>Use on selected 3D node</button>
             </li>
           ))}
         </ul>

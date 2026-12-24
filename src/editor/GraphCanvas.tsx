@@ -105,8 +105,9 @@ function summary(n: NodeDefinition): string {
     case 'Material': return [p.template === 'SpriteTextured' ? (p.textureAsset ? 'imported texture' : p.sprite) : 'plain', p.blend].filter(Boolean).join(' · ');
     case 'Anchor': return String(p.anchorId ?? '');
     case 'PathFollower': return num('speed') ? `${num('speed')} m/s` : `${num('durationTicks') ?? ''} ticks`;
+    case 'PathFlow': return num('durationTicks') ? `${num('durationTicks')} ticks` : 'whole life';
     case 'PointLight': return `intensity ${num('intensity') ?? ''}`;
-    case 'MeshRenderer': return String(p.meshAsset ? 'imported model' : p.mesh ?? '');
+    case 'MeshRenderer': case 'PropMesh': return String(p.meshAsset ? 'imported model' : p.mesh ?? '');
     default: return '';
   }
 }

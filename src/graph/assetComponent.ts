@@ -59,7 +59,7 @@ export function assetComponentPrefix(asset: AssetReference): string {
 /** The ready-made component for an imported asset, or why there is none (e.g. sound, which is parked). */
 export function assetComponent(asset: AssetReference): ComponentTemplate | string {
   const name = asset.provenance.originalFilename, id = assetComponentPrefix(asset);
-  if (asset.kind === 'mesh') return debris(id, `${name} pieces`, `A burst of ${name} pieces at Target that tumble, fall and bounce.`, { meshAsset: asset.id, importedSize: 'fit' }, { roughness: 0.6 });
+  if (asset.kind === 'mesh') return debris(id, `${name} pieces`, `A burst of ${name} pieces at Target that tumble, fall and bounce.`, { meshAsset: asset.id, importedSize: 'fit', modelColors: true }, { roughness: 0.6 });
   if (asset.kind === 'texture' || asset.kind === 'flipbook') {
     switch (asset.colorSpace) {
       case 'normal': return debris(id, `Rocks with ${name}`, `Lit rocks at Target with ${name} as their normal map (surface relief).`, { mesh: 'rock-a' }, { normalAsset: asset.id, tint: { srgb: '#8A7A6A', alpha: 1 } });

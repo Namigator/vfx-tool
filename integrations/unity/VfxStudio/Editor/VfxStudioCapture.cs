@@ -55,10 +55,14 @@ namespace VfxStudio.EditorTools
         {
             Directory.CreateDirectory(outDir);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            // The editor's stage light: AmbientLight 0.6 + HemisphereLight (sky #bfd0ff, ground #3a3128) 0.8, as a trilight
-            // ambient in linear values (lit mesh particles were near-black under the former dim flat ambient). No sky reflections.
+            // The editor's stage light: AmbientLight 0.6 + HemisphereLight (sky #bfd0ff, ground #3a3128) 0.8 as a trilight ambient,
+            // and its key light. three.js divides a light by pi where Unity does not, hence / Pi. No sky reflections.
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            Color L(float r, float g, float b) => new Color(Mathf.LinearToGammaSpace(r), Mathf.LinearToGammaSpace(g), Mathf.LinearToGammaSpace(b));
+            Color L(float r, float g, float b) => new Color(Mathf.LinearToGammaSpace(r / Mathf.PI), Mathf.LinearToGammaSpace(g / Mathf.PI), Mathf.LinearToGammaSpace(b / Mathf.PI));
+            var key = new GameObject("Key light").AddComponent<Light>();
+            key.type = LightType.Directional; key.color = new Color(1f, 0.957f, 0.902f); key.intensity = Mathf.LinearToGammaSpace(0.7f * 2.6f / Mathf.PI); // 0.7: the editor's tone mapping holds highlights back
+            key.shadows = LightShadows.None;
+            key.transform.rotation = Quaternion.LookRotation(-new Vector3(3f, 6f, -4f)); // the editor's (3, 6, 4), Z mirrored
             RenderSettings.ambientSkyColor = L(1.02f, 1.10f, 1.40f); RenderSettings.ambientEquatorColor = L(0.82f, 0.86f, 1.01f); RenderSettings.ambientGroundColor = L(0.63f, 0.62f, 0.62f);
             RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
             RenderSettings.skybox = null;
@@ -68,6 +72,9 @@ namespace VfxStudio.EditorTools
             var floorMat = new Material(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline ? Shader.Find("Universal Render Pipeline/Lit") : Shader.Find("Standard")); // Standard draws magenta under URP
             floorMat.color = new Color(0.063f, 0.075f, 0.102f); // the editor's ground, 0x10131a
             floorMat.SetFloat("_Glossiness", 0f); floorMat.SetFloat("_Smoothness", 0f);
+            // The editor's floor is not lit by the key light, only by the effect: it glows by what the ambient above no longer gives.
+            floor.layer = 4; key.cullingMask = ~(1 << 4);
+            floorMat.EnableKeyword("_EMISSION"); floorMat.SetColor("_EmissionColor", new Color(0.0035f, 0.0049f, 0.0098f));
             floor.GetComponent<Renderer>().sharedMaterial = floorMat;
 
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);

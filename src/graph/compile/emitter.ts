@@ -1,41 +1,43 @@
 // One particle chain (Emitter + InitialProperties + forces) → the descriptor the simulation runs, in world space.
 import type { CurveValue, Vec3 } from '../../model/types.ts';
 import { TICKS_PER_SECOND } from '../../model/types.ts';
+import type { MovingPoint } from '../../runtime/movingPoint.ts';
 import type { ParticleBurst, ParticleEmitterDescriptor, ParticleRate } from '../../runtime/particles.ts';
 import { rotate, transformPoint } from '../../runtime/rotate.ts';
 import { lifeCurveError } from '../../render/billboardLife.ts';
 import type { ExpandedNode } from '../expand.ts';
 import { DEFAULT_PREVIEW_SIZE } from '../particlePlan.ts';
-import { compilePathPreview } from '../toPaths.ts';
 import { burstsOf, isParticleEvent } from './bursts.ts';
 import { enabledSchedule, triggersOf } from './events.ts';
-import { trackFields, tracksOf } from './followers.ts';
+import { trackFields } from './followers.ts';
 import { forceOperators } from './forces.ts';
 import type { Chain, ParticleContext } from './particleContext.ts';
+import { pathsInto } from './pathInput.ts';
+import { aimsBetween, placeOf, type Place } from './places.ts';
+import { windowOf } from './windows.ts';
 
 export function emitterDescriptor(c: ParticleContext, chain: Chain, depth: number): ParticleEmitterDescriptor {
   const em = chain.emitter, id = em.node.id, scale = c.transform.scale;
   const shape = c.param(em, 'shape') as string;
   checkInputs(c, chain, shape);
 
-  const anchor = c.only(id, 'anchor'), triggers = triggersOf(c, id), tracks = tracksOf(c, anchor);
-  const still = anchor && !tracks.length ? c.staticAnchor(anchor) : undefined;
+  const anchor = c.only(id, 'anchor'), triggers = triggersOf(c, id), place = placeOf(c, anchor), tracks = place?.tracks ?? [];
   // Particle events and arrivals bring their own position; a Schedule cue does not.
   const positioned = triggers.length > 0 && c.into(id, 'window').length === 0 && c.param(em, 'useEventPosition') === true
     && triggers.every(t => isParticleEvent(t.node) || t.node.node.type === 'PathFollower');
-  if (!tracks.length && !still && !positioned && shape !== 'path') {
+  if (!place && !positioned && shape !== 'path') {
     c.report('MISSING_REFERENCE', 'Emitter needs an enabled Anchor (or OffsetAnchor) referencing an existing document anchor on its anchor input (Schedule events carry no position; particle events do when Use event position is on).', id);
   }
 
-  const bursts = burstsOf(c, em, depth), rate = rateOf(c, em), operators = forceOperators(c, chain.forces);
-  const source = transformPoint(c.transform, still ?? [0, 0, 0]);
-  const speed = { min: c.num(em, 'speedMin') * scale, max: c.num(em, 'speedMax') * scale }, { axis, velocity } = launchOf(c, em, source);
+  const bursts = burstsOf(c, em, depth), rate = rateOf(c, em), first = firstEmission(bursts, rate), operators = forceOperators(c, chain.forces, first);
+  const source = tracks[0]?.positions[0] ?? place?.still ?? transformPoint(c.transform, [0, 0, 0]);
+  const speed = { min: c.num(em, 'speedMin') * scale, max: c.num(em, 'speedMax') * scale }, { axis, axes, velocity } = launchOf(c, em, place ?? { still: source, tracks: [] });
   const size = chain.initial ? { min: c.num(chain.initial, 'sizeMin'), max: c.num(chain.initial, 'sizeMax') } : DEFAULT_PREVIEW_SIZE;
   const ticks = (seconds: number) => Math.max(1, Math.floor(seconds * TICKS_PER_SECOND + 0.5));
   const d: ParticleEmitterDescriptor = {
     documentSeed: c.doc.seed, durationTicks: c.doc.durationTicks, emitterId: id, randomStreamId: em.node.randomStreamId,
     shape: (shape === 'path' ? 'point' : shape) as ParticleEmitterDescriptor['shape'],
-    sourcePosition: tracks.length ? [...tracks[0].positions[0]] as Vec3 : source,
+    sourcePosition: [...source] as Vec3,
     initialVelocity: { kind: 'vector', value: velocity },
     bursts,
     lifetimeTicks: { min: ticks(c.num(em, 'lifetimeMin')), max: ticks(c.num(em, 'lifetimeMax')) },
@@ -44,16 +46,17 @@ export function emitterDescriptor(c: ParticleContext, chain: Chain, depth: numbe
     ...(rate ? { rate } : {}), ...trackFields(tracks), ...(chain.initial ? spinOf(c, chain.initial) : {}),
   };
 
-  const shaped = shape !== 'path' && (shape !== 'point' || speed.min !== speed.max);
-  if (shaped) d.emission = { shape: d.shape, axis, radius: c.num(em, 'radius') * scale, coneAngle: c.num(em, 'coneAngle'), speed };
+  const shaped = shape !== 'path' && (shape !== 'point' || speed.min !== speed.max || axes !== undefined);
+  if (shaped) d.emission = { shape: d.shape, axis, radius: c.num(em, 'radius') * scale, coneAngle: c.num(em, 'coneAngle'), speed, ...(axes ? { axes } : {}) };
   const follow = c.param(em, 'axisMode');
   if (follow === 'motionBackward' || follow === 'motionForward') {
     if (d.emission && d.emission.shape !== 'path') d.emission.followMotion = follow === 'motionBackward' ? 'backward' : 'forward';
     else c.report('INVALID_VALUE', 'Axis "follow motion" needs a shaped emitter (cone/sphere/disc/box or a speed range), not a point or path.', id, 'axisMode');
   }
   if (shape === 'path') {
-    const paths = emissionPaths(c, em, bursts, rate);
-    if (paths.length) Object.assign(d, { shape: 'path', sourcePosition: [...paths[0][0]], emission: { shape: 'path', axis, radius: 0, coneAngle: c.num(em, 'coneAngle'), speed, paths } });
+    // The paths where they are at the first emission tick; later path motion does not move births.
+    const paths = pathsInto(c, id, 'Emitter', first);
+    if (paths.length) Object.assign(d, { shape: 'path', sourcePosition: [...paths[0][0]], emission: { shape: 'path', axis, ...(axes ? { axes } : {}), radius: 0, coneAngle: c.num(em, 'coneAngle'), speed, paths } });
   }
   const keyed = c.options.descriptorTracks?.get(id);
   if (keyed?.length) d.animation = structuredClone(keyed);
@@ -74,11 +77,9 @@ function rateOf(c: ParticleContext, em: ExpandedNode): ParticleRate | undefined 
   const id = em.node.id, window = c.only(id, 'window'), perSecond = c.num(em, 'rate');
   const s = window && enabledSchedule(c, window, id, 'window');
   if (!s) return undefined;
-  if (c.param(s, 'mode') === 'repeat') { c.report('INVALID_VALUE', 'A repeating Schedule window is not supported by the point preview; use mode "window" or "once".', s.node.id, 'mode'); return undefined; }
-  if (!(perSecond > 0)) return undefined;
-  const startTick = c.num(s, 'startTicks');
-  if (startTick >= c.doc.durationTicks) return undefined;
-  const rate: ParticleRate = { perSecond, startTick, endTick: Math.min(c.doc.durationTicks, startTick + c.num(s, 'durationTicks')) };
+  const open = perSecond > 0 ? windowOf(c, s) : undefined;
+  if (!open) return undefined;
+  const rate: ParticleRate = { perSecond, ...open };
   const curve = c.param(em, 'rateOverWindow') as CurveValue, error = lifeCurveError(curve, { min: 0, max: 4 });
   if (error !== undefined) c.report('INVALID_VALUE', `Emitter "${id}" rateOverWindow: ${error}`, id, 'rateOverWindow');
   else if (!curve.keys.every(k => k.y === 1)) {
@@ -88,20 +89,22 @@ function rateOf(c: ParticleContext, em: ExpandedNode): ParticleRate | undefined 
   return rate;
 }
 
-/** Emission axis (unit) and the velocity at the lowest speed: toward the aim anchor, else along Direction. */
-function launchOf(c: ParticleContext, em: ExpandedNode, source: Vec3): { axis: Vec3; velocity: Vec3 } {
+/** Emission axis (unit) and the velocity at the lowest speed: toward the aim anchor, else along Direction. `axes`: the axis per tick while either end moves. */
+function launchOf(c: ParticleContext, em: ExpandedNode, source: Place): { axis: Vec3; axes?: MovingPoint[]; velocity: Vec3 } {
   const id = em.node.id, { rotation, scale } = c.transform, speed = c.num(em, 'speedMin');
   const dir = c.param(em, 'direction') as Vec3, length = Math.hypot(dir[0], dir[1], dir[2]), k = (speed * scale) / length;
   let axis = rotate(rotation, [dir[0] / length, dir[1] / length, dir[2] / length]), velocity = rotate(rotation, [dir[0] * k, dir[1] * k, dir[2] * k]);
-  const aim = c.only(id, 'aim'), at = aim && c.staticAnchor(aim);
-  if (aim && !at) c.report('MISSING_REFERENCE', 'Emitter aim needs an enabled Anchor referencing an existing document anchor.', id);
-  if (at) {
-    const to = transformPoint(c.transform, at), v: Vec3 = [to[0] - source[0], to[1] - source[1], to[2] - source[2]], distance = Math.hypot(v[0], v[1], v[2]);
+  const aim = c.only(id, 'aim'), to = placeOf(c, aim);
+  if (aim && !to) c.report('MISSING_REFERENCE', 'Emitter aim needs an enabled Anchor referencing an existing document anchor.', id);
+  const axes = to && aimsBetween(source, to, axis);
+  if (axes) { axis = [...axes[0].positions[0]] as Vec3; velocity = [axis[0] * speed * scale, axis[1] * speed * scale, axis[2] * speed * scale]; }
+  else if (to) {
+    const a = source.still!, b = to.still!, v: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], distance = Math.hypot(v[0], v[1], v[2]);
     if (distance < 1e-9) c.warnings.push({ code: 'INVALID_VALUE', severity: 'warning', nodeId: id, message: 'The aim anchor sits on the emitter, so there is no direction to aim in: it uses its own Direction. Move Target away from Source.' });
     else { axis = [v[0] / distance, v[1] / distance, v[2] / distance]; velocity = [axis[0] * speed * scale, axis[1] * speed * scale, axis[2] * speed * scale]; }
   }
   const n = Math.hypot(axis[0], axis[1], axis[2]);
-  return { axis: [axis[0] / n, axis[1] / n, axis[2] / n], velocity };
+  return { axis: [axis[0] / n, axis[1] / n, axis[2] / n], ...(axes ? { axes } : {}), velocity };
 }
 
 function spinOf(c: ParticleContext, initial: ExpandedNode): Pick<ParticleEmitterDescriptor, 'spin'> {
@@ -112,14 +115,7 @@ function spinOf(c: ParticleContext, initial: ExpandedNode): Pick<ParticleEmitter
   return [rotation.min, rotation.max, angularVelocity.min, angularVelocity.max].some(v => v !== 0) ? { spin: { rotation, angularVelocity } } : {};
 }
 
-/** 24 shape "path": the connected paths in world space at the first emission tick; later path motion does not move births. */
-function emissionPaths(c: ParticleContext, em: ExpandedNode, bursts: ParticleBurst[], rate: ParticleRate | undefined): Vec3[][] {
-  const id = em.node.id, inputs = c.into(id, 'paths');
-  if (inputs.length !== 1 || inputs[0].source.kind !== 'node') return [];
-  const first = Math.min(...bursts.map(b => b.tick), rate ? rate.startTick : Infinity), tick = Number.isFinite(first) ? first : 0;
-  const r = compilePathPreview(c.input, tick, { audioHandled: true, probe: { nodeId: inputs[0].source.nodeId, port: inputs[0].source.port } });
-  if (!r.ok) { c.errors.push(...r.errors.map(e => ({ ...e, nodeId: e.nodeId ?? id }))); return []; }
-  const paths = (r.value.probe ?? []).map(p => p.points.map(q => [q[0], q[1], q[2]] as Vec3)).filter(p => p.length >= 2);
-  if (!paths.length) c.report('MISSING_REFERENCE', `Emitter "${id}" path input produced no path at tick ${tick}.`, id);
-  return paths;
+function firstEmission(bursts: ParticleBurst[], rate: ParticleRate | undefined): number {
+  const first = Math.min(...bursts.map(b => b.tick), rate ? rate.startTick : Infinity);
+  return Number.isFinite(first) ? first : 0;
 }

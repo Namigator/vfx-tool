@@ -2,11 +2,13 @@
 import { TICKS_PER_SECOND, type ColorValue } from '../../model/types.ts';
 import type { ParticlePreviewLayer } from '../../graph/particlePlan.ts';
 import { multiplyColors } from '../../graph/recolor.ts';
+import { movingPointAt, movingRange, type MovingPoint } from '../../runtime/movingPoint.ts';
 import type { ParticleEmitterDescriptor } from '../../runtime/particles.ts';
 import { compileLifeCurve, compileLifeGradient, sampleLifeCurve, sampleLifeGradient } from '../../render/billboardLife.ts';
 import { applyGrade, greyTextured, hueRotate, sheetGrey } from '../../graph/recolor.ts';
 import { layerAt } from '../../graph/keyframes.ts';
 import { INHERITED_MESSAGE, inheritedLaunch } from '../inheritedLaunch.ts';
+import { changedTicks } from '../onTrack.ts';
 import { rateTrack } from '../rateTrack.ts';
 import { drawOrder } from '../drawOrder.ts';
 import { DISSOLVE_MESSAGE, dissolveFade, dissolveTimes } from '../dissolveFade.ts';
@@ -112,20 +114,20 @@ export function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescr
     speed = [r3(n * S), r3(n * S)];
   } else speed = [r3(d.initialVelocity.speed * S), r3(d.initialVelocity.speed * S)];
   let acceleration: Vec3 = [0, 0, 0], drag = 0, inward = false;
-  const from = d.sourceTrack ? d.sourceTrack.positions[0] : d.sourcePosition;
   for (const op of d.operators) {
     if (op.kind === 'gravity') acceleration = [acceleration[0] + op.acceleration[0] * S, acceleration[1] + op.acceleration[1] * S, acceleration[2] + op.acceleration[2] * S];
     else if (op.kind === 'drag') drag += op.coefficient / Math.LN2;
     else if (op.kind === 'noise') report.push({ level: 'dropped', item: layer.nodeId, message: `Turbulence (noise ${op.amplitude} m/s²) has no Roblox equivalent; particles fly straighter.` });
     else if (op.kind === 'attract') {
       // Gathering motes (pull toward the emitter's own centre): Roblox Inward emission flies them straight in.
-      const off = Math.hypot(op.center[0] - from[0], op.center[1] - from[1], op.center[2] - from[2]);
+      const off = centreOffset(d, op.centers?.[0], op.center);
       if (em && (em.shape === 'sphere' || em.shape === 'disc') && em.radius > 0 && off <= Math.max(0.2, em.radius * 0.3) && !d.attachToSource) {
         inward = true;
         report.push({ level: 'approximated', item: layer.nodeId, message: 'Attraction toward the emitter centre becomes Roblox Inward emission: motes fly straight in at a steady speed instead of accelerating and curving.' });
       } else report.push({ level: 'dropped', item: layer.nodeId, message: 'Attraction toward a point has no Roblox equivalent.' });
     }
     else if (op.kind === 'vortex') report.push({ level: 'dropped', item: layer.nodeId, message: 'Vortex swirl has no Roblox equivalent.' });
+    else if (op.kind === 'flow') { if (!d.attachToSource) report.push({ level: 'approximated', item: layer.nodeId, message: 'Particles carried along a path ride it in small groups (Roblox cannot steer them one by one).' }); }
     else if (op.kind === 'ground') report.push({ level: 'dropped', item: layer.nodeId, message: `Ground ${op.mode} is dropped: Roblox particles pass through the floor.` });
   }
   const life: [number, number] = [r3(d.lifetimeTicks.min / TICKS_PER_SECOND), r3(d.lifetimeTicks.max / TICKS_PER_SECOND)];
@@ -163,12 +165,7 @@ export function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescr
   if (layer.dissolve) report.push({ level: 'approximated', item: layer.nodeId, message: DISSOLVE_MESSAGE });
   if (layer.rim) report.push({ level: 'dropped', item: layer.nodeId, message: 'Sprite rim glow is not available on Roblox particles.' });
   const spin = d.spin;
-  const path: [number, Vec3][] | undefined = d.sourceTrack ? (() => {
-    const out: [number, Vec3][] = [];
-    let prev = '';
-    d.sourceTrack!.positions.forEach((p, i) => { const q = rel(p), k = q.join(); if (k !== prev) { out.push([d.sourceTrack!.startTick + i, q]); prev = k; } });
-    return out;
-  })() : undefined;
+  const path: [number, Vec3][] | undefined = d.sourceTrack && changedTicks(d.sourceTrack, rel);
   // Keyframed emitter fields → player tracks (scale relative to the exported value).
   const tracks: NonNullable<RbxEmitter['tracks']> = [];
   for (const t of d.animation ?? []) {
@@ -227,10 +224,21 @@ export function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescr
     bursts: d.bursts.filter(b => b.count > 0).map(b => ({ tick: b.tick, count: b.count, ...(b.position ? { position: rel(b.position) } : {}) })),
     ...(path ? { path } : {}),
     // Axis follows motion (editor axisMode motion*): the player turns the Part's Top along its path each tick.
-    ...(path && d.emission?.followMotion ? { follow: d.emission.followMotion === 'backward' ? -1 : 1 } : {}),
+    ...(path && d.emission?.followMotion ? { follow: d.emission.followMotion === 'backward' ? -1 : 1 } : d.emission?.axes && !flat ? { aim: changedTicks(d.emission.axes[0], a => a.map(r3) as Vec3) } : {}),
     ...(tracks.length ? { tracks } : {}),
     ...(colorFrames ? { colorFrames } : {}),
   };
+}
+
+/** How far a pull's centre gets from the emitter it pulls toward, at most, while either moves. */
+function centreOffset(d: ParticleEmitterDescriptor, moving: MovingPoint | undefined, center: readonly number[]): number {
+  const source = d.sourceTrack, both = [source, moving].filter((p): p is MovingPoint => !!p), [first, last] = both.length ? movingRange(both) : [0, 0];
+  let most = 0;
+  for (let t = first; t <= last; t++) {
+    const a = source ? movingPointAt(source, t) : d.sourcePosition, b = moving ? movingPointAt(moving, t) : center;
+    most = Math.max(most, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+  }
+  return most;
 }
 
 /** Bloom stand-in: emissive camera-facing layers get a soft-glow companion this many times larger... */

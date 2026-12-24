@@ -50,18 +50,18 @@ function scheduleBursts(c: ParticleContext, em: ExpandedNode, e: RoutedEvent, se
   }
 }
 
-/** One burst per path, each at its own arrival tick and place. */
+/** One burst per path and flight, each at its own arrival tick and place. */
 function arrivalBursts(c: ParticleContext, em: ExpandedNode, e: RoutedEvent): ParticleBurst[] {
   const arrivals = followerTracks(c, e.node), count = c.num(em, 'burst');
   if (count <= 0) return [];
   const atEvent = c.param(em, 'useEventPosition') === true;
   // An emitter riding the same follower bursts from the arriving path's source only.
-  const rides = arrivals.length > 1 && c.only(em.node.id, 'anchor') === e.node;
-  return arrivals.map((t, i) => {
-    const tick = t.arrivalTick + e.delay, stream = e.node.node.randomStreamId;
+  const anchor = c.only(em.node.id, 'anchor'), rides = arrivals.length > 1 && anchor !== undefined && c.anchors.riders(anchor)[0] === e.node;
+  return arrivals.flatMap((t, i) => t.flights.map(({ arrivalTick, arrivalPos }) => {
+    const tick = arrivalTick + e.delay, stream = e.node.node.randomStreamId;
     const key = JSON.stringify(arrivals.length > 1 ? ['arrival', stream, tick, i] : ['arrival', stream, tick]);
-    return { tick, eventRandomKey: key, count, ...(atEvent ? { position: [...t.arrivalPos] as Vec3 } : rides ? { track: i } : {}) };
-  });
+    return { tick, eventRandomKey: key, count, ...(atEvent ? { position: [...arrivalPos] as Vec3 } : rides ? { track: i } : {}) };
+  }));
 }
 
 /** Keyframed knobs: a parameter's own keys, read at each event's tick instead of once. */

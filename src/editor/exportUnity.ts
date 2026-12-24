@@ -1,7 +1,7 @@
 // Editor-side Unity 6 export: IR -> effect.unity.json, resolves texture bytes from the library and zips the folder
 // package (<name>/effect.unity.json, Textures/, README.md, report.md). Loaded on demand like exportGodot.ts.
 import type { EffectDocumentV2 } from '../model/types.ts';
-import { exportTextures } from './exportTextures.ts';
+import { exportTextures, importedModels } from './exportTextures.ts';
 
 export type UnityExportResult = { blob: Blob; fileName: string; summary: string };
 
@@ -9,7 +9,7 @@ export async function exportUnityZip(doc: EffectDocumentV2): Promise<UnityExport
   const [{ unrealEffectFrom }, { unityEffectFrom, unityReadme, unityReportMarkdown }, { zipSync }] = await Promise.all([
     import('../export/unreal/fromPlan.ts'), import('../export/unity/fromUnreal.ts'), import('fflate'),
   ]);
-  const r = unrealEffectFrom(doc);
+  const r = unrealEffectFrom(doc, await importedModels(doc));
   if (!r.ok) throw new Error(`Unity export failed: ${r.message}`);
   const { effect, report, files: extra } = unityEffectFrom(r.value), name = effect.name;
   const enc = new TextEncoder(), files: Record<string, Uint8Array> = {

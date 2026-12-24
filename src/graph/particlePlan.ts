@@ -2,9 +2,15 @@
 // the layers that draw them. Types and limits only.
 import type { FlipbookMode, SpriteSheet } from '../assets/spriteLibrary.ts';
 import type { ColorValue, CurveValue, GradientValue, Vec3 } from '../model/types.ts';
+import type { MovingPoint } from '../runtime/movingPoint.ts';
+import type { Spanned } from '../runtime/spans.ts';
 import type { DescriptorTrack, ParticleEmitterDescriptor } from '../runtime/particles.ts';
+import type { MeshBend } from '../render/meshBend.ts';
+import type { MeshOrientation } from '../runtime/meshPose.ts';
 import type { LayerAnimation } from './keyframes.ts';
+import type { BuiltinMesh } from './meshKinds.ts';
 import type { PathTint } from './pathColor.ts';
+import type { StripPicture } from './pathPlan.ts';
 import type { ColorGrade } from './recolor.ts';
 
 export type ParticlePreviewSystem = { id: string; descriptor: ParticleEmitterDescriptor };
@@ -60,27 +66,27 @@ export type ParticlePreviewLayer = {
   pathTint?: PathTint;
 };
 /** 05 ParticleTrail sink: ribbon trails behind one particle system's particles. */
-export type ParticleTrailLayer = {
+export type ParticleTrailLayer = StripPicture & {
   nodeId: string; systemId: string; historyTicks: number; maxPoints: number; width: number; endFade: number;
   color: ColorValue; opacity: number; emission: number; blend: 'normal' | 'additive' | 'cutout'; alphaCutoff: number; hueShift?: number; grade?: ColorGrade; depthTest?: false; animation?: LayerAnimation;
   renderOrderOffset: number; visualOrder: number;
   /** Riding a PathFollower with Colour by path: each trail turns toward its path's colour. */
   pathTint?: PathTint;
-  /** MotionTrail Colour over window (multiplies the colour; absent = white) over [start, end) ticks. */
-  colorOverWindow?: GradientValue; window?: [number, number];
+  /** MotionTrail Colour over window (multiplies the colour; absent = white), over each stretch of `window`. */
+  colorOverWindow?: GradientValue; window?: Spanned;
   /** MotionTrail Width over trail (absent = constant), 0 = tail to 1 = head. */
   widthOverTrail?: CurveValue;
   /** MotionTrail Spiral (render/trailSpiral.ts); absent when Spiral radius is 0. */
   spiral?: { radius: number; turns: number; spin: number; phase: number; radiusOverTrail?: CurveValue };
 };
 /** 05 PointLight: lights the preview ground over its window. */
-export type PointLightLayer = {
+export type PointLightLayer = Spanned & {
   /** Keyframed knobs: per-tick intensity/range/colour (keyframes.ts). */
   animation?: LayerAnimation;
   nodeId: string; position: Vec3; color: ColorValue; intensity: number; range: number;
   /** Moving light (PathFollower anchor): world position per tick from startTick, clamped. */
   track?: { startTick: number; positions: Vec3[] };
-  startTick: number; endTick: number; intensityOverWindow: CurveValue; flicker: number; flickerRate: number; seed: number;
+  intensityOverWindow: CurveValue; flicker: number; flickerRate: number; seed: number;
   /** Colour over window (multiplies the colour; absent = white). */
   colorOverWindow?: GradientValue;
   /** Riding path `pathTrack` of a PathFollower with Colour by path. */
@@ -90,13 +96,27 @@ export type PointLightLayer = {
 export type MeshLayer = {
   /** Keyframed knobs: per-tick opacity/emission/colour (keyframes.ts). */
   animation?: LayerAnimation;
-  nodeId: string; systemId: string; mesh: 'shard' | 'rock-a' | 'rock-b' | 'rock-c' | 'orb' | 'cone' | 'crystal' | 'crystal-b' | 'cylinder' | 'box' | 'plane'; scale: number;
+  nodeId: string; systemId: string; mesh: BuiltinMesh; scale: number;
   /** Imported GLB (byte SHA-256) replacing `mesh` when present. */
   meshAsset?: string;
   /** Imported GLB sizing: fitted to ≈1 m, or its real size = file units × importScale meters. */
   meshAssetSize?: { mode: 'fit' | 'real'; importScale: number };
-  /** fixed: every instance points +Y along `direction` (PropMesh). */
-  orientation: 'tumble' | 'velocity' | 'upright' | 'fixed'; direction?: Vec3; lit: boolean;
+  /** Draw an imported GLB with its own colours and pictures (multiplied by the material's). */
+  modelColors?: true;
+  /** runtime/meshPose.ts. fixed: +Y along `direction`, or at `aimAt` while riding a path or aiming at something that moves (PropMesh; one point, or one moving point per path). path: turned with the path it rides. */
+  orientation: MeshOrientation; direction?: Vec3; aimAt?: Vec3 | MovingPoint[]; lit: boolean;
+  /** Riding props: the mesh sits this fraction of its length ahead (+) or behind (-) of the path point. */
+  shiftY?: number;
+  /** Paper / cloth bending (render/meshBend.ts); absent = rigid. */
+  bend?: MeshBend;
+  /** The material's picture on the mesh UVs, how its cells play, and its UV settings. Colours are then graded in the shader (grade, hueShift), not baked. */
+  sprite?: ParticlePreviewLayer['sprite']; uv?: ParticlePreviewLayer['uv']; grade?: ColorGrade; hueShift?: number; alphaCutoff?: number;
+  /** Burns away through a noise fixed to the object (09 dissolve). */
+  dissolve?: ParticlePreviewLayer['dissolve'];
+  /** Opacity multiplier over life, on top of the alpha of colorOverLife; absent = 1. */
+  opacityOverLife?: CurveValue;
+  /** Riding a PathFollower with Colour by path. */
+  pathTint?: PathTint;
   /** Height stretch, pivot and upright lean; lit-material roughness/metalness. */
   scaleY?: number; pivot?: 'center' | 'base'; tilt?: number; roughness?: number; metalness?: number;
   /** 09 rim: fresnel edge emission (strength 0 = off). */
@@ -110,6 +130,12 @@ export type MeshLayer = {
   /** 09 Material faces / depth test / refraction (enhancement, lit meshes); absent = front, on, none. */
   faceMode?: 'back' | 'double'; depthTest?: false; refraction?: number;
 };
+/** Whether a mesh layer can be see-through at some moment, so it must be blended (and drawn far to near). */
+export function meshIsTransparent(l: MeshLayer): boolean {
+  if (l.blend === 'cutout') return false;
+  return l.blend === 'additive' || l.opacity < 1 || l.color.alpha < 1 || !!l.sprite || !!l.opacityOverLife || l.colorOverLife.stops.some(s => s.color.alpha < 1)
+    || !!l.animation?.numbers.some(t => t.path[0] === 'opacity' || t.path.includes('alpha'));
+}
 /** 05 presentation: screen flashes and camera impulses at event ticks (preview-only, reduced-motion aware). */
 export type PresentationPlan = {
   flashes: { nodeId: string; tick: number; durationTicks: number; color: ColorValue; alpha: number }[];
@@ -137,6 +163,8 @@ export type FollowerTravel = {
   pathCount: number;
   /** Per path, in path order: travel ticks and length in metres. */
   travels: number[]; lengths: number[];
+  /** The tick each flight starts: one, or one per opening of a repeating window. */
+  flights: number[];
 };
 
 /** The renderers compileParticlePreview draws; ribbons and rings belong to compilePathPreview. */

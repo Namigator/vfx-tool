@@ -5,6 +5,7 @@ import { multiplyColors } from '../../graph/recolor.ts';
 import { compilePathPreview, type PathPreviewLayer } from '../../graph/toPaths.ts';
 import { compileLifeCurve, sampleLifeCurve } from '../../render/billboardLife.ts';
 import { applyGrade, greyTextured, hueRotate, type ColorGrade } from '../../graph/recolor.ts';
+import type { StripPicture } from '../../graph/pathPlan.ts';
 import type { RbxBeamLayer, RbxReportItem, Vec3 } from './types.ts';
 import { greyNote, hex, r2, r3, S, safeName } from './convert.ts';
 
@@ -200,7 +201,7 @@ export function softBeamKey(blend: string): { textureKey?: string } {
   const softness = blend === 'additive' ? 1 : blend === 'normal' ? 0.25 : 0;
   return softness > 0 ? { textureKey: `@beam-soft-${Math.round(softness * 100)}.png` } : {};
 }
-function beamTexture(l: PathPreviewLayer, file: string | undefined, report: RbxReportItem[]): { textureKey?: string } {
+export function beamTexture(l: StripPicture & Pick<PathPreviewLayer, 'nodeId' | 'blend'>, file: string | undefined, report: RbxReportItem[]): { textureKey?: string } {
   if (!l.sprite) return softBeamKey(l.blend);
   const sheet = l.sprite.sheet, cells = sheet.columns * sheet.rows, base = file ?? sheet.file;
   if (cells <= 1) return { textureKey: base };

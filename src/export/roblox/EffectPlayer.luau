@@ -160,6 +160,16 @@ local function frameOf(dir: Vector3): (Vector3, Vector3, Vector3)
 	return u, w:Cross(u), w
 end
 
+-- The rotation turning a Part's Top (a ParticleEmitter's emission direction) along a direction of any length.
+local function topAlong(dir: Vector3): CFrame
+	local up = dir.Unit
+	local right = up:Cross(Vector3.zAxis)
+	if right.Magnitude < 1e-3 then
+		right = up:Cross(Vector3.xAxis)
+	end
+	return CFrame.fromMatrix(Vector3.zero, right.Unit, up)
+end
+
 function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 	local opts = options or {}
 	-- EffectData: JSON in a StringValue (older exports: a ModuleScript returning the same table).
@@ -289,6 +299,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				em = em,
 				recolor = emRecolor,
 				rot = rel - rel.Position,
+				homeRot = rel - rel.Position,
 				home = Vector3.new(d.pos[1], d.pos[2], d.pos[3]),
 				baseSpeed = if k ~= 1 then NumberRange.new(em.Speed.Min * k, em.Speed.Max * k) else em.Speed,
 				baseLife = em.Lifetime,
@@ -482,10 +493,10 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			em.Drag = s.baseDrag
 			em.Color = s.baseColor
 			em.Transparency = s.baseTransparency
-			s.rateI, s.burstI, s.pathI, s.cfI = 1, 1, 1, 1
+			s.rateI, s.burstI, s.pathI, s.cfI, s.aimI = 1, 1, 1, 1, 1
 			s.applied = {}
 			s.cfKey = nil
-			s.pos = s.home
+			s.pos, s.rot = s.home, s.homeRot
 			placePart(s, s.pos)
 		end
 		for _, layer in ipairs(beamLayers) do
@@ -767,6 +778,20 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			em.Rate = rate[s.rateI][2]
 			s.rateI += 1
 		end
+		-- Aiming at or from something that moves: the Part's Top (its emission direction) takes the direction of each tick.
+		local aim = d.aim
+		if aim then
+			local turned = false
+			while s.aimI <= #aim and aim[s.aimI][1] <= tick do
+				s.aimI += 1
+				turned = true
+			end
+			if turned then
+				local k = aim[s.aimI - 1]
+				s.rot = topAlong(Vector3.new(k[2], k[3], k[4]))
+				placePart(s, s.pos)
+			end
+		end
 		local path = d.path
 		if path then
 			while s.pathI <= #path and path[s.pathI][1] <= tick do
@@ -778,12 +803,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				if d.follow and s.pos then
 					local v = (p - s.pos) * d.follow
 					if v.Magnitude > 1e-6 then
-						local up = v.Unit
-						local right = up:Cross(Vector3.zAxis)
-						if right.Magnitude < 1e-3 then
-							right = up:Cross(Vector3.xAxis)
-						end
-						s.rot = CFrame.fromMatrix(Vector3.zero, right.Unit, up)
+						s.rot = topAlong(v)
 					end
 				end
 				s.pos = p

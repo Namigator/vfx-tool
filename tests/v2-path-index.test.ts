@@ -101,7 +101,7 @@ test('PointLight and MotionTrail colour over window; riding lights carry their p
   assert.deepEqual(p.lights.map(l => l.pathTrack), [0, 1, 2]);
   assert.ok(p.lights.every(l => l.colorOverWindow?.stops[1].color.srgb === '#30E0FF' && l.pathTint));
   const trail = p.trails.find(t => t.nodeId === 'node-mt')!;
-  assert.deepEqual(trail.window, [10, 50]);
+  assert.deepEqual(trail.window, { startTick: 10, endTick: 50 });
   assert.equal(trail.colorOverWindow!.stops[0].color.srgb, '#FF4FC8');
   assert.equal(trail.pathTint!.colors.length, 3);
   // White (the default) adds nothing.

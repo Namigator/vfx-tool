@@ -3,7 +3,7 @@
 
 # Sprite library
 
-The included sprite library (23 sheets, all procedural and free to use). Use one by setting the Material `template` to "SpriteTextured" and its `sprite` parameter to the id (BillboardRenderer/RibbonRenderer/ParticleTrail/SpriteRenderer then draw with it). Cells are read row-major; the sheet's UV v=0 is the top row. Glow/mask sheets are grey-scale: tint them with the Material tint; sheets with a baked palette (flames) are recoloured with colour over life or the component Colour knob.
+The included sprite library (24 sheets, all procedural and free to use). Use one by setting the Material `template` to "SpriteTextured" and its `sprite` parameter to the id (BillboardRenderer/RibbonRenderer/ParticleTrail/SpriteRenderer then draw with it). Cells are read row-major; the sheet's UV v=0 is the top row. Glow/mask sheets are grey-scale: tint them with the Material tint; sheets with a baked palette (flames) are recoloured with colour over life or the component Colour knob.
 
 ## Contents
 
@@ -26,6 +26,7 @@ The included sprite library (23 sheets, all procedural and free to use). Use one
   - [dark-wisp](#dark-wisp)
   - [star-ray](#star-ray)
   - [gradient](#gradient)
+  - [paper-cloth](#paper-cloth)
   - [sim-fireball](#sim-fireball)
   - [sim-fireball-b](#sim-fireball-b)
   - [sim-flame](#sim-flame)
@@ -54,6 +55,7 @@ The included sprite library (23 sheets, all procedural and free to use). Use one
 | `dark-wisp` | dark-wisp.png | flipbook | 4×4 of 256×256px | 16 | normal | dark smoke tendril curling and dissipating over 16 frames (DarkVolumeSprite) |
 | `star-ray` | star-ray.png | variants | 2×2 of 256×256px | 4 | additive | star (0), ray burst (1), thin ring (2) and cross flare (3) masks for glints, holy light, impacts |
 | `gradient` | gradient.png | variants | 2×2 of 256×256px | 4 | normal | neutral gradient utilities: linear (0), radial (1), band (2), diagonal (3); tint or use as masks |
+| `paper-cloth` | paper-cloth.png | variants | 2×2 of 256×256px | 4 | normal | pictures for 3D sheets: written page (0), talisman (1), woven cloth to tint (2), torn paper (3) |
 | `sim-fireball` | sim-fireball.png | flipbook | 4×4 of 256×256px | 16 | additive | simulated rolling fireball (Houdini), loops; ball core or dense trail puffs; play at fps or over life |
 | `sim-fireball-b` | sim-fireball-b.png | flipbook | 4×4 of 256×256px | 16 | additive | second simulated fireball loop, different silhouette; mix with sim-fireball to avoid repeats |
 | `sim-flame` | sim-flame.png | flipbook | 4×4 of 256×256px | 16 | additive | simulated tall flame, base at the bottom, wispy top; torches, jets, flame tongues in a trail |
@@ -228,6 +230,16 @@ star (0), ray burst (1), thin ring (2) and cross flare (3) masks for glints, hol
 neutral gradient utilities: linear (0), radial (1), band (2), diagonal (3); tint or use as masks
 
 - File: assets/sprites/gradient.png; kind: variants; 2×2 cells of 256×256 px (4 cells).
+- Recommended blend: normal (set on the Material as `blend`).
+- Baked colour: neutral white/grey mask: colour it with the Material tint.
+- Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
+- License: VFX Studio included asset (procedural, no third-party rights).
+
+### paper-cloth
+
+pictures for 3D sheets: written page (0), talisman (1), woven cloth to tint (2), torn paper (3)
+
+- File: assets/sprites/paper-cloth.png; kind: variants; 2×2 cells of 256×256 px (4 cells).
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).

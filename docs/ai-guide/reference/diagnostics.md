@@ -50,9 +50,9 @@ Emitted from 21 site(s) in 12 file(s):
 |---|---|---|
 | `src/graph/compile/chain.ts` | 1 | Node "…" (…) is not supported in a particle chain by the point preview. |
 | `src/graph/compile/events.ts` | 1 | Emitter "…" … source "…" (…) is not supported; use a Schedule. |
+| `src/graph/compile/pathContext.ts` | 1 | … "…" window source "…" (…) is not supported; use a Schedule. |
 | `src/graph/compile/pathNodes.ts` | 3 | Output "…" of "…" is not a path output. |
 | `src/graph/compile/presentation.ts` | 2 | Presentation source "…" (…) is not supported; use ScreenFlash or CameraImpulse. |
-| `src/graph/compile/sinks/ribbon.ts` | 1 | RibbonRenderer "…" window source "…" (…) is not supported; use a Schedule. |
 | `src/graph/signature.ts` | 2 | Node type "…" does not match registry entry "…". |
 | `src/graph/toAudio.ts` | 5 | Input "…" of "…" is fed by ….… ("…"); only ….… is supported by the audio compiler. |
 | `src/graph/toParticles.ts` | 1 | Visual source "…" (…) is not supported by the point preview. |
@@ -65,22 +65,21 @@ Emitted from 21 site(s) in 12 file(s):
 
 A parameter or field value is malformed or out of range (min > max, zero direction, wrong type, bad id, disabled protected node). Message names the field path.
 
-Emitted from 221 site(s) in 24 file(s):
+Emitted from 220 site(s) in 23 file(s):
 
 | file | sites | representative message |
 |---|---|---|
 | `src/graph/analyze.ts` | 5 | Range check … <= … on node "…" is deferred: a range end is driven by a connection. |
-| `src/graph/compile/emitter.ts` | 9 | Axis "follow motion" needs a shaped emitter (cone/sphere/disc/box or a speed range), not a point or path. |
-| `src/graph/compile/followers.ts` | 1 | PathFollower "…" has … arrivals at different ticks; the triggered schedule "…" starts at the first (tick …). |
+| `src/graph/compile/emitter.ts` | 8 | Axis "follow motion" needs a shaped emitter (cone/sphere/disc/box or a speed range), not a point or path. |
+| `src/graph/compile/followers.ts` | 2 | PathFollower "…" starts over at tick …, before its flight of … ticks is over. Raise the Schedule's Repeat interval to … or more, or use a second follower. |
 | `src/graph/compile/forces.ts` | 2 | Vortex axis must be nonzero. |
 | `src/graph/compile/graphContext.ts` | 5 | Input "…" of "…" receives a literal group default; only node connections are supported here. |
 | `src/graph/compile/materials.ts` | 1 | Material template "…" is not supported. |
 | `src/graph/compile/pathContext.ts` | 2 | EffectTimeCurve "…" value … is outside 0..1. |
-| `src/graph/compile/pathNodes.ts` | 2 | RadialPath "…" window input is not supported by the path preview yet; gate visibility with the RibbonRenderer window. |
-| `src/graph/compile/sinks/billboard.ts` | 3 | Billboard worldAxis must be nonzero. |
-| `src/graph/compile/sinks/ribbon.ts` | 2 | Material "…" refraction is an enhancement previewed on lit meshes only; this ribbon is drawn without it. |
+| `src/graph/compile/pathNodes.ts` | 1 | ParticlePaths "…" particle source failed: … |
+| `src/graph/compile/sinks/billboard.ts` | 2 | Billboard worldAxis must be nonzero. |
+| `src/graph/compile/sinks/ribbon.ts` | 1 | Material "…" refraction is an enhancement previewed on lit meshes only; this ribbon is drawn without it. |
 | `src/graph/compile/sinks/shared.ts` | 1 | … "…" …: … |
-| `src/graph/compile/sinks/trail.ts` | 1 | ParticleTrail draws untextured ribbons in the preview; use a SpriteUnlit material. |
 | `src/graph/compile/valueNodes.ts` | 2 | Value chain through "…" is too deep. |
 | `src/graph/keyframes.ts` | 1 | Keyframed knob(s) … change the effect's structure or timing over time (……), which cannot be animated. Remove the keys from knobs that set counts, start times or lengths. |
 | `src/graph/signature.ts` | 4 | "…" nodes cannot be disabled; enable this node. |
@@ -92,7 +91,7 @@ Emitted from 221 site(s) in 24 file(s):
 | `src/PreviewV2.tsx` | 4 | …: JSON parse error: …. The current document was kept. |
 | `src/render/previewMode.ts` | 2 | RibbonRenderer "…" orientation "…" is not supported by the preview; use "camera". |
 | `src/render/PreviewViewport.ts` | 2 | Path preview failed at tick …: … |
-| `src/runtime/particles.ts` | 85 | Unsupported field "…" (not implemented in the point particle core). |
+| `src/runtime/particles.ts` | 88 | Unsupported field "…" (not implemented in the point particle core). |
 
 ## DUPLICATE_ID
 
@@ -112,28 +111,29 @@ Emitted from 11 site(s) in 5 file(s):
 
 Something refers to a thing that does not exist or is not connected: an edge to a missing port/node, a missing anchor, an Emitter with no trigger/window, a required group input/output that is unconnected.
 
-Emitted from 86 site(s) in 22 file(s):
+Emitted from 88 site(s) in 23 file(s):
 
 | file | sites | representative message |
 |---|---|---|
 | `src/graph/analyze.ts` | 8 | Node "…" has no output port "…". |
-| `src/graph/compile/emitter.ts` | 4 | Emitter needs an enabled Anchor (or OffsetAnchor) referencing an existing document anchor on its anchor input (Schedule events carry no position; particle events do when Use event position is on). |
+| `src/graph/compile/emitter.ts` | 3 | Emitter needs an enabled Anchor (or OffsetAnchor) referencing an existing document anchor on its anchor input (Schedule events carry no position; particle events do when Use event position is on). |
 | `src/graph/compile/events.ts` | 1 | … "…" needs a Schedule window. |
 | `src/graph/compile/followers.ts` | 2 | PathFollower "…" needs one connected path source. |
-| `src/graph/compile/forces.ts` | 2 | … "…" needs an enabled Anchor referencing an existing document anchor. |
+| `src/graph/compile/forces.ts` | 3 | PathFlow "…" needs exactly one connected path (paths input), e.g. a BezierPath or HelixPath. |
 | `src/graph/compile/graphContext.ts` | 3 | Source node "…" of "….…" is not in the expanded graph. |
 | `src/graph/compile/materials.ts` | 3 | Required input "material" of "…" needs an enabled Material (a disabled Material acts absent). |
-| `src/graph/compile/pathContext.ts` | 2 | Required input "…" of "…" needs an enabled Anchor or OffsetAnchor (a disabled Anchor acts absent). |
+| `src/graph/compile/pathContext.ts` | 2 | Required input "…" of "…" needs an enabled Anchor, OffsetAnchor or PathFollower (a disabled one acts absent). |
+| `src/graph/compile/pathInput.ts` | 1 | … "…" path input produced no path at tick …. |
 | `src/graph/compile/pathNodes.ts` | 1 | ParticlePaths "…" needs exactly one particle source. |
 | `src/graph/compile/sinks/billboard.ts` | 1 | SpriteRenderer "…" needs an enabled Anchor (or PathFollower) referencing an existing document anchor. |
 | `src/graph/compile/sinks/light.ts` | 1 | PointLight "…" needs an enabled Anchor (or PathFollower) referencing an existing document anchor. |
-| `src/graph/compile/sinks/mesh.ts` | 2 | PropMesh "…" needs an enabled Anchor referencing an existing document anchor. |
+| `src/graph/compile/sinks/mesh.ts` | 2 | PropMesh "…" needs an enabled Anchor (or PathFollower) referencing an existing document anchor. |
 | `src/graph/compile/sinks/trail.ts` | 1 | MotionTrail "…" needs an enabled Anchor or PathFollower. |
 | `src/graph/compile/valueNodes.ts` | 1 | PublicParameter "…" reads no numeric control. |
 | `src/graph/expand.ts` | 13 | Graph "…" does not exist. |
 | `src/graph/signature.ts` | 8 | Graph "…" does not exist. |
 | `src/graph/toAudio.ts` | 5 | Input "…" of "…" needs exactly one ….… connection; none is connected. |
-| `src/graph/toParticles.ts` | 1 | Probe node "…" is not in the expanded graph. |
+| `src/graph/toParticles.ts` | 2 | PathFollower "…" is not in the expanded graph. |
 | `src/graph/toPaths.ts` | 1 | Probe node "…" is not in the expanded graph. |
 | `src/model/controls.ts` | 9 | Control scope graph "…" does not exist. |
 | `src/model/document.ts` | 15 | Root graph … does not exist. |
@@ -227,7 +227,7 @@ Emitted from 5 site(s) in 3 file(s):
 
 A hard budget was exceeded (expanded nodes/edges, particles, paths, bytes...). See limits.md.
 
-Emitted from 25 site(s) in 12 file(s):
+Emitted from 25 site(s) in 13 file(s):
 
 | file | sites | representative message |
 |---|---|---|
@@ -241,7 +241,8 @@ Emitted from 25 site(s) in 12 file(s):
 | `src/graph/truncation.ts` | 1 | The effect ends at tick … but parts are still visible until tick … (… s); they are cut off. Lengthen the effect to … ticks to keep its tail. |
 | `src/model/controls.ts` | 1 | Group nesting exceeds depth …. |
 | `src/model/document.ts` | 1 | Group nesting exceeds depth …. |
-| `src/render/PreviewViewport.ts` | 3 | Ribbon geometry failed: … |
+| `src/render/MeshLayers.ts` | 1 | MeshRenderer "…" draws … pieces (… triangles); the limits are … pieces and … triangles. Emit fewer or use a simpler mesh. |
+| `src/render/PreviewViewport.ts` | 2 | Ribbon geometry failed: … |
 | `src/runtime/particles.ts` | 4 | animation has … tracks; limit is …. |
 
 ## IMPORT_LIMIT

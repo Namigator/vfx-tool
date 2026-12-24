@@ -8,7 +8,7 @@ import type { EffectDocumentV2, ParameterValue } from '../model/types.ts';
 /**
  * 09 material templates. They are reusable settings, not effect-family switches:
  * SpriteUnlit (soft disc) · SpriteTextured (library/imported sprite) · RibbonUnlit (untextured strips) ·
- * MeshLit (PBR meshes: lit even when the renderer is not) · SurfaceTranslucent (normal blend, liquid shading on ribbons,
+ * MeshLit (PBR meshes: lit even when the renderer is not; textured when a sprite/texture is chosen) · SurfaceTranslucent (normal blend, liquid shading on ribbons,
  * restrained reflection, optional refraction on meshes; textured when a sprite/texture is chosen) ·
  * DarkVolumeSprite (normal-alpha textured smoke: emission forced to 0 so bloom never lifts it; edge tint = rim colour).
  */
@@ -28,7 +28,7 @@ export function templateParam(template: unknown, id: string, value: ParameterVal
 /** Whether the material draws a sprite/texture (vs. the procedural soft shape). */
 export function isTexturedTemplate(template: unknown, stored: Readonly<Record<string, unknown>>): boolean {
   if (template === 'SpriteTextured' || template === 'DarkVolumeSprite') return true;
-  if (template === 'SurfaceTranslucent') return Object.hasOwn(stored, 'sprite') || (typeof stored.textureAsset === 'string' && stored.textureAsset !== '');
+  if (template === 'SurfaceTranslucent' || template === 'MeshLit') return Object.hasOwn(stored, 'sprite') || (typeof stored.textureAsset === 'string' && stored.textureAsset !== '');
   return false;
 }
 

@@ -1,7 +1,7 @@
 // Editor-side Godot 4 export: builds the scene (via the engine-neutral IR), resolves texture bytes from the library and
 // zips the folder package (<name>/<name>.tscn, Textures/, README.md, report.md). Loaded on demand like exportUnreal.ts.
 import type { EffectDocumentV2 } from '../model/types.ts';
-import { exportTextures } from './exportTextures.ts';
+import { exportTextures, importedModels } from './exportTextures.ts';
 
 export type GodotExportResult = { blob: Blob; fileName: string; summary: string };
 
@@ -9,7 +9,7 @@ export async function exportGodotZip(doc: EffectDocumentV2): Promise<GodotExport
   const [{ unrealEffectFrom }, { godotSceneFrom, godotReadme, godotReportMarkdown }, { zipSync }] = await Promise.all([
     import('../export/unreal/fromPlan.ts'), import('../export/godot/scene.ts'), import('fflate'),
   ]);
-  const r = unrealEffectFrom(doc);
+  const r = unrealEffectFrom(doc, await importedModels(doc));
   if (!r.ok) throw new Error(`Godot export failed: ${r.message}`);
   const g = godotSceneFrom(r.value);
   const enc = new TextEncoder(), files: Record<string, Uint8Array> = {

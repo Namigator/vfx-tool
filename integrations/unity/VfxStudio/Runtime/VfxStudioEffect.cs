@@ -1,6 +1,6 @@
 // Plays a VFX Studio effect built by the importer: drives each Particle System's emission rate, bursts and moving
-// source tick by tick (60 per second, like the editor), light intensity/position, and baked beam geometry through
-// pooled LineRenderers. The Particle Systems keep their own modules (shape, speed, forces, curves over life), so they
+// source tick by tick (60 per second, like the editor), light intensity/position, baked beam geometry through
+// pooled LineRenderers, and baked 3D objects (VfxBodies). The Particle Systems keep their own modules (shape, speed, forces, curves over life), so they
 // stay editable in the Inspector.
 using System.Collections.Generic;
 using UnityEngine;
@@ -20,6 +20,8 @@ namespace VfxStudio
         public Material[] ribbonMaterials = new Material[0];
         [HideInInspector] public int[] ribbonMaterialFirst = new int[0];
         [HideInInspector] public int[] ribbonMaterialCount = new int[0];
+        [Tooltip("One material per layer of baked 3D objects, in export order.")]
+        public Material[] bodyMaterials = new Material[0];
         public bool playOnEnable = true;
         public bool loop;
         [Min(0f)] public float speed = 1f;
@@ -34,6 +36,7 @@ namespace VfxStudio
         Vector3[] _homes = new Vector3[0];
         float _time; int _tick = -1; bool _playing;
         List<LineRenderer>[] _pools;
+        VfxBodies _bodies;
         Transform _ribbonRoot;
         MaterialPropertyBlock _mpb;
         static readonly int MainTexSt = Shader.PropertyToID("_MainTex_ST"), BaseMapSt = Shader.PropertyToID("_BaseMap_ST");
@@ -48,6 +51,7 @@ namespace VfxStudio
 
         void OnEnable() { if (playOnEnable && Application.isPlaying) Play(); }
         void OnDisable() => _shake.Set(null, Vector3.zero, 0f);
+        void Clear() { HideRibbons(); _bodies?.Hide(); }
 
         public void Play()
         {
@@ -56,7 +60,8 @@ namespace VfxStudio
             _time = 0f; _tick = -1; _playing = true;
             foreach (var ps in systems) if (ps) { ps.Clear(true); SetRate(ps, 0f); if (!ManualSimulation) ps.Play(true); }
             foreach (var l in lights) if (l) l.intensity = 0f;
-            HideRibbons();
+            if (_bodies == null && Data.bodies.Length > 0) _bodies = new VfxBodies(Data, transform, bodyMaterials);
+            Clear();
             Apply(0, 0f);
         }
 
@@ -65,7 +70,7 @@ namespace VfxStudio
             _playing = false;
             foreach (var ps in systems) if (ps) { SetRate(ps, 0f); if (clear) ps.Clear(true); }
             foreach (var l in lights) if (l) l.intensity = 0f;
-            HideRibbons();
+            Clear();
             _shake.Set(null, Vector3.zero, 0f);
         }
 
@@ -80,7 +85,8 @@ namespace VfxStudio
             float tps = d.ticksPerSecond;
             // Whole ticks are applied one by one so bursts and rate changes land on their tick; particles simulate in tick slices.
             float target = _time + dt;
-            while (_playing && Mathf.FloorToInt(target * tps) > _tick)
+            // + 0.01: summed frame times land just under a whole tick (43.9999), which showed trails one frame late.
+            while (_playing && Mathf.FloorToInt(target * tps + 0.01f) > _tick)
             {
                 int next = _tick + 1;
                 float tickTime = next / tps;
@@ -122,7 +128,7 @@ namespace VfxStudio
                 bool world = ps.main.simulationSpace == ParticleSystemSimulationSpace.World;
                 Vector3 P(Vector3 p) => world ? transform.TransformPoint(p) : ps.transform.InverseTransformPoint(transform.TransformPoint(p));
                 Vector3 D(Vector3 v) => world ? transform.TransformDirection(v) : ps.transform.InverseTransformDirection(transform.TransformDirection(v));
-                Vector3 ac = P(VfxEffectData.V(e.attractPosition)), vc = P(VfxEffectData.V(e.vortexPosition)), ax = D(VfxEffectData.V(e.vortexAxis)).normalized;
+                Vector3 ac = P(e.AttractAt(_tick)), vc = P(e.VortexAt(_tick)), ax = D(e.VortexAxisAt(_tick)).normalized;
                 float soft2 = e.attractSoftRadius * e.attractSoftRadius;
                 float pull = e.attractAccel * e.Gain("attract", _tick), swirl = e.Gain("vortex", _tick);
                 for (int k = 0; k < n; k++)
@@ -239,6 +245,7 @@ namespace VfxStudio
             for (int i = 0; i < systems.Length && i < d.emitters.Length; i++) if (systems[i]) MoveEmitter(i, d.emitters[i], tick);
             for (int i = 0; i < lights.Length && i < d.lights.Length; i++)
                 if (lights[i] && VfxEffectData.Track(d.lights[i].trackTicks, d.lights[i].trackPositions, tick, out var p)) lights[i].transform.localPosition = p;
+            _bodies?.Draw(tick);
         }
 
         void MoveEmitter(int i, VfxEmitterData e, float tick)
@@ -251,6 +258,7 @@ namespace VfxStudio
                 if (v.sqrMagnitude < 1e-10f && VfxEffectData.Track(e.trackTicks, e.trackPositions, tick + 1f, out var p2)) v = p2 - p1;
                 if (v.sqrMagnitude > 1e-10f) systems[i].transform.localRotation = Quaternion.FromToRotation(Vector3.forward, v.normalized * e.followMotion);
             }
+            else if (VfxEffectData.Track(e.axisTicks, e.axisValues, tick, out var axis) && axis.sqrMagnitude > 1e-10f) systems[i].transform.localRotation = Quaternion.FromToRotation(Vector3.forward, axis.normalized);
         }
 
         // ---- beams: one LineRenderer per path, pooled per layer ----

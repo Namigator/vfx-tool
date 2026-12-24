@@ -37,7 +37,7 @@ function cueTicks(c: ParticleContext, p: ExpandedNode): number[] {
       const end = port === 'end' ? c.num(s, 'durationTicks') : 0;
       for (const start of c.startsOf(s)) for (let k = 0; k < count; k++) ticks.push(start + k * interval + end + delay);
     } else if (s.node.type === 'PathFollower') {
-      ticks.push(...new Set(followerTracks(c, s).map(t => t.arrivalTick + delay))); // Paths arriving together are one cue.
+      ticks.push(...new Set(followerTracks(c, s).flatMap(t => t.flights.map(f => f.arrivalTick + delay)))); // Paths arriving together are one cue.
     } else c.fail('UNKNOWN_NODE', `${p.node.type} "${p.node.id}" trigger from ${s.node.type} is not supported; use a Schedule or PathFollower arrival.`, p.node.id);
   }
   return ticks;

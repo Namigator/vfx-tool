@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { unrealEffectFrom } from '../../src/export/unreal/fromPlan.ts';
+import { exportFiles } from '../../src/export/exportFiles.node.ts';
 import { godotSceneFrom } from '../../src/export/godot/scene.ts';
 import { CAMERA, CASES, DEFAULT_TICK } from './cases.mjs';
 
@@ -18,11 +19,11 @@ if (!existsSync(GODOT)) { console.error(`Godot not found at ${GODOT} (set VFX_GO
 
 const spec = [], names = {};
 for (const c of CASES) {
-  if (only && !c.id.includes(only)) continue;
+  if (only && !only.split(',').some(x => c.id.includes(x))) continue;
   const doc = join(G, 'docs', `${c.id}.json`);
   if (!existsSync(doc)) { console.log(`skip ${c.id} (no doc)`); continue; }
   const pkg = join(G, 'godot-pkg', c.id); mkdirSync(pkg, { recursive: true });
-  const r = unrealEffectFrom(JSON.parse(readFileSync(doc, 'utf8')));
+  const d = JSON.parse(readFileSync(doc, 'utf8')), r = unrealEffectFrom(d, exportFiles(d, ROOT, join(G, 'docs')).imported);
   if (!r.ok) { writeFileSync(join(pkg, 'report.json'), JSON.stringify({ exportError: r.message })); console.log(`EXPORT FAIL ${c.id}`); continue; }
   const g = godotSceneFrom(r.value);
   // The IR's own drops (meshes, screen flash...) count for Godot too, unless worded for Unreal only.

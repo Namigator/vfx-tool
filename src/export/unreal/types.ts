@@ -11,17 +11,16 @@
 // i.e. keep X, swap Y and Z, scale metres -> centimetres by 100. Swapping two axes turns a right-handed frame into
 // a left-handed one, which is exactly the handedness flip Unreal expects, so a positively-wound authored shape keeps
 // its winding in Unreal. The one place this matters beyond position/size is *signed rotation about a single axis*
-// (e.g. a vortex/swirl force's spin direction, ribbon twist): because the flip is a reflection, not a pure rotation,
-// a clockwise turn about our Y axis becomes a clockwise turn about Unreal's Z axis when seen from the SAME side, but
-// tools differ on which side is "the same side" for a mirrored frame — this exporter keeps the swirl's numeric sign
-// unchanged and calls it out in the report wherever a directional spin is exported, so a mirrored bolt/vortex can be
-// flipped by hand in Niagara if the importer's convention disagrees. Everything else (position, velocity direction,
+// (a vortex force's spin, ribbon twist): the flip is a reflection, so a cross product with our axis changes sign. The
+// format keeps the authored numbers; whoever computes the swirl in Unreal's axes negates its tangential part (the
+// plugin's VfxForces.cpp, unity/fromUnreal.ts). Everything else (position, velocity direction,
 // size, colour, curves) is convention-free and needs no caveat.
 //
 // Unlike Roblox, Niagara has few hard limits (no 20-key sequence cap, no beam-segment budget), so curves keep their
 // full key set and nothing is thinned for a runtime budget; approximations here are about ENGINE FEATURE MAPPING
 // (which stock Niagara module covers a given VFX Studio behaviour), not a runtime ceiling.
 
+import type { Body } from '../bodies.ts';
 import type { ImportedTextures } from '../importedTextures.ts';
 import type { SharedReportItem } from '../report.ts';
 import type { ShakeTrack } from '../../graph/cameraShake.ts';
@@ -38,6 +37,8 @@ export type UeFloatKey = { t: number; v: number };
 export type UeColorKey = { t: number; r: number; g: number; b: number; a: number };
 /** Sparse step track: the value holds from its tick until the next entry (60 ticks/s, same as the source). */
 export type UeStepTrack = [tick: number, value: number][];
+/** A position (cm) or unit direction over effect time: changed ticks only, linear between them, held at both ends. */
+export type UePointTrack = [tick: number, value: Vec3][];
 
 export type UeSpawnShape =
   | { kind: 'point' }
@@ -89,9 +90,11 @@ export type UeEmitter = {
   /** Curl Noise Force (Niagara keeps this unlike Roblox): amplitude cm/s^2 and frequency. Undefined = no noise. */
   noise?: { amplitudeCmS2: number; frequency: number };
   /** Point Attraction Force. Undefined = none. */
-  attract?: { positionCm: Vec3; strengthCmS2: number; /** pull eases inside this radius */ softRadiusCm?: number; /** particles reaching it die (0 = never) */ killRadiusCm?: number };
+  attract?: { positionCm: Vec3; /** the point while it moves, sparse */ track?: UePointTrack; strengthCmS2: number; /** pull eases inside this radius */ softRadiusCm?: number; /** particles reaching it die (0 = never) */ killRadiusCm?: number };
   /** Vortex/curl around an axis through `positionCm`. Undefined = none. See header re: sign convention under the axis flip. */
-  vortex?: { positionCm: Vec3; axis: Vec3; strengthCmS2: number; /** pull toward the axis */ inwardCmS2?: number; /** e-folding distance of the swirl */ falloffCm?: number };
+  vortex?: { positionCm: Vec3; axis: Vec3; /** centre / unit axis while they move, sparse */ track?: UePointTrack; axisTrack?: UePointTrack; strengthCmS2: number; /** pull toward the axis */ inwardCmS2?: number; /** e-folding distance of the swirl */ falloffCm?: number };
+  /** A path that carries each particle along: how far from its birthplace at time t, on top of its own motion. t runs 0..1 over `seconds`, or over the particle's own life when `seconds` is 0. */
+  flow?: { seconds: number; keys: [t: number, offsetCm: Vec3][] };
   /** Ground collision (Niagara "Collision" module). groundZCm = the floor (world height 0) relative to the effect origin (the Source anchor), i.e. minus the Source height. */
   groundCollision?: { groundZCm: number; restitution: number; mode: 'bounce' | 'kill' | 'stop' };
   /** Strength multiplier over effect time of a force above ('gravity' = acceleration), absent = constant. */
@@ -132,6 +135,8 @@ export type UeEmitter = {
   attachToSource?: boolean;
   /** Emitter axis follows the sourceTrack motion each tick (editor Emitter axisMode motionForward / motionBackward). */
   followMotion?: 'forward' | 'backward';
+  /** Aiming at or from something that moves: the unit emission axis per tick, sparse (absent = `direction` throughout). */
+  axisTrack?: UePointTrack;
 };
 
 /** Ribbon/beam layer (lightning, streams): Niagara Ribbon renderer fed by a per-tick point-cloud data interface. */
@@ -158,9 +163,9 @@ export type UeRibbon = {
   tileCm?: number;
   scroll?: [number, number];
   softness?: number;
-  /** The strip's cross-section for exporters that bake ribbon geometry without a texture (Unreal): alpha at offsets
-   *  0 (centreline) .. 1 (edge) of the half-width, mirrored. Untextured = the soft edge (softness); a variant sheet =
-   *  its straightened line (sprite lineProfile). Absent = a uniform strip. */
+  /** The strip's cross-section where Unreal draws it without a picture: alpha at offsets 0 (centreline) .. 1 (edge) of the
+   *  half-width, mirrored. Untextured = the soft edge (softness); a lightning sheet = its straightened line (sprite
+   *  lineProfile). Absent = the picture, or a uniform strip when there is none. */
   crossSection?: [offset: number, alpha: number][];
   /** Unreal: bake one mesh per frame up to this many (moving baked trails); absent = a few held shapes (lightning). */
   maxSlices?: number;
@@ -233,6 +238,8 @@ export type UnrealEffect = {
   trails?: UeParticleTrail[];
   /** Absent for effects without mesh particles. */
   meshEmitters?: UeMeshEmitter[];
+  /** 3D objects with a baked motion (paths, bending, pictures, imported models): editor metres and axes, see bodies.ts. */
+  bodies?: Body[];
   /** Screen flashes: the whole view tinted `color` (sRGB 0..1) at `alpha` from `tick`, fading linearly to 0 over
    *  durationTicks (the editor takes the strongest flash at a time). Absent = none. Unity and Godot draw them. */
   flashes?: { name: string; tick: number; durationTicks: number; color: [number, number, number]; alpha: number }[];

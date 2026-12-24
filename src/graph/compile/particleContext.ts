@@ -2,6 +2,8 @@
 // being filled in.
 import type { Transform, Vec3 } from '../../model/types.ts';
 import type { ParticleEmitterDescriptor } from '../../runtime/particles.ts';
+import type { MovingPoint } from '../../runtime/movingPoint.ts';
+import type { AnchorResolver } from '../anchorResolve.ts';
 import type { ExpandedNode } from '../expand.ts';
 import type { ParticlePreviewOptions, ParticlePreviewPlan } from '../particlePlan.ts';
 import type { SignalContext } from '../signals.ts';
@@ -23,18 +25,18 @@ export type Chain = {
   overLife?: ExpandedNode;
 };
 
-/** One path of a PathFollower: its world position at every tick of the window. */
-export type Track = {
-  startTick: number; positions: Vec3[]; departTick: number; arrivalTick: number; arrivalPos: Vec3; lengthMeters: number; speedMode: boolean;
-};
+/** One path of a PathFollower: its world position at every tick, from its window's first opening to the end of the last. */
+export type Track = MovingPoint & { flights: Flight[]; lengthMeters: number; speedMode: boolean };
+/** One trip along the path: a repeating window sends the rider off again at every opening. */
+export type Flight = { startTick: number; departTick: number; arrivalTick: number; arrivalPos: Vec3 };
 
 export type ParticleContext = GraphContext & {
   options: ParticlePreviewOptions;
   transform: Transform;
   signals: SignalContext;
-  /** Document-space position of an Anchor/OffsetAnchor chain (anchorResolve.ts). */
-  staticAnchor(n: ExpandedNode): Vec3 | undefined;
-  /** PathFollowers sampled so far (followers.ts). */
+  /** Document-space places of Anchor/OffsetAnchor chains; renderers and forces ask places.ts instead. */
+  anchors: AnchorResolver;
+  /** Moving anchors sampled so far: PathFollowers (followers.ts) and what hangs on them (places.ts). */
   tracks: Map<string, Track[]>;
   plan: Pick<ParticlePreviewPlan, 'systems' | 'layers' | 'trails' | 'lights' | 'meshes'>;
   /** Compiles a chain's emitter. Here rather than imported because child emission compiles its parent emitter first. */

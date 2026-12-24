@@ -21,6 +21,12 @@ export function transformPoint(t: Transform, p: Vec3): Vec3 {
   return [r[0] + t.position[0], r[1] + t.position[1], r[2] + t.position[2]];
 }
 
+/** The p that transformPoint turns into `world`. */
+export function inverseTransformPoint(t: Transform, world: Vec3): Vec3 {
+  const q = t.rotation, r = rotate([-q[0], -q[1], -q[2], q[3]], [world[0] - t.position[0], world[1] - t.position[1], world[2] - t.position[2]]);
+  return [r[0] / t.scale, r[1] / t.scale, r[2] / t.scale];
+}
+
 /** Unit vector along v, or undefined when v has no direction. */
 export function unit(v: Vec3): Vec3 | undefined {
   const l = Math.hypot(v[0], v[1], v[2]);

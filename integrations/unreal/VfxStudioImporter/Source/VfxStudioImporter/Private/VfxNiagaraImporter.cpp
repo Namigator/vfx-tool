@@ -11,6 +11,11 @@
 //   SimpleSpriteBurst: SpawnBurst_Instantaneous.{Spawn Count, Spawn Time} | InitializeParticle (same as above)
 //   Minimal:           InitializeParticle only (NO spawn module -- see fromPlan.ts's template-selection comment)
 #include "VfxNiagaraImporter.h"
+#include "VfxAssets.h"
+#include "VfxBodies.h"
+#include "VfxForces.h"
+#include "VfxStackInputs.h"
+#include "VfxStripPicture.h"
 
 #include "AssetToolsModule.h"
 #include "IAssetTools.h"
@@ -79,37 +84,10 @@ DEFINE_LOG_CATEGORY_STATIC(LogVfxImporter, Log, All);
 
 namespace
 {
-	bool SaveAssetObj(UObject* Asset)
-	{
-		if (!Asset) return false;
-		UPackage* Package = Asset->GetOutermost();
-		Package->MarkPackageDirty();
-		Package->FullyLoad();
-		const FString PackageFileName = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
-		FSavePackageArgs SaveArgs;
-		SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
-		SaveArgs.SaveFlags = SAVE_NoError;
-		const bool bSaved = UPackage::SavePackage(Package, Asset, *PackageFileName, SaveArgs);
-		UE_LOG(LogVfxImporter, Warning, TEXT("Save %s -> %s : %s"), *Asset->GetName(), *PackageFileName, bSaved ? TEXT("OK") : TEXT("FAILED"));
-		return bSaved;
-	}
+	using namespace VfxStack;
 
-	/** The static mesh asset to build into: a previous import's mesh, emptied, else a new one. The old package is loaded
-	 *  first because SaveAssetObj's FullyLoad otherwise reads the old file over the mesh just built (a re-import kept the
-	 *  old beams, 2026-12-23). */
-	UStaticMesh* OpenStaticMesh(const FString& PackageName, const FString& AssetName)
-	{
-		UPackage* Package = CreatePackage(*PackageName);
-		Package->FullyLoad();
-		UStaticMesh* Mesh = FindObject<UStaticMesh>(Package, *AssetName);
-		if (!Mesh) return NewObject<UStaticMesh>(Package, FName(*AssetName), RF_Public | RF_Standalone);
-		Mesh->PreEditChange(nullptr);
-		Mesh->SetNumSourceModels(0);
-		Mesh->GetStaticMaterials().Empty();
-		Mesh->GetSectionInfoMap().Clear();
-		Mesh->GetOriginalSectionInfoMap().Clear();
-		return Mesh;
-	}
+	bool SaveAssetObj(UObject* Asset) { return VfxAssets::Save(Asset); }
+	UStaticMesh* OpenStaticMesh(const FString& PackageName, const FString& AssetName) { return VfxAssets::OpenStaticMesh(PackageName, AssetName); }
 
 	FVector JsonVec3(const TArray<TSharedPtr<FJsonValue>>* Arr)
 	{
@@ -414,16 +392,17 @@ namespace
 	}
 
 	/** One ribbon path: points [x,y,z,width] in cm, its opacity and which of the layer's styles it is drawn in. */
-	struct FRibbonPath { TArray<FVector4> Points; double Alpha = 1.0; int32 Style = 0; };
+	struct FRibbonPath { TArray<FVector4> Points; double Alpha = 1.0; int32 Style = 0; int32 Cell = -1; };
 	/** How a strip looks. Tint = the vertex colour (linear, 0..1); the particle colour carries the HDR rest. */
-	struct FRibbonStyle { FLinearColor Color = FLinearColor::White; FLinearColor Tint = FLinearColor::White; double EndFade = 0.0; TArray<FVector2D> Cross; };
+	struct FRibbonStyle { FLinearColor Color = FLinearColor::White; FLinearColor Tint = FLinearColor::White; double EndFade = 0.0; TArray<FVector2D> Cross; bool bPicture = false; double TileCm = 0.0; int32 Cell = 0; };
 	struct FRibbonFrame { int32 Tick = 0; int32 End = 0; TArray<FRibbonPath> Paths; double MaxAlpha = 0.0; double Sum = 0.0; };
 
 	/** Bakes the paths of one frame into a static mesh: each path is a cross of two perpendicular strips (visible from
 	 *  any side, unlike the preview's camera-facing strip), its full width per point, vertex alpha = path alpha /
 	 *  NormAlpha x end fade x the cross-section. Cross = (offset 0..1 of the half-width, alpha) from the centreline out,
 	 *  mirrored into vertex rows across the strip: the ribbon material has no texture, so the editor's soft edge and a
-	 *  line sheet's thin bright line live in vertex alpha. Empty = one uniform row pair at the edges. */
+	 *  line sheet's thin bright line live in vertex alpha. Empty = one uniform row pair at the edges. A picture runs along
+	 *  the strip by length, not by point (UV layout: VfxStripPicture.h). */
 	UStaticMesh* BuildRibbonMesh(const FString& DestRoot, const FString& AssetName, const FRibbonFrame& F, double NormAlpha, const TArray<FRibbonStyle>& Styles, UMaterialInterface* Mat)
 	{
 		const FString PackagePath = DestRoot / TEXT("Meshes");
@@ -440,6 +419,7 @@ namespace
 		Attr.GetPolygonGroupMaterialSlotNames()[Group] = FName("Ribbon");
 		auto Positions = Attr.GetVertexPositions();
 		auto Uvs = Attr.GetVertexInstanceUVs();
+		Uvs.SetNumChannels(2);
 		auto Colors = Attr.GetVertexInstanceColors();
 		auto Normals = Attr.GetVertexInstanceNormals();
 		auto Tangents = Attr.GetVertexInstanceTangents();
@@ -485,6 +465,9 @@ namespace
 			}
 			const int32 N = P.Points.Num();
 			const double A = FMath::Clamp(P.Alpha / FMath::Max(NormAlpha, 1e-6), 0.0, 1.0);
+			TArray<double> Along = { 0.0 };
+			for (int32 i = 1; i < N; i++) Along.Add(Along.Last() + FVector::Dist(FVector(P.Points[i]), FVector(P.Points[i - 1])));
+			const double Repeat = Style.TileCm > 0.0 ? Style.TileCm : FMath::Max(Along.Last(), 1e-6);
 			for (int32 Side = 0; Side < 2; Side++)
 			{
 				TArray<TArray<FVertexInstanceID>> Row; Row.SetNum(R);
@@ -507,7 +490,8 @@ namespace
 						const FVertexID V = MD->CreateVertex();
 						Positions[V] = FVector3f(Pt + Off * Rows[k].X);
 						const FVertexInstanceID VI = MD->CreateVertexInstance(V);
-						Uvs.Set(VI, 0, FVector2f((float)U, (float)(0.5 + 0.5 * Rows[k].X)));
+						Uvs.Set(VI, 0, FVector2f((float)(Style.bPicture ? Along[i] / Repeat : U), (float)(0.5 + 0.5 * Rows[k].X)));
+						Uvs.Set(VI, 1, FVector2f((float)(P.Cell >= 0 ? P.Cell : FMath::Max(0, Style.Cell)), 0.f));
 						Colors[VI] = FVector4f(Vertex.R, Vertex.G, Vertex.B, (float)(A * Edge * Rows[k].Y));
 						Normals[VI] = Normal;
 						Tangents[VI] = FVector3f(T);
@@ -549,11 +533,11 @@ namespace
 	 *  brighter than the editor's (feature grid light row and the Arcane side-by-side, 2026-10-30). */
 	constexpr float UeLightScale = 0.3f, UeLightExponent = 3.0f;
 
-	void BuildRibbonSlices(const FString& DestRoot, const TSharedPtr<FJsonObject>& R, TArray<FRibbonSlice>& Out)
+	void BuildRibbonSlices(const FString& DestRoot, const TSharedPtr<FJsonObject>& R, const TMap<FString, UTexture2D*>& Textures, TArray<FRibbonSlice>& Out)
 	{
 		const FString RName = R->GetStringField(TEXT("name"));
 		const bool bAdditive = R->GetStringField(TEXT("blend")) == TEXT("additive");
-		UMaterial* Mat = GetOrCreateRibbonMaterial(DestRoot, bAdditive);
+		UMaterialInterface* Mat = GetOrCreateRibbonMaterial(DestRoot, bAdditive);
 		const auto ReadStyle = [](const TSharedPtr<FJsonObject>& J) {
 			FRibbonStyle St;
 			J->TryGetNumberField(TEXT("endFade"), St.EndFade);
@@ -581,6 +565,15 @@ namespace
 		if (R->TryGetArrayField(TEXT("styles"), StylesJson)) for (const auto& V : *StylesJson) Styles.Add(ReadStyle(V->AsObject()));
 		const bool bMerged = Styles.Num() > 0;
 		if (!bMerged) Styles.Add(ReadStyle(R));
+		// A sheet with a cross-section (lightning) keeps its straightened line instead of its picture.
+		FString Picture; R->TryGetStringField(TEXT("textureFile"), Picture);
+		if (UTexture2D* const* Tex = bMerged || Picture.IsEmpty() || Styles[0].Cross.Num() ? nullptr : Textures.Find(Picture))
+			if (UMaterialInterface* Pictured = VfxStripPicture::CreateMaterial(DestRoot, R, *Tex))
+			{
+				Mat = Pictured; Styles[0].bPicture = true;
+				R->TryGetNumberField(TEXT("tileCm"), Styles[0].TileCm);
+				R->TryGetNumberField(TEXT("cell"), Styles[0].Cell);
+			}
 		FLinearColor Color = Styles[0].Color;
 		if (bMerged)
 		{
@@ -609,6 +602,7 @@ namespace
 					const TSharedPtr<FJsonObject> PO = PV->AsObject();
 					FRibbonPath P; P.Points = ReadPoints(PO->GetArrayField(TEXT("points"))); P.Alpha = PO->GetNumberField(TEXT("alpha"));
 					double StyleIndex = 0.0; if (PO->TryGetNumberField(TEXT("style"), StyleIndex)) P.Style = (int32)StyleIndex;
+					PO->TryGetNumberField(TEXT("cell"), P.Cell);
 					if (P.Points.Num() >= 2 && P.Alpha > 0.0) F.Paths.Add(P);
 				}
 			}
@@ -633,7 +627,7 @@ namespace
 			for (int32 p = 0; p < X.Paths.Num(); p++)
 			{
 				const FRibbonPath &PX = X.Paths[p], &PY = Y.Paths[p];
-				if (PX.Style != PY.Style || PX.Points.Num() != PY.Points.Num() || !FMath::IsNearlyEqual(PX.Alpha / X.MaxAlpha, PY.Alpha / Y.MaxAlpha, 0.01)) return false;
+				if (PX.Style != PY.Style || PX.Cell != PY.Cell || PX.Points.Num() != PY.Points.Num() || !FMath::IsNearlyEqual(PX.Alpha / X.MaxAlpha, PY.Alpha / Y.MaxAlpha, 0.01)) return false;
 				for (int32 q = 0; q < PX.Points.Num(); q++) if (!PX.Points[q].Equals(PY.Points[q], 0.05)) return false;
 			}
 			return true;
@@ -872,21 +866,29 @@ namespace
 		UE_LOG(LogVfxImporter, Display, TEXT("   ribbon slice %s: ticks %d+%d"), *S.Name, S.Start, S.Life);
 	}
 
-	/** The modules of one stack (output node usage) in execution order: walks the parameter-map chain back from the
-	 *  output node (GetOrderedModuleNodes is not exported). */
-	TArray<UNiagaraNodeFunctionCall*> OrderedModules(UNiagaraNodeOutput* Output)
+	/** A layer of baked 3D objects as one more slice: a static particle whose mesh plays through its life. */
+	void AddBodySlice(const FString& PackageDir, const FString& DestRoot, const TSharedPtr<FJsonObject>& B, const TMap<FString, UTexture2D*>& Textures, TArray<FRibbonSlice>& Out)
 	{
-		TArray<UNiagaraNodeFunctionCall*> Out;
-		UEdGraphNode* Node = Output;
-		for (int32 Guard = 0; Node && Guard < 256; Guard++)
+		const FString Name = B->GetStringField(TEXT("name"));
+		FString Picture; B->TryGetStringField(TEXT("textureFile"), Picture);
+		UTexture2D* const* Tex = Picture.IsEmpty() ? nullptr : Textures.Find(Picture);
+		UMaterialInterface* Mat = VfxBodies::CreateMaterial(DestRoot, B, Tex ? *Tex : nullptr);
+		FRibbonSlice S;
+		S.Name = Name;
+		B->TryGetNumberField(TEXT("order"), S.Order);
+		S.Mesh = VfxBodies::BuildMesh(PackageDir / B->GetStringField(TEXT("file")), DestRoot, TEXT("SM_") + Name + TEXT("_3D"), Mat);
+		if (!S.Mesh) return;
+		S.Start = (int32)B->GetNumberField(TEXT("startTick"));
+		S.Life = FMath::Max(1, (int32)B->GetNumberField(TEXT("endTick")) - S.Start);
+		const float Gain = (float)B->GetNumberField(TEXT("gain"));
+		S.Color = FLinearColor(Gain, Gain, Gain, 1.f);
+		for (const double T : { 0.0, 1.0 }) // the template fades its particles
 		{
-			UEdGraphPin* MapIn = nullptr;
-			for (UEdGraphPin* Pin : Node->Pins)
-				if (Pin->Direction == EGPD_Input && Pin->PinType.PinSubCategoryObject == FNiagaraTypeDefinition::GetParameterMapStruct() && Pin->LinkedTo.Num()) { MapIn = Pin; break; }
-			Node = MapIn ? MapIn->LinkedTo[0]->GetOwningNode() : nullptr;
-			if (UNiagaraNodeFunctionCall* Fn = Cast<UNiagaraNodeFunctionCall>(Node)) Out.Insert(Fn, 0);
+			const TSharedPtr<FJsonObject> K = MakeShared<FJsonObject>();
+			K->SetNumberField(TEXT("t"), T); K->SetNumberField(TEXT("v"), 1.0);
+			S.AlphaKeys.Add(MakeShared<FJsonValueObject>(K));
 		}
-		return Out;
+		Out.Add(S);
 	}
 
 	/** Sets one module input literal when the module really has that input (logged either way). */
@@ -908,42 +910,6 @@ namespace
 		Pin.DefaultValue = Literal;
 		UE_LOG(LogVfxImporter, Display, TEXT("    %s.%s = %s"), *Fn->GetFunctionName(), InputName, *Literal);
 		return true;
-	}
-
-	/** Sets a SIMULATION-space position input (PointAttraction AttractorPosition, Vortex Origin: the modules subtract
-	 *  Particles.Position from it untransformed, module graph dump 2026-11-02) to a point given relative to the effect
-	 *  origin, through the stock TransformPosition dynamic input (Local -> Simulation): right for local- and world-space
-	 *  emitters wherever the actor stands. Local -> World put the pull point 130 cm (the Source height) above the orb in
-	 *  local-space emitters and the gather motes drifted up instead of converging. */
-	UEdGraphPin& TrailInputPin(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraTypeDefinition& Type);
-	bool SetOwnerRelativePosition(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FVector& Local)
-	{
-		UNiagaraScript* Script = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/Transforms/TransformPosition.TransformPosition"));
-		if (!Fn || !Script) return false;
-		const auto P3 = FNiagaraTypeDefinition::GetPositionDef();
-		UEdGraphPin& Pin = FNiagaraStackGraphUtilities::GetOrCreateStackFunctionInputOverridePin(*Fn,
-			FNiagaraParameterHandle::CreateAliasedModuleParameterHandle(FNiagaraParameterHandle::CreateModuleParameterHandle(FName(Input)), Fn), P3, FGuid(), FGuid());
-		if (Pin.LinkedTo.Num()) Pin.BreakAllPinLinks();
-		UNiagaraNodeFunctionCall* Dyn = nullptr;
-		FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(Pin, Script, Dyn);
-		if (!Dyn) return false;
-		const FNiagaraTypeDefinition SpaceType(StaticEnum<ENiagaraCoordinateSpace>());
-		const auto Space = [&](ENiagaraCoordinateSpace V) {
-			FNiagaraVariable Var(SpaceType, TEXT("Space")); Var.SetValue(FNiagaraInt32{ (int32)V });
-			FString Str; GetDefault<UEdGraphSchema_Niagara>()->TryGetPinDefaultValueFromNiagaraVariable(Var, Str);
-			return Str;
-		};
-		// The point itself goes in as a plain vector through ConvertVectorToPosition (as the sourceTrack does): a literal on a
-		// Position-typed pin compiled as (0,0,0) - the motes pulled toward the Source, up-left of the orb, whatever was set
-		// (and ShapeLocation's Position Offset never moved anything either).
-		UNiagaraScript* ToPos = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/Transforms/ConvertVectorToPosition.ConvertVectorToPosition"));
-		UNiagaraNodeFunctionCall* Conv = nullptr;
-		if (ToPos) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Dyn, TEXT("Position"), P3), ToPos, Conv);
-		const bool bOk = Conv && OverrideOnNode(Conv, TEXT("Input Position"), FNiagaraTypeDefinition::GetVec3Def(), Vec3Lit(Local))
-			&& OverrideOnNode(Dyn, TEXT("Source Space"), SpaceType, Space(ENiagaraCoordinateSpace::Local))
-			&& OverrideOnNode(Dyn, TEXT("Destination Space"), SpaceType, Space(ENiagaraCoordinateSpace::Simulation));
-		UE_LOG(LogVfxImporter, Display, TEXT("    %s.%s = owner-relative %s (%s)"), *Fn->GetFunctionName(), Input, *Local.ToString(), bOk ? TEXT("ok") : TEXT("FAILED"));
-		return bOk;
 	}
 
 	/** Adds a stock module to the particle update stack just before Solve Forces and Velocity (forces must be summed
@@ -1009,21 +975,24 @@ namespace
 	 *  lost it (2026-10-29). Returns false for a real flipbook. */
 	/** Ambient fill of lit mesh particles (emissive = MeshAmbient x particle colour). */
 	constexpr float MeshAmbient = 0.3f;
-	/** Mesh particles: lit (or unlit) surface whose colour is the particle colour (colour over life). */
-	UMaterial* GetOrCreateMeshParticleMaterial(const FString& DestRoot, bool bLit)
+	/** Mesh particles: lit (or unlit) surface whose colour is the particle colour (colour over life); see-through ones fade with its alpha. */
+	UMaterial* GetOrCreateMeshParticleMaterial(const FString& DestRoot, bool bLit, const FString& Blend)
 	{
-		const FString Name = bLit ? TEXT("M_VfxStudio_MeshParticleLit") : TEXT("M_VfxStudio_MeshParticleUnlit");
+		const bool bAdditive = Blend == TEXT("additive"), bSee = bAdditive || Blend == TEXT("translucent");
+		const FString Name = FString(bLit ? TEXT("M_VfxStudio_MeshParticleLit") : TEXT("M_VfxStudio_MeshParticleUnlit")) + (bAdditive ? TEXT("Additive") : bSee ? TEXT("Fade") : TEXT(""));
 		const FString PackagePath = DestRoot / TEXT("_Materials");
 		if (UMaterial* Existing = LoadObject<UMaterial>(nullptr, *((PackagePath / Name) + TEXT(".") + Name))) return Existing;
 		IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>("AssetTools").Get();
 		UMaterial* Mat = Cast<UMaterial>(AssetTools.CreateAsset(Name, PackagePath, UMaterial::StaticClass(), nullptr));
 		if (!Mat) return nullptr;
 		Mat->SetShadingModel(bLit ? MSM_DefaultLit : MSM_Unlit);
-		Mat->BlendMode = BLEND_Opaque;
+		Mat->BlendMode = bAdditive ? BLEND_Additive : bSee ? BLEND_Translucent : BLEND_Opaque;
+		if (bSee && bLit) Mat->TranslucencyLightingMode = TLM_SurfacePerPixelLighting;
 		Mat->TwoSided = true;
 		Mat->bUsedWithNiagaraMeshParticles = true;
 		UMaterialExpression* Pc = UMaterialEditingLibrary::CreateMaterialExpression(Mat, UMaterialExpressionParticleColor::StaticClass(), -400, 0);
 		UMaterialEditingLibrary::ConnectMaterialProperty(Pc, TEXT("RGB"), bLit ? MP_BaseColor : MP_EmissiveColor);
+		if (bSee) UMaterialEditingLibrary::ConnectMaterialProperty(Pc, TEXT("A"), MP_Opacity);
 		if (bLit)
 		{
 			// The editor's ambient fill: faces turned from the light keep MeshAmbient x colour (randomly oriented rocks
@@ -1041,7 +1010,8 @@ namespace
 	}
 
 	/** A built-in mesh shipped as Meshes/<file>.obj (editor metres, +Y up, right-handed): editor -> Unreal is
-	 *  (x, z, y) x 100 with the height stretched by ScaleY; the axis swap mirrors, so each triangle's winding is reversed. */
+	 *  (x, z, y) x 100 with the height stretched by ScaleY; the axis swap mirrors, but
+	 *  so does Unreal's left-handed reading of a triangle, so its corners keep their order. */
 	UStaticMesh* BuildObjMesh(const FString& DestRoot, const FString& AssetName, const FString& ObjText, double ScaleY, UMaterialInterface* Mat)
 	{
 		TArray<FVector> V, N;
@@ -1058,7 +1028,7 @@ namespace
 			{
 				int32 Vi[3], Ni[3];
 				for (int32 k = 0; k < 3; k++) { TArray<FString> P; T[k + 1].ParseIntoArray(P, TEXT("/"), false); Vi[k] = FCString::Atoi(*P[0]) - 1; Ni[k] = P.Num() >= 3 ? FCString::Atoi(*P[2]) - 1 : Vi[k]; }
-				FacesV.Add(FIntVector(Vi[0], Vi[2], Vi[1])); FacesN.Add(FIntVector(Ni[0], Ni[2], Ni[1]));
+				FacesV.Add(FIntVector(Vi[0], Vi[1], Vi[2])); FacesN.Add(FIntVector(Ni[0], Ni[1], Ni[2]));
 			}
 		}
 		if (!FacesV.Num()) return nullptr;
@@ -1103,7 +1073,6 @@ namespace
 
 	/** Mesh particles (IR meshEmitters): the sprite emitter's spawn/motion/colour, drawn through a mesh renderer. The size
 	 *  is the mean particle size (the mesh renderer's static scale): random sizes and size over life are not kept. */
-	UEdGraphPin& TrailInputPin(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraTypeDefinition& Type);
 
 	void ConfigureMeshParticles(FNiagaraEmitterHandle& Handle, FVersionedNiagaraEmitterData* Data, const TSharedPtr<FJsonObject>& ME, const TSharedPtr<FJsonObject>& E, const FString& PackageDir, const FString& DestRoot)
 	{
@@ -1112,7 +1081,7 @@ namespace
 		FString Obj;
 		if (!FFileHelper::LoadFileToString(Obj, *FPaths::Combine(PackageDir, TEXT("Meshes"), MeshId + TEXT(".obj")))) { UE_LOG(LogVfxImporter, Error, TEXT("   mesh %s.obj missing in the package"), *MeshId); return; }
 		bool bLit = true; ME->TryGetBoolField(TEXT("lit"), bLit);
-		UMaterial* Mat = GetOrCreateMeshParticleMaterial(DestRoot, bLit);
+		UMaterial* Mat = GetOrCreateMeshParticleMaterial(DestRoot, bLit, E->GetStringField(TEXT("blend")));
 		UStaticMesh* Mesh = BuildObjMesh(DestRoot, FString::Printf(TEXT("SM_%s_%s"), *MeshId.Replace(TEXT("-"), TEXT("_")), *E->GetStringField(TEXT("name"))), Obj, ScaleY, Mat);
 		if (!Mesh) { UE_LOG(LogVfxImporter, Error, TEXT("   mesh %s: no triangles"), *MeshId); return; }
 		UNiagaraScript* Spawn = Data->SpawnScriptProps.Script;
@@ -1139,9 +1108,9 @@ namespace
 				const auto F = FNiagaraTypeDefinition::GetFloatDef();
 				UNiagaraNodeFunctionCall* Vec = nullptr, *Range = nullptr;
 				if (UNiagaraScript* S = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/TypeConversions/VectorFromFloat.VectorFromFloat")))
-					FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Set, TEXT("Particles.Scale"), FNiagaraTypeDefinition::GetVec3Def()), S, Vec);
+					FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Set, TEXT("Particles.Scale"), FNiagaraTypeDefinition::GetVec3Def()), S, Vec);
 				UNiagaraScript* R = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/UniformRange/UniformRangedFloat.UniformRangedFloat"));
-				if (Vec && R) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Vec, TEXT("Value"), F), R, Range);
+				if (Vec && R) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Vec, TEXT("Value"), F), R, Range);
 				const bool bOk = Range && OverrideOnNode(Range, TEXT("Minimum"), F, FloatLit(SMin / SMean)) && OverrideOnNode(Range, TEXT("Maximum"), F, FloatLit(SMax / SMean));
 				if (Vec) LogModule(Vec);
 				if (!bOk) UE_LOG(LogVfxImporter, Warning, TEXT("   mesh random size not wired"));
@@ -1154,14 +1123,14 @@ namespace
 				const auto F = FNiagaraTypeDefinition::GetFloatDef(), V3 = FNiagaraTypeDefinition::GetVec3Def();
 				UNiagaraNodeFunctionCall* Rq = nullptr, *Axis = nullptr, *Angle = nullptr;
 				if (UNiagaraScript* S = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/TypeConversions/MakeQuatFromAxisAngle.MakeQuatFromAxisAngle")))
-					FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Set, TEXT("Particles.MeshOrientation"), FNiagaraTypeDefinition::GetQuatDef()), S, Rq);
+					FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Set, TEXT("Particles.MeshOrientation"), FNiagaraTypeDefinition::GetQuatDef()), S, Rq);
 				if (Rq)
 				{
 					LogModule(Rq);
 					if (UNiagaraScript* RV = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/UniformRange/UniformRangedVector.UniformRangedVector")))
-						FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Rq, TEXT("Axis"), V3), RV, Axis);
+						FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Rq, TEXT("Axis"), V3), RV, Axis);
 					if (UNiagaraScript* RF = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/UniformRange/UniformRangedFloat.UniformRangedFloat")))
-						FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Rq, TEXT("AngleInDegrees"), F), RF, Angle);
+						FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Rq, TEXT("AngleInDegrees"), F), RF, Angle);
 					OverrideOnNode(Rq, TEXT("NormalizeAxis"), FNiagaraTypeDefinition::GetBoolDef(), TEXT("true"));
 					const bool bAxis = Axis && OverrideOnNode(Axis, TEXT("Minimum"), V3, TEXT("-1.0,-1.0,-1.0")) && OverrideOnNode(Axis, TEXT("Maximum"), V3, TEXT("1.0,1.0,1.0"));
 					const bool bAngle = Angle && OverrideOnNode(Angle, TEXT("Minimum"), F, TEXT("0.0")) && OverrideOnNode(Angle, TEXT("Maximum"), F, TEXT("360.0"));
@@ -1182,7 +1151,6 @@ namespace
 		UE_LOG(LogVfxImporter, Display, TEXT("   mesh particles %s: %s x %.2f"), *E->GetStringField(TEXT("name")), *MeshId, Size);
 	}
 
-	UEdGraphPin& TrailInputPin(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraTypeDefinition& Type);
 
 	bool StaticSheetCell(const TSharedPtr<FJsonObject>& Flip, int32& OutCell)
 	{
@@ -1213,7 +1181,7 @@ namespace
 		if (Cell >= 0) return true;
 		UNiagaraScript* Range = LoadObject<UNiagaraScript>(nullptr, TEXT("/Niagara/DynamicInputs/UniformRange/UniformRangedFloat.UniformRangedFloat"));
 		UNiagaraNodeFunctionCall* Dyn = nullptr;
-		if (Range) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Set, TEXT("Particles.SubImageIndex"), F), Range, Dyn);
+		if (Range) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Set, TEXT("Particles.SubImageIndex"), F), Range, Dyn);
 		if (!Dyn) return false;
 		const bool bMin = OverrideOnNode(Dyn, TEXT("Minimum"), F, TEXT("0.0"));
 		const bool bMax = OverrideOnNode(Dyn, TEXT("Maximum"), F, FloatLit(Frames - 0.01));
@@ -1310,40 +1278,8 @@ namespace
 				// Our frequency is per metre; Niagara's Noise Frequency is per cm of world space.
 				OverrideOnNode(Fn, TEXT("Noise Frequency"), F, FloatLit((*O)->GetNumberField(TEXT("frequency")) / 100.0));
 			}
-		if (E->TryGetObjectField(TEXT("attract"), O))
-			if (UNiagaraNodeFunctionCall* Fn = AddForceModule(Data, TEXT("/Niagara/Modules/Update/Forces/PointAttractionForce.PointAttractionForce")))
-			{
-				DumpModuleGraph(Fn);
-				// Our attraction pulls with the same strength at any distance: no falloff, a radius covering the effect.
-				OverrideOnNode(Fn, TEXT("AttractionStrength"), F, FloatLit((*O)->GetNumberField(TEXT("strengthCmS2"))));
-				// AttractorPosition is in simulation space and defaults to the owner position: keep that default for
-				// a centre at the effect origin, else the IR origin-relative point transformed to simulation space.
-				const FVector APos = JsonVec3(&(*O)->GetArrayField(TEXT("positionCm")));
-				if (!APos.IsNearlyZero(1.0)) SetOwnerRelativePosition(Fn, TEXT("AttractorPosition"), APos);
-				OverrideOnNode(Fn, TEXT("Attraction Radius"), F, FloatLit(100000.0));
-				// Falloff on with exponent 0. With falloff off the pull grows with distance: Pulse's gather motes swung through the
-				// centre every ~12.6 ticks (a spring of stiffness 900, sqrt 900 = 30 rad/s), past the kill radius, and showed up
-				// as clumps far from the orb (motion diff: 19 frames up to 39% of the frame off -> 2 frames at 11%, 2026-11-02).
-				OverrideOnNode(Fn, TEXT("Use Falloff"), FNiagaraTypeDefinition::GetBoolDef(), TEXT("true"));
-				OverrideOnNode(Fn, TEXT("Falloff Exponent"), F, FloatLit(0.0));
-				// Particles that reach the core die (a charge-up's motes vanish into it instead of overshooting).
-				double Kill = 0.0;
-				if ((*O)->TryGetNumberField(TEXT("killRadiusCm"), Kill) && Kill > 0.0)
-				{
-					OverrideOnNode(Fn, TEXT("Kill Within Radius"), FNiagaraTypeDefinition::GetBoolDef(), TEXT("true"));
-					OverrideOnNode(Fn, TEXT("Kill Radius"), F, FloatLit(Kill));
-				}
-			}
-		if (E->TryGetObjectField(TEXT("vortex"), O))
-			if (UNiagaraNodeFunctionCall* Fn = AddForceModule(Data, TEXT("/Niagara/Modules/Update/Forces/VortexForce.VortexForce")))
-			{
-				OverrideOnNode(Fn, TEXT("Vortex Force Amount"), F, FloatLit((*O)->GetNumberField(TEXT("strengthCmS2"))));
-				OverrideOnNode(Fn, TEXT("Vortex Axis"), V3, Vec3Lit(JsonVec3(&(*O)->GetArrayField(TEXT("axis")))));
-				const FVector VPos = JsonVec3(&(*O)->GetArrayField(TEXT("positionCm")));
-				if (!VPos.IsNearlyZero(1.0)) SetOwnerRelativePosition(Fn, TEXT("Vortex Origin"), VPos); // simulation space, like the attractor
-				double Inward = 0.0;
-				if ((*O)->TryGetNumberField(TEXT("inwardCmS2"), Inward) && Inward != 0.0) OverrideOnNode(Fn, TEXT("Origin Pull Amount"), F, FloatLit(Inward));
-			}
+		VfxForces::AddPullAndSwirl(*Data, *E);
+		VfxForces::ApplyStrengthOverTime(*Data, *E);
 		if (E->TryGetObjectField(TEXT("groundCollision"), O))
 			if (UNiagaraNodeFunctionCall* Fn = AddForceModule(Data, TEXT("/Niagara/Modules/Collision/Collision.Collision")))
 			{
@@ -1458,52 +1394,50 @@ namespace
 		return Mat;
 	}
 
-	UEdGraphPin& TrailInputPin(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraTypeDefinition& Type)
+	/** IR "flow": a path carries each particle by a distance that depends on its age. After the solver, the position moves by
+	 *  the carried distance now (Particles.VfxFlowNow) minus the one of the frame before (Particles.VfxFlow), so drag and
+	 *  forces only touch the particle's own motion, as in the editor. */
+	bool AddPathFlow(FVersionedNiagaraEmitterData* Data, const FJsonObject& Flow)
 	{
-		const auto Handle = FNiagaraParameterHandle::CreateAliasedModuleParameterHandle(FNiagaraParameterHandle::CreateModuleParameterHandle(FName(Input)), Fn);
-		UEdGraphPin& Pin = FNiagaraStackGraphUtilities::GetOrCreateStackFunctionInputOverridePin(*Fn, Handle, Type, FGuid(), FGuid());
-		if (Pin.LinkedTo.Num()) Pin.BreakAllPinLinks();
-		return Pin;
-	}
-
-	UNiagaraNodeFunctionCall* TrailCurveInput(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraTypeDefinition& Type, const TCHAR* ScriptPath, const TCHAR* IndexParameter)
-	{
-		UNiagaraScript* Script = LoadObject<UNiagaraScript>(nullptr, ScriptPath);
-		if (!Fn || !Script) return nullptr;
-		UNiagaraNodeFunctionCall* Dyn = nullptr;
-		FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Fn, Input, Type), Script, Dyn);
-		if (Dyn)
-		{
-			const auto F = FNiagaraTypeDefinition::GetFloatDef();
-			TSet<FNiagaraVariableBase> Known;
-			const FNiagaraVariableBase Index(F, FName(IndexParameter));
-			Known.Add(Index);
-			FNiagaraStackGraphUtilities::SetLinkedParameterValueForFunctionInput(TrailInputPin(Dyn, TEXT("CurveIndex"), F), Index, Known);
-		}
-		return Dyn;
-	}
-
-	/** sourceTrack is in absolute effect ticks, sampled by system age even for delayed emitters. */
-	bool SetSourceTrackCurve(UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const TArray<TSharedPtr<FJsonValue>>& Track)
-	{
-		UNiagaraNodeFunctionCall* Dyn = TrailCurveInput(Fn, Input, FNiagaraTypeDefinition::GetVec3Def(), TEXT("/Niagara/DynamicInputs/ValueFromCurve/VectorFromCurve.VectorFromCurve"), TEXT("Engine.System.Age"));
-		if (!Dyn) return false;
-		UNiagaraDataInterface* DI = nullptr;
-		FNiagaraStackGraphUtilities::SetDataInterfaceValueForFunctionInput(TrailInputPin(Dyn, TEXT("VectorCurve"), FNiagaraTypeDefinition(UNiagaraDataInterfaceVectorCurve::StaticClass())), UNiagaraDataInterfaceVectorCurve::StaticClass(), TEXT("TrailSourceTrack"), DI);
-		auto* Curve = Cast<UNiagaraDataInterfaceVectorCurve>(DI);
-		if (!Curve) return false;
-		Curve->Modify(); Curve->XCurve.Reset(); Curve->YCurve.Reset(); Curve->ZCurve.Reset();
-		for (const auto& V : Track)
-		{
-			const auto& Pair = V->AsArray();
-			if (Pair.Num() != 2) continue;
-			const float Time = (float)(Pair[0]->AsNumber() / 60.0);
-			const FVector Pos = JsonVec3(&Pair[1]->AsArray());
-			Curve->XCurve.SetKeyInterpMode(Curve->XCurve.AddKey(Time, Pos.X), RCIM_Linear);
-			Curve->YCurve.SetKeyInterpMode(Curve->YCurve.AddKey(Time, Pos.Y), RCIM_Linear);
-			Curve->ZCurve.SetKeyInterpMode(Curve->ZCurve.AddKey(Time, Pos.Z), RCIM_Linear);
-		}
-		Curve->UpdateLUT();
+		const auto V3 = FNiagaraTypeDefinition::GetVec3Def(), P3 = FNiagaraTypeDefinition::GetPositionDef();
+		const FNiagaraVariable Before(V3, TEXT("Particles.VfxFlow")), Now(V3, TEXT("Particles.VfxFlowNow")), Position(P3, TEXT("Particles.Position"));
+		UNiagaraNodeOutput* Spawn = StackOutput(Data->SpawnScriptProps.Script, ENiagaraScriptUsage::ParticleSpawnScript);
+		UNiagaraNodeOutput* Update = StackOutput(Data->UpdateScriptProps.Script, ENiagaraScriptUsage::ParticleUpdateScript);
+		const auto Dynamic = [](UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraTypeDefinition& Type, const TCHAR* Path) {
+			UNiagaraScript* Script = LoadObject<UNiagaraScript>(nullptr, Path);
+			UNiagaraNodeFunctionCall* Dyn = nullptr;
+			if (Fn && Script) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Fn, Input, Type), Script, Dyn);
+			return Dyn;
+		};
+		const auto Link = [](UNiagaraNodeFunctionCall* Fn, const TCHAR* Input, const FNiagaraVariableBase& Value) {
+			TSet<FNiagaraVariableBase> Known; Known.Add(Value);
+			FNiagaraStackGraphUtilities::SetLinkedParameterValueForFunctionInput(InputPin(Fn, Input, Value.GetType()), Value, Known);
+		};
+		if (!Spawn || !Update) return false;
+		const TArray<FString> Zero = { TEXT("0.0,0.0,0.0") };
+		FNiagaraStackGraphUtilities::AddParameterModuleToStack({ Before }, *Spawn, INDEX_NONE, Zero);
+		auto* SetNow = FNiagaraStackGraphUtilities::AddParameterModuleToStack({ Now }, *Update, INDEX_NONE, Zero);
+		auto* SetPosition = FNiagaraStackGraphUtilities::AddParameterModuleToStack({ Position }, *Update, INDEX_NONE, Zero);
+		auto* SetBefore = FNiagaraStackGraphUtilities::AddParameterModuleToStack({ Before }, *Update, INDEX_NONE, Zero);
+		// The keys are in the component's own axes, like every position of the effect.
+		auto* Turn = Dynamic(SetNow, TEXT("Particles.VfxFlowNow"), V3, TEXT("/Niagara/DynamicInputs/Transforms/TransformVector.TransformVector"));
+		const FNiagaraTypeDefinition SpaceType(StaticEnum<ENiagaraCoordinateSpace>());
+		const auto Space = [&](ENiagaraCoordinateSpace V) {
+			FNiagaraVariable Var(SpaceType, TEXT("Space")); Var.SetValue(FNiagaraInt32{ (int32)V });
+			FString Str; GetDefault<UEdGraphSchema_Niagara>()->TryGetPinDefaultValueFromNiagaraVariable(Var, Str);
+			return Str;
+		};
+		const double Seconds = Flow.GetNumberField(TEXT("seconds"));
+		const bool bCurve = Turn && SetVectorCurve(Turn, TEXT("Vector"), Flow.GetArrayField(TEXT("keys")), Seconds > 0.0 ? TEXT("Particles.Age") : TEXT("Particles.NormalizedAge"), Seconds > 0.0 ? Seconds : 1.0)
+			&& OverrideOnNode(Turn, TEXT("Source Space"), SpaceType, Space(ENiagaraCoordinateSpace::Local))
+			&& OverrideOnNode(Turn, TEXT("Destination Space"), SpaceType, Space(ENiagaraCoordinateSpace::Simulation));
+		auto* Move = Dynamic(SetPosition, TEXT("Particles.Position"), P3, TEXT("/Niagara/DynamicInputs/Vectors/Position/AddVectorToPosition.AddVectorToPosition"));
+		auto* Step = Dynamic(Move, TEXT("Vector"), V3, TEXT("/Niagara/DynamicInputs/Subtract/Subtract_Vector.Subtract_Vector"));
+		if (!bCurve || !Move || !Step || !SetBefore) return false;
+		Link(Move, TEXT("Position"), Position);
+		Link(Step, TEXT("A"), Now);
+		Link(Step, TEXT("B"), Before);
+		Link(SetBefore, TEXT("Particles.VfxFlow"), Now);
 		return true;
 	}
 
@@ -1521,8 +1455,8 @@ namespace
 		TArray<FString> Defaults; Defaults.Add(TEXT("0.0,0.0,0.0"));
 		auto* Set = FNiagaraStackGraphUtilities::AddParameterModuleToStack(Vars, *Out, INDEX_NONE, Defaults);
 		UNiagaraNodeFunctionCall* Dyn = nullptr;
-		if (Set) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(TrailInputPin(Set, TEXT("Particles.Position"), P3), Convert, Dyn);
-		return Dyn && SetSourceTrackCurve(Dyn, TEXT("Input Position"), Track);
+		if (Set) FNiagaraStackGraphUtilities::SetDynamicInputForFunctionInput(InputPin(Set, TEXT("Particles.Position"), P3), Convert, Dyn);
+		return Dyn && SetTickCurve(Dyn, TEXT("Input Position"), Track);
 	}
 
 	/** Trail points sample only at birth; old points stay where they were emitted. */
@@ -1532,7 +1466,7 @@ namespace
 		if (Graph) for (UEdGraphNode* N : Graph->Nodes) if (auto* Fn = Cast<UNiagaraNodeFunctionCall>(N)) if (Fn->GetFunctionName().Contains(TEXT("ShapeLocation"))) { Shape = Fn; break; }
 		SetStaticSwitch(Graph, TEXT("ShapeLocation"), TEXT("Offset Mode"), TEXT("NewEnumerator0"));
 		if (bPoint) OverrideLiteral(Graph, TEXT("ShapeLocation"), TEXT("Sphere Radius"), FNiagaraTypeDefinition::GetFloatDef(), TEXT("0.0"));
-		return SetSourceTrackCurve(Shape, TEXT("Offset"), Track);
+		return SetTickCurve(Shape, TEXT("Offset"), Track);
 	}
 
 	/** Sprite heads need their own track, independently of any trail renderer. Stationary attached point particles
@@ -1598,10 +1532,10 @@ namespace
 			TArray<FNiagaraVariable> Vars; Vars.Add(FNiagaraVariable(FNiagaraTypeDefinition::GetFloatDef(), TEXT("Particles.RibbonWidth")));
 			TArray<FString> Defaults; Defaults.Add(TEXT("1.0"));
 			auto* Set = FNiagaraStackGraphUtilities::AddParameterModuleToStack(Vars, *Out, INDEX_NONE, Defaults);
-			auto* Dyn = TrailCurveInput(Set, TEXT("Particles.RibbonWidth"), FNiagaraTypeDefinition::GetFloatDef(), TEXT("/Niagara/DynamicInputs/ValueFromCurve/FloatFromCurve.FloatFromCurve"), TEXT("Particles.NormalizedAge"));
+			auto* Dyn = CurveInput(Set, TEXT("Particles.RibbonWidth"), FNiagaraTypeDefinition::GetFloatDef(), TEXT("/Niagara/DynamicInputs/ValueFromCurve/FloatFromCurve.FloatFromCurve"), TEXT("Particles.NormalizedAge"));
 			if (!Dyn) { bOk = false; continue; }
 			UNiagaraDataInterface* DI = nullptr;
-			FNiagaraStackGraphUtilities::SetDataInterfaceValueForFunctionInput(TrailInputPin(Dyn, TEXT("FloatCurve"), FNiagaraTypeDefinition(UNiagaraDataInterfaceCurve::StaticClass())), UNiagaraDataInterfaceCurve::StaticClass(), TEXT("TrailWidth"), DI);
+			FNiagaraStackGraphUtilities::SetDataInterfaceValueForFunctionInput(InputPin(Dyn, TEXT("FloatCurve"), FNiagaraTypeDefinition(UNiagaraDataInterfaceCurve::StaticClass())), UNiagaraDataInterfaceCurve::StaticClass(), TEXT("TrailWidth"), DI);
 			auto* Curve = Cast<UNiagaraDataInterfaceCurve>(DI);
 			if (!Curve) { bOk = false; continue; }
 			Curve->Modify(); Curve->Curve.Reset();
@@ -1753,11 +1687,10 @@ namespace
 
 		if (Template == TEXT("Fountain"))
 		{
-			// Peak of the sparse rateOverTime step track (one constant SpawnRate; full time-track is out of scope).
-			double PeakRate = 0.0;
 			const TArray<TSharedPtr<FJsonValue>>* Rate = nullptr;
-			if (E->TryGetArrayField(TEXT("rateOverTime"), Rate)) for (const auto& Entry : *Rate) { const auto& Pair = Entry->AsArray(); if (Pair.Num() == 2) PeakRate = FMath::Max(PeakRate, Pair[1]->AsNumber()); }
-			OverrideLiteral(Graph, TEXT("SpawnRate"), TEXT("SpawnRate"), F, FloatLit(PeakRate));
+			E->TryGetArrayField(TEXT("rateOverTime"), Rate);
+			double First = 0.0;
+			bool bChanges = false; // a second rate, or a pause before the last drop to 0
 			// Spawn only inside the rate window (first tick with a rate .. the tick it drops to 0 for good).
 			int32 WStart = -1, WEnd = GDocTicks;
 			if (Rate) for (const auto& Entry : *Rate)
@@ -1765,11 +1698,20 @@ namespace
 				const auto& Pair = Entry->AsArray();
 				if (Pair.Num() != 2) continue;
 				const int32 Tick = (int32)Pair[0]->AsNumber();
-				if (Pair[1]->AsNumber() > 0.0) { if (WStart < 0) WStart = Tick; WEnd = GDocTicks; }
-				else if (WStart >= 0) WEnd = Tick;
+				const double Now = Pair[1]->AsNumber();
+				if (Now > 0.0)
+				{
+					if (WStart < 0) { WStart = Tick; First = Now; }
+					else if (Now != First || WEnd != GDocTicks) bChanges = true;
+					WEnd = GDocTicks;
+				}
+				else if (WStart >= 0 && WEnd == GDocTicks) WEnd = Tick;
 			}
+			OverrideLiteral(Graph, TEXT("SpawnRate"), TEXT("SpawnRate"), F, FloatLit(First));
+			if (bChanges)
+				for (UEdGraphNode* Node : TArray<UEdGraphNode*>(Graph->Nodes))
+					if (auto* Fn = Cast<UNiagaraNodeFunctionCall>(Node); Fn && Fn->GetFunctionName().Contains(TEXT("SpawnRate"))) { SetTickSteps(Fn, TEXT("SpawnRate"), *Rate); break; }
 			if (WStart >= 0) SetEmitterWindow(Graph, WStart, WEnd);
-
 		}
 		else if (Template == TEXT("SimpleSpriteBurst"))
 		{
@@ -1843,13 +1785,18 @@ namespace
 			if (Dir) OverrideLiteral(Graph, TEXT("AddVelocity"), TEXT("Velocity"), V3, Vec3Lit(JsonVec3(Dir) * SpeedAvg));
 			// Axis follows motion (editor axisMode motion*): Cone Axis = a curve of the travel direction at each track key,
 			// sampled by system age at spawn. It launched along the fixed axis (straight up) behind a moving point.
+			// Aiming at or from something that moves (axisTrack): the same curve, with the directions already worked out.
 			FString Follow; const TArray<TSharedPtr<FJsonValue>>* Track = nullptr;
-			if (E->TryGetStringField(TEXT("followMotion"), Follow) && E->TryGetArrayField(TEXT("sourceTrack"), Track) && Track->Num() > 1)
+			const TArray<TSharedPtr<FJsonValue>>* Aim = nullptr;
+			const bool bAim = E->TryGetArrayField(TEXT("axisTrack"), Aim) && Aim->Num() > 1;
+			if (bAim || (E->TryGetStringField(TEXT("followMotion"), Follow) && E->TryGetArrayField(TEXT("sourceTrack"), Track) && Track->Num() > 1))
 			{
 				const double Sign = Follow == TEXT("backward") ? -1.0 : 1.0;
 				TArray<FVector> P; TArray<double> T;
-				for (const auto& V : *Track) { const auto& Pair = V->AsArray(); if (Pair.Num() == 2) { T.Add(Pair[0]->AsNumber()); P.Add(JsonVec3(&Pair[1]->AsArray())); } }
 				TArray<TSharedPtr<FJsonValue>> DirTrack;
+				if (bAim) { DirTrack = *Aim; Follow = TEXT("aim"); }
+				else {
+				for (const auto& V : *Track) { const auto& Pair = V->AsArray(); if (Pair.Num() == 2) { T.Add(Pair[0]->AsNumber()); P.Add(JsonVec3(&Pair[1]->AsArray())); } }
 				for (int32 i = 0; i < P.Num(); i++)
 				{
 					const FVector D = ((P[FMath::Max(1, i)] - P[FMath::Max(0, i - 1)]) * Sign).GetSafeNormal();
@@ -1857,10 +1804,11 @@ namespace
 					TArray<TSharedPtr<FJsonValue>> Pair = { MakeShared<FJsonValueNumber>(T[i]), MakeShared<FJsonValueArray>(TArray<TSharedPtr<FJsonValue>>{ MakeShared<FJsonValueNumber>(D.X), MakeShared<FJsonValueNumber>(D.Y), MakeShared<FJsonValueNumber>(D.Z) }) };
 					DirTrack.Add(MakeShared<FJsonValueArray>(Pair));
 				}
+				}
 				UNiagaraNodeFunctionCall* AddVel = nullptr;
 				for (UEdGraphNode* N : Graph->Nodes) if (auto* Fn = Cast<UNiagaraNodeFunctionCall>(N)) if (Fn->GetFunctionName().Contains(TEXT("AddVelocity"))) { AddVel = Fn; break; }
-				const bool bOk = AddVel && DirTrack.Num() && SetSourceTrackCurve(AddVel, TEXT("Cone Axis"), DirTrack);
-				UE_LOG(LogVfxImporter, Display, TEXT("   axis follows motion (%s): %d keys %s"), *Follow, DirTrack.Num(), bOk ? TEXT("wired") : TEXT("NOT wired"));
+				const bool bOk = AddVel && DirTrack.Num() && SetTickCurve(AddVel, TEXT("Cone Axis"), DirTrack);
+				UE_LOG(LogVfxImporter, Display, TEXT("   axis per tick (%s): %d keys %s"), *Follow, DirTrack.Num(), bOk ? TEXT("wired") : TEXT("NOT wired"));
 			}
 		}
 		// 'Minimal': no spawn module exists on this template; see fromPlan.ts's report item for this case.
@@ -1921,10 +1869,14 @@ bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString
 	TArray<FRibbonSlice> Slices;
 	const TArray<TSharedPtr<FJsonValue>>* RibbonList = nullptr;
 	if (Root->TryGetArrayField(TEXT("ribbons"), RibbonList))
-		for (const auto& Item : *RibbonList) BuildRibbonSlices(DestPath, Item->AsObject(), Slices);
+		for (const auto& Item : *RibbonList) BuildRibbonSlices(DestPath, Item->AsObject(), Textures, Slices);
 	// Many-particle trails baked from the editor simulation (IR trailRibbons): drawn exactly like ribbons.
 	if (Root->TryGetArrayField(TEXT("trailRibbons"), RibbonList))
-		for (const auto& Item : *RibbonList) BuildRibbonSlices(DestPath, Item->AsObject(), Slices);
+		for (const auto& Item : *RibbonList) BuildRibbonSlices(DestPath, Item->AsObject(), Textures, Slices);
+	// Baked 3D objects: one mesh with every moment in it, shown by one particle for as long as the layer lasts.
+	const TArray<TSharedPtr<FJsonValue>>* BodyList = nullptr;
+	if (Root->TryGetArrayField(TEXT("bodies"), BodyList))
+		for (const auto& Item : *BodyList) AddBodySlice(PackageDir, DestPath, Item->AsObject(), Textures, Slices);
 
 	struct FPending { TSharedPtr<FJsonObject> E; FString Name; FString Template; bool bLight = false; int32 Slice = -1; bool bTrail = false; TSharedPtr<FJsonObject> Mesh; bool bFlash = false; };
 	TArray<FPending> Pending;
@@ -2054,6 +2006,7 @@ bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString
 	{
 		double Margin = 0.0;
 		GrowEffectBounds(MakeShared<FJsonValueObject>(Root), EffectBounds, Margin);
+		for (const FRibbonSlice& S : Slices) if (S.Mesh) EffectBounds += S.Mesh->GetBoundingBox();
 		EffectBounds = EffectBounds.ExpandBy(Margin + 100.0);
 		System->bFixedBounds = true;
 		System->SetFixedBounds(EffectBounds);
@@ -2126,6 +2079,12 @@ bool UVfxNiagaraImporter::ImportPackage(const FString& PackageDir, const FString
 		else UE_LOG(LogVfxImporter, Error, TEXT("   no spawn-script graph for %s; module overrides skipped"), *EName);
 		ApplyForces(Data, E);
 		ApplySpriteSourceTrack(Data, E); // After the solver: an attached rider must end the update at its anchor.
+		const TSharedPtr<FJsonObject>* Flow = nullptr;
+		if (E->TryGetObjectField(TEXT("flow"), Flow))
+		{
+			const bool bFlow = AddPathFlow(Data, **Flow);
+			UE_LOG(LogVfxImporter, Display, TEXT("   path flow: %s"), bFlow ? TEXT("ok") : TEXT("could not be set"));
+		}
 		if (Pending[i].Mesh.IsValid()) ConfigureMeshParticles(Handle, Data, Pending[i].Mesh, E, PackageDir, DestPath);
 
 		EmitterCount++;

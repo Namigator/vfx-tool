@@ -3,7 +3,7 @@
 
 # Node reference
 
-Every node type in the registry (58 types, definition version 1), grouped by role. Node ids in a document are free-form; the **type** is what you pick. Set parameters with the MCP tools (see mcp-tools.md) using the parameter **id** and a value of the listed type and range.
+Every node type in the registry (59 types, definition version 1), grouped by role. Node ids in a document are free-form; the **type** is what you pick. Set parameters with the MCP tools (see mcp-tools.md) using the parameter **id** and a value of the listed type and range.
 
 How to read the tables:
 - **Ports** carry typed connections: an output connects only to an input of the same port type (and unit). `connections: many` inputs accept several links (they are ordered); `one` accepts a single link. Outputs always fan out: one output (a particle chain, an event, a path set) can feed any number of inputs, e.g. the same Emitter particles into a renderer and into ParticleEvents. `required: yes` inputs must be connected or compile reports an error.
@@ -34,6 +34,7 @@ How to read the tables:
   - [NoiseForce](#noiseforce)
   - [Attract](#attract)
   - [Vortex](#vortex)
+  - [PathFlow](#pathflow)
   - [GroundCollision](#groundcollision)
   - [OverLife](#overlife)
   - [ParticleEvents](#particleevents)
@@ -139,7 +140,7 @@ Timing gate. Outputs a timeWindow (needed by continuous emitters, sprites, light
 |---|---|---|---|---|---|---|---|---|---|---|
 | `startTicks` | Start | integer | tick | `0` | 0..600 step 1 | — | resample | constant | scalarSignal | When the cue/window starts, in ticks from effect start (or delay after the trigger event when one is connected). |
 | `durationTicks` | Duration | integer | tick | `60` | 1..600 step 1 | — | resample | constant | scalarSignal | How long the window stays open (window/repeat modes), in ticks. |
-| `mode` | Mode | enum | — | `once` | — | once, window, repeat | resample | constant | — | once = single cue at Start; window = open from Start for Duration; repeat = repeats every Repeat interval, Repeat count times. |
+| `mode` | Mode | enum | — | `once` | — | once, window, repeat | resample | constant | — | once = single cue at Start; window = open from Start for Duration; repeat = opens every Repeat interval, Repeat count times: whatever the window drives (particles, sprites, lights, beams, a PathFollower's flight) starts over each time. |
 | `repeatIntervalTicks` | Repeat interval | integer | tick | `60` | 1..600 step 1 | — | resample | constant | scalarSignal | Used only in repeat mode. |
 | `repeatCount` | Repeat count | integer | — | `1` | 1..128 step 1 | — | resample | constant | scalarSignal | Used only in repeat mode. |
 
@@ -459,6 +460,32 @@ Swirls particles around an axis through an anchor (tornado, whirlpool, void): ta
 | `tangential` | Tangential | number | metersPerSecondSquared | `3` | -100..100 | — | resample | constant | scalarSignal | Swirl strength (sign sets the direction). |
 | `inward` | Inward | number | metersPerSecondSquared | `1` | -100..100 | — | resample | constant | scalarSignal | Pull toward the axis (negative pushes out). |
 | `falloff` | Radius falloff | number | meter | `1` | 0.01..20 | — | resample | constant | scalarSignal | Distance (m) over which the effect fades with distance from the axis anchor. |
+
+### PathFlow
+
+Carries every particle along a path from its start to its end: a swarm of papers, leaves or sparks streaming down a curve or spiral. Particles keep the place around the path they were born with (put the Emitter at the path start; its radius is the width of the stream) and their own drift, noise and swirl on top. Several paths share the particles out. The path is read when the emitter starts. To move ONE thing along a path (a projectile), use PathFollower.
+
+- Category: Particle operators; portability: approximation; disabled = passes its input straight through (particles -> particles); definition version 1.
+
+**Inputs**
+
+| id | label | type | connections | required | domains |
+|---|---|---|---|---|---|
+| `particles` | Particles | particles | one | yes | — |
+| `paths` | Paths | paths | one | yes | — |
+
+**Outputs** (each output can feed any number of inputs)
+
+| id | label | type | domains |
+|---|---|---|---|
+| `particles` | Particles | particles | — |
+
+**Parameters**
+
+| id | label | type | unit | default | range | choices | edit | domains | drive | description |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `durationTicks` | Travel ticks | integer | tick | `0` | 0..600 step 1 | — | resample | constant | scalarSignal | Ticks each particle takes from the start of the path to its end. 0 = its whole life. A particle that lives longer stays at the end. |
+| `easing` | Easing | enum | — | `linear` | — | linear, easeIn, easeOut, easeInOut | resample | constant | — | easeIn starts slow, easeOut arrives slow. |
 
 ### GroundCollision
 
@@ -1180,7 +1207,7 @@ Draws particles as camera-facing (or velocity-stretched) sprites using a Materia
 
 ### ParticleTrail
 
-Draws a tapered trail behind each particle (spark streaks). Needs its own (usually unlit additive) Material.
+Draws a tapered trail behind each particle (spark streaks). Needs its own (usually unlit additive) Material; with a SpriteTextured one its picture is stretched along each trail.
 
 - Category: Renderers and lights; portability: approximation; disabled = produces nothing; definition version 1.
 
@@ -1201,7 +1228,7 @@ Draws a tapered trail behind each particle (spark streaks). Needs its own (usual
 
 | id | label | type | unit | default | range | choices | edit | domains | drive | description |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `history` | History | number | second | `0.15` | 0.0166667..2 | — | resample | constant | scalarSignal | How far back each trail reaches; trails keep fading this long after their particle dies. Trails are untextured ribbons: give them their own Material with template SpriteUnlit (a SpriteTextured spark material is rejected). |
+| `history` | History | number | second | `0.15` | 0.0166667..2 | — | resample | constant | scalarSignal | How far back each trail reaches; trails keep fading this long after their particle dies. Give them their own Material: SpriteUnlit for plain streaks, SpriteTextured to stretch a picture along each trail. |
 | `maxPoints` | Max points | integer | — | `32` | 2..128 step 1 | — | resample | constant | scalarSignal | Most samples kept per trail (longer history = longer trail, more cost). |
 | `width` | Width | number | meter | `0.015` | 0.001..2 | — | live | constant | scalarSignal | Trail width at the head (m); it tapers to the tail. |
 | `endFade` | End fade | number | normalized | `0.3` | 0..0.5 | — | live | constant | scalarSignal | Fraction of the trail over which both ends taper. |
@@ -1209,7 +1236,7 @@ Draws a tapered trail behind each particle (spark streaks). Needs its own (usual
 
 ### MotionTrail
 
-Draws a smooth trail behind a moving anchor (a projectile core from PathFollower); one trail per path of the follower. Colour over window changes its colour over time; a follower with Colour by path colours each trail.
+Draws a smooth trail behind a moving anchor (a projectile core from PathFollower); one trail per path of the follower. With a SpriteTextured Material the picture is stretched along it (a ribbon of cloth, a scarf), and UV scroll makes it flow. Colour over window changes its colour over time; a follower with Colour by path colours each trail.
 
 - Category: Renderers and lights; portability: approximation; disabled = produces nothing; definition version 1.
 
@@ -1246,7 +1273,7 @@ Draws a smooth trail behind a moving anchor (a projectile core from PathFollower
 
 ### MeshRenderer
 
-Draws particles as 3D meshes (rocks, shards, crystals, imported GLB) with orientation modes; lit by the Material and lights.
+Draws particles as 3D meshes (rocks, shards, crystals, a flat sheet, imported GLB) with orientation modes; lit by the Material and lights. A SpriteTextured Material puts its picture on them; Flutter, Curl and Softness bend them like paper or cloth.
 
 - Category: Renderers and lights; portability: core; disabled = produces nothing; definition version 1.
 
@@ -1269,7 +1296,7 @@ Draws particles as 3D meshes (rocks, shards, crystals, imported GLB) with orient
 |---|---|---|---|---|---|---|---|---|---|---|
 | `meshAsset` | Mesh asset | string | — | `""` | — | — | resample | constant | — | Imported GLB asset ID (Import 3D model…); when set it replaces Mesh. See Imported size. |
 | `importedSize` | Imported size | enum | — | `fit` | — | fit, real | resample | constant | — | fit: the imported model is fitted to ≈1 m like the included meshes. real: its true size (file units × the import scale chosen at import) in meters. Particle size × Scale multiplies either. |
-| `mesh` | Mesh | enum | — | `rock-a` | — | shard, rock-a, rock-b, rock-c, orb, cone, crystal, crystal-b, cylinder, box, plane | resample | constant | — | Included procedural mesh (≈1 m across, scaled by particle size × Scale). |
+| `mesh` | Mesh | enum | — | `rock-a` | — | shard, rock-a, rock-b, rock-c, orb, cone, crystal, crystal-b, cylinder, box, plane, sheet | resample | constant | — | Included procedural mesh (≈1 m across, scaled by particle size × Scale). |
 | `scale` | Scale | number | — | `1` | 0.01..20 | — | live | constant | scalarSignal | Uniform scale multiplier for each mesh piece. |
 | `scaleY` | Height scale | number | — | `1` | 0.05..20 | — | live | constant | scalarSignal | Extra stretch along the mesh +Y (tall shards: height independent of width). |
 | `pivot` | Pivot | enum | — | `center` | — | center, base | live | constant | — | base: the mesh grows up from the particle position (grounded shards). |
@@ -1278,11 +1305,21 @@ Draws particles as 3D meshes (rocks, shards, crystals, imported GLB) with orient
 | `lit` | Lit | boolean | — | `true` | — | — | live | constant | booleanSignal | Shaded by the preview lights (normal blend); additive meshes are always unlit. |
 | `sizeOverLife` | Size over life | curve | — | `curve normalized/linear: 0:1 1:1` | 0..20 (normalized curve) | — | live | constant | curveValue | Size multiplier over normalized particle life. |
 | `colorOverLife` | Colour over life | gradient | — | `gradient: 0:#FFFFFF 1:#FFFFFF` | — | — | live | constant | gradientValue | Colour ramp over normalized particle life. |
+| `opacityOverLife` | Opacity over life | curve | normalized | `curve normalized/linear: 0:1 1:1` | 0..1 (normalized curve) | — | live | constant | curveValue | Opacity over normalized particle life: fade pieces in or out. |
+| `modelColors` | Model colours | boolean | — | `false` | — | — | resample | constant | booleanSignal | Imported models: draw the colours and pictures stored in the file, multiplied by the Material tint. Off = the Material alone. |
+| `flipbookFps` | Flipbook FPS | number | hertz | `0` | 0..60 | — | live | constant | scalarSignal | An animated picture on the mesh: 0 plays it once over the life or window, above 0 loops it at this many frames per second. |
+| `flutter` | Flutter | number | radian | `0` | 0..1.6 | — | live | constant | scalarSignal | Bends the mesh in a travelling wave, like paper or cloth in the wind: the steepest angle of the wave. 0 = rigid, 0.5 = gentle, 1.2 = wild. Use Mesh sheet (or an imported model with enough points). |
+| `flutterSpeed` | Flutter speed | number | hertz | `1.5` | 0..12 | — | live | constant | scalarSignal | Waves passing per second. |
+| `flutterWaves` | Flutter waves | number | — | `0.8` | 0.1..4 | — | live | constant | scalarSignal | How many waves fit along the mesh: below 1 a stiff card, 2 or more a limp ribbon. |
+| `curl` | Curl | number | radian | `0` | -12.6..12.6 | — | live | constant | scalarSignal | Constant roll from one end to the other: 0.6 = a curved leaf, 3 = a half pipe, 6.3 = a closed tube, 12 = a scroll. |
+| `bendAngle` | Bend direction | number | radian | `0` | -3.1416..3.1416 | — | live | constant | scalarSignal | Which way flutter and curl roll the mesh: 0 along its length, 1.57 along its width, between = corner to corner. |
+| `softness` | Cloth softness | number | normalized | `0` | 0..1 | — | live | constant | scalarSignal | 0 = paper, which only rolls one way at a time. 1 = cloth, which also ripples across. |
+| `heldEdge` | Held edge | enum | — | `none` | — | none, front | live | constant | — | front: the front edge (+Y) stays still and the wave grows toward the back, like a flag on its pole or a cape. |
 | `renderOrderOffset` | Render order offset | integer | — | `0` | -32..32 step 1 | — | live | constant | scalarSignal | Draw order tweak: higher draws on top of lower among layers of the same blend (-32..32). |
 
 ### PropMesh
 
-One static mesh at an anchor, pointing at Aim or along Direction (nozzles, legs, posts). Length runs along the pointing direction; pivot sets which end sits on the anchor.
+One 3D object at an anchor, pointing at Aim or along Direction (nozzles, legs, posts), or riding a PathFollower (a sheet of paper, a sword, an imported model flying along a path; one per path). Length runs along the pointing direction; pivot sets which end sits on the anchor. It can wear a picture and bend like paper or cloth.
 
 - Category: Renderers and lights; portability: core; disabled = produces nothing; definition version 1.
 
@@ -1305,20 +1342,35 @@ One static mesh at an anchor, pointing at Aim or along Direction (nozzles, legs,
 
 | id | label | type | unit | default | range | choices | edit | domains | drive | description |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `mesh` | Mesh | enum | — | `cylinder` | — | shard, rock-a, rock-b, rock-c, orb, cone, crystal, crystal-b, cylinder, box, plane | resample | constant | — | Included mesh, ≈1 m, length along its +Y axis. |
+| `mesh` | Mesh | enum | — | `cylinder` | — | shard, rock-a, rock-b, rock-c, orb, cone, crystal, crystal-b, cylinder, box, plane, sheet | resample | constant | — | Included mesh, ≈1 m, length along its +Y axis. |
 | `meshAsset` | Mesh asset | string | — | `""` | — | — | resample | constant | — | Imported GLB asset ID; replaces Mesh. |
 | `importedSize` | Imported size | enum | — | `fit` | — | fit, real | resample | constant | — | fit = scale an imported mesh to the Length/Width box; real = keep its authored size. |
 | `size` | Width | number | meter | `0.12` | 0.001..20 | — | live | constant | scalarSignal | Width of the prop (m), perpendicular to its pointing direction. |
 | `length` | Length | number | meter | `0.6` | 0.001..50 | — | live | constant | scalarSignal | Size along the aim direction (+Y). |
 | `offset` | Offset | vec3 | meter | `[0, 0, 0]` | -50..50 | — | live | constant | vec3Signal | Shift from the anchor in world meters (e.g. put the nozzle behind the flame start). |
+| `facing` | Facing | enum | — | `aim` | — | aim, path, tumble | resample | constant | — | aim: the mesh length points at Aim, or along Direction. path: on a PathFollower, it points the way it is moving and banks through turns. tumble: turns over and over about a random axis (set Spin). |
+| `roll` | Roll | number | radian | `0` | -6.2832..6.2832 | — | live | constant | scalarSignal | Turn about its own length. |
+| `spin` | Spin | number | perSecond | `0` | -40..40 | — | live | constant | scalarSignal | Radians per second: about its own length, or about the random axis when Facing is tumble. |
 | `direction` | Direction | vec3 | — | `[0, 1, 0]` | -1..1 | — | live | constant | vec3Signal | World direction the mesh length (+Y) points in when Aim is not connected ([0,1,0] = upright, [0,0,1] = a crossbar); normalized. |
 | `pivot` | Pivot | enum | — | `end` | — | center, end, start | resample | constant | — | Where the anchor sits along the mesh length. start: the mesh begins at the anchor and extends IN the pointing direction (a leg hanging down = Direction [0,-1,0], pivot start). end: the mesh ends at the anchor, body behind it (a nozzle whose muzzle is the anchor, aimed at the target). center: centred on the anchor. |
 | `lit` | Lit | boolean | — | `true` | — | — | resample | constant | booleanSignal | Shade with scene lights (true) or draw flat/unlit (false). |
+| `sizeOverWindow` | Size over window | curve | — | `curve normalized/linear: 0:1 1:1` | 0..20 (normalized curve) | — | live | constant | curveValue | Size multiplier across the window (0 = window start, 1 = end). |
+| `opacityOverWindow` | Opacity over window | curve | normalized | `curve normalized/linear: 0:1 1:1` | 0..1 (normalized curve) | — | live | constant | curveValue | Opacity across the window: fade the object in or out. |
+| `colorOverWindow` | Colour over window | gradient | — | `gradient: 0:#FFFFFF 1:#FFFFFF` | — | — | live | constant | gradientValue | Multiplies the material colour across the window. |
+| `modelColors` | Model colours | boolean | — | `false` | — | — | resample | constant | booleanSignal | Imported models: draw the colours and pictures stored in the file, multiplied by the Material tint. Off = the Material alone. |
+| `flipbookFps` | Flipbook FPS | number | hertz | `0` | 0..60 | — | live | constant | scalarSignal | An animated picture on the mesh: 0 plays it once over the life or window, above 0 loops it at this many frames per second. |
+| `flutter` | Flutter | number | radian | `0` | 0..1.6 | — | live | constant | scalarSignal | Bends the mesh in a travelling wave, like paper or cloth in the wind: the steepest angle of the wave. 0 = rigid, 0.5 = gentle, 1.2 = wild. Use Mesh sheet (or an imported model with enough points). |
+| `flutterSpeed` | Flutter speed | number | hertz | `1.5` | 0..12 | — | live | constant | scalarSignal | Waves passing per second. |
+| `flutterWaves` | Flutter waves | number | — | `0.8` | 0.1..4 | — | live | constant | scalarSignal | How many waves fit along the mesh: below 1 a stiff card, 2 or more a limp ribbon. |
+| `curl` | Curl | number | radian | `0` | -12.6..12.6 | — | live | constant | scalarSignal | Constant roll from one end to the other: 0.6 = a curved leaf, 3 = a half pipe, 6.3 = a closed tube, 12 = a scroll. |
+| `bendAngle` | Bend direction | number | radian | `0` | -3.1416..3.1416 | — | live | constant | scalarSignal | Which way flutter and curl roll the mesh: 0 along its length, 1.57 along its width, between = corner to corner. |
+| `softness` | Cloth softness | number | normalized | `0` | 0..1 | — | live | constant | scalarSignal | 0 = paper, which only rolls one way at a time. 1 = cloth, which also ripples across. |
+| `heldEdge` | Held edge | enum | — | `none` | — | none, front | live | constant | — | front: the front edge (+Y) stays still and the wave grows toward the back, like a flag on its pole or a cape. |
 | `renderOrderOffset` | Render order offset | integer | — | `0` | -32..32 step 1 | — | live | constant | scalarSignal | Draw order tweak: higher draws on top of lower among layers of the same blend (-32..32). |
 
 ### SpriteRenderer
 
-One sprite at an anchor over a window (a muzzle flash, an orb core), sized over the window.
+One sprite at an anchor over a window (a muzzle flash, an orb core), sized over the window. An animated picture plays once over the window, or again and again at Flipbook FPS.
 
 - Category: Renderers and lights; portability: core; disabled = produces nothing; definition version 1.
 
@@ -1346,6 +1398,10 @@ One sprite at an anchor over a window (a muzzle flash, an orb core), sized over 
 | `colorOverWindow` | Colour over window | gradient | — | `gradient: 0:#FFFFFF 1:#FFFFFF` | — | — | live | constant | gradientValue | Colour ramp over the normalized window. |
 | `rotation` | Rotation | number | radian | `0` | -6.28319..6.28319 | — | resample | constant | scalarSignal | Sprite rotation (radians). |
 | `spin` | Spin | number | perSecond | `0` | -20..20 | — | resample | constant | scalarSignal | Radians per second. |
+| `flipbookMode` | Flipbook | enum | — | `overLife` | — | overLife, fps, first | live | constant | — | An animated picture. overLife: play once over the window; fps: play at Flipbook FPS, over and over; first: hold frame 0. |
+| `flipbookFps` | Flipbook FPS | number | hertz | `24` | 0..60 | — | live | constant | scalarSignal | Frames per second in fps mode. |
+| `flipbookLoop` | Flipbook loop | boolean | — | `true` | — | — | live | constant | booleanSignal | Fps mode: start again after the last frame (off: hold the last frame). |
+| `flipbookCrossfade` | Flipbook crossfade | boolean | — | `false` | — | — | live | constant | booleanSignal | Blend each frame into the next, for smooth slow animations. |
 | `alignment` | Alignment | enum | — | `camera` | — | camera, worldAxis | live | constant | — | worldAxis lays the sprite in the plane facing World axis (flat on the ground by default): shockwaves, scorch marks. |
 | `worldAxis` | World axis | vec3 | — | `[0, 1, 0]` | -1..1 | — | live | constant | vec3Signal | Facing axis for worldAxis alignment. |
 | `renderOrderOffset` | Render order offset | integer | — | `0` | -32..32 step 1 | — | live | constant | scalarSignal | Draw order tweak: higher draws on top of lower among layers of the same blend (-32..32). |
@@ -1444,13 +1500,13 @@ None declared. (Number/boolean/colour/vector parameters can still be driven, see
 | `textureAsset` | Texture asset | string | — | `""` | — | — | resample | constant | — | Imported texture/flipbook asset ID (Import texture…); when set it replaces Sprite. Empty = use the included library sprite. |
 | `normalAsset` | Normal map | string | — | `""` | — | — | resample | constant | — | Lit meshes: an imported texture with role Normal adds fine surface relief (tangent-space, uses the mesh UVs). Empty = none. |
 | `noiseAsset` | Noise texture | string | — | `""` | — | — | resample | constant | — | An imported texture with role Noise replaces the included dissolve noise (billboard dissolve pattern). Empty = included noise. |
-| `sprite` | Sprite | enum | — | `soft-glow` | — | flame-tongue-a, flame-tongue-b, fire-puff, smoke-puff, foam, soft-glow, spark-streak, electric-arc, droplet, bubble, ripple-ring, dissolve-noise, lightning-charge, wisp, dark-wisp, star-ray, gradient, sim-fireball, sim-fireball-b, sim-flame, sim-flame-small, sim-smoke-wispy, sim-explosion | resample | constant | — | Included library sheet (SpriteTextured only). Flipbooks animate; variant sets pick one cell per particle. |
+| `sprite` | Sprite | enum | — | `soft-glow` | — | flame-tongue-a, flame-tongue-b, fire-puff, smoke-puff, foam, soft-glow, spark-streak, electric-arc, droplet, bubble, ripple-ring, dissolve-noise, lightning-charge, wisp, dark-wisp, star-ray, gradient, paper-cloth, sim-fireball, sim-fireball-b, sim-flame, sim-flame-small, sim-smoke-wispy, sim-explosion | resample | constant | — | Included library sheet (SpriteTextured only). Flipbooks animate; variant sets pick one cell per particle. |
 | `variant` | Variant | integer | — | `-1` | -1..255 step 1 | — | resample | constant | scalarSignal | Variant/mask sheets: -1 picks a random cell per particle; otherwise this fixed cell (row-major). |
 | `blend` | Blend | enum | — | `additive` | — | normal, additive, cutout | resample | constant | — | additive = adds light (fire, glow, sparks); normal = alpha blending (smoke, dark stuff); cutout = hard-edged alpha test. |
 | `tint` | Tint | color | — | `#FFFFFF` | — | — | live | constant/effectTime/normalizedAge | colorSignal | Colour multiplied into the sprite/mesh (grey-scale sprites take their colour from here). |
 | `opacity` | Opacity | number | normalized | `1` | 0..1 | — | live | constant/effectTime/normalizedAge | scalarSignal | Overall opacity multiplier 0..1. |
 | `emission` | Emission | number | linearGain | `0` | 0..20 | — | live | constant/effectTime/normalizedAge | scalarSignal | Extra self-illumination / brightness multiplier (feeds bloom). 0 = none; above 1 over-brightens. |
-| `uvScroll` | UV scroll | vec2 | — | `[0, 0]` | -10..10 | — | live | constant | vec2Signal | Texture flow in UV units per second of effect time (x along a ribbon, y across). Textured ribbons and textured billboards. |
+| `uvScroll` | UV scroll | vec2 | — | `[0, 0]` | -10..10 | — | live | constant | vec2Signal | Texture flow in UV units per second of effect time (x along a ribbon, y across). Textured ribbons, trails and billboards. |
 | `uvTiling` | UV tiling | vec2 | — | `[1, 1]` | 0.01..32 | — | live | constant | vec2Signal | Texture repeats per sprite (09). Textured billboards. |
 | `uvOffset` | UV offset | vec2 | — | `[0, 0]` | -1..1 | — | live | constant | vec2Signal | Texture shift in UV units. Textured billboards. |
 | `uvRotation` | UV rotation | number | radian | `0` | -6.2832..6.2832 | — | live | constant | scalarSignal | Texture rotation about the sprite centre (radians). Textured billboards. |
