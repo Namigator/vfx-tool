@@ -2,7 +2,7 @@
 // Unity units and axes (types.ts header): Unreal cm, (x, y=our z, z=our y) -> Unity m, (x, y, -z).
 import { EVEN_LIFE_MESSAGE, evenFlow } from '../flowKeys.ts';
 import { headTrailRibbon } from '../headTrail.ts';
-import { BODY_FRAME } from '../bodies.ts';
+import { BODY_CELL, BODY_FRAME } from '../bodies.ts';
 import { unityBody } from './bodies.ts';
 import type { UeColorKey, UeEmitter, UeFloatKey, UeLight, UePointTrack, UeRibbon, UnrealEffect, Vec3Width } from '../unreal/types.ts';
 import type { UnityEffect, UnityEmitter, UnityLight, UnityReportItem, UnityRibbon } from './types.ts';
@@ -171,7 +171,7 @@ export function unityEffectFrom(e: UnrealEffect): { effect: UnityEffect; report:
   if (effect.shakes.length) report.push({ level: 'info', item: 'camera shake', message: 'The effect shakes the camera it is seen by (VfxStudioEffect.flashCamera, else Camera.main), fully within 20 m and not beyond 60 m; set cameraShake to 0 to turn it off.' });
   if (trailRibbons.length) report.push({ level: 'approximated', item: 'trails', message: `${trailRibbons.length} particle trail(s) behind moving heads are baked as beam layers (head track over the trail history, width/fade like the editor; head stays full, tail fades).` });
   if (effect.bodies.length) report.push({ level: 'info', item: '3D objects', message: `${effect.bodies.length} layer(s) of 3D objects (paths, paper and cloth, pictures, imported models) are moved and bent by VfxStudioEffect as in the editor.` });
-  for (const b of e.bodies ?? []) if (b.repeats && b.textureFile && new Set(b.pieces.flatMap(p => p.frames.filter((_, i) => i % BODY_FRAME === BODY_FRAME - 1))).size > 1) report.push({ level: 'approximated', item: b.name, message: 'A tiled or scrolling picture on a 3D object shows one cell of its sheet.' });
+  for (const b of e.bodies ?? []) if (b.repeats && b.textureFile && new Set(b.pieces.flatMap(p => p.frames.filter((_, i) => i % BODY_FRAME === BODY_CELL))).size > 1) report.push({ level: 'approximated', item: b.name, message: 'A tiled or scrolling picture on a 3D object shows one cell of its sheet.' });
   if (e.ribbons.length) report.push({ level: 'info', item: 'ribbons', message: `${e.ribbons.length} beam/ribbon layer(s) are drawn by LineRenderers from baked per-frame geometry (camera-facing; one sheet cell per path, tiled or stretched, UV scroll and soft edges like the editor; no distortion).` });
   report.push({ level: 'info', item: 'scale', message: `Unity uses metres and +Y up; Z is mirrored (Unity is left-handed). The prefab origin is the Source anchor. Light intensity = preview intensity x ${UNITY_LIGHT_SCALE} (built-in pipeline scale).` });
   return { effect, report, files: [...meshFiles].map(f => ({ path: `Meshes/${f}`, text: builtinMeshObj(f.replace(/\.obj$/, '') as Parameters<typeof builtinMeshObj>[0]) })) };

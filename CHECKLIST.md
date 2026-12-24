@@ -150,6 +150,8 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Unity export of the same 8 scenes, shape and motion; lit colours are paler than the editor · [SAW] work/clips/strips/unity-a.png, unity-b.png · 2026-12-24
 - [x] Unreal export of 3D objects on paths: paper, pictures, colours, imported lantern, the right way out · [SAW] zoomed, work/clips/strips/z.png · 2026-12-24 (an earlier tick was wrong: they showed their inside)
 - [ ] Roblox export of bending sheets as strips · numbers tested only, never seen in Roblox
+- [x] Bend over time: a sheet starts flat and bends as the wind takes it, editor, Unreal, Unity and Godot · [SAW] work/clips/strips/bend.png, bend-unity.png, bend-unreal.png · 2026-12-24
+- [ ] Bend over time in Roblox · numbers tested only, never seen in Roblox
 - [x] Imported 3D model with its own picture and colours flies along a path, editor and Godot · [SAW] work/clips/strips/model.png · 2026-12-24
 - [x] The same imported model in Unity · [SAW] work/clips/strips/unity-a.png · 2026-12-24
 - [ ] BACKLOG Imported models with see-through pictures (cut-out leaves) draw those parts black, or solid in Unity · found by reading the code · 2026-12-24
@@ -166,3 +168,13 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] BACKLOG Unreal: a flying trail with a picture or a repeating flight stops a little short of its head (one shape per ~4 frames, limit 24) · [SAW] · 2026-12-24
 - [x] Moving points, repeating schedules, swarm on a path, pictures on trails and looping pictures in Unity · [SAW] unity-a.png, unity-b.png, unity-d.png · 2026-12-24
 - [ ] The same five in Roblox · numbers tested only, never seen in Roblox
+
+## Community library (2026-12-24)
+
+- [x] Community tab: moving previews, search, "Use this" opens the effect · [SAW] practice library, work/clips/ui/tab.png, use.png · 2026-12-24
+- [x] Share button: preview, terms, file saved, GitHub page filled in · [SAW] work/clips/ui/share-form.png, share.png · 2026-12-24
+- [x] A link to a shared effect opens it, after asking · [RAN] headless browser · 2026-12-24
+- [x] Community tab and Share dialog on a phone · [SAW] work/clips/strips/ui-phone.png · 2026-12-24
+- [ ] Check, approve, refuse, remove · tested here (npm test), never run on GitHub
+- [x] AI agents: prepare a share file · [RAN] vfx_share_effect, six effects · 2026-12-24
+- [ ] AI agents: list and open shared effects · untested until the library exists on GitHub

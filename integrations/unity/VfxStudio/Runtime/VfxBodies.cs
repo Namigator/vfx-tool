@@ -104,7 +104,7 @@ namespace VfxStudio
             if (b.Bends)
             {
                 var shape = _shapes[layer];
-                VfxBend.Apply(b.bend, b.aspect, piece.phase, seconds, shape.points, shape.normals, s.points, s.normals);
+                VfxBend.Apply(b.bend, b.aspect, piece.phase, seconds, shape.points, shape.normals, s.points, s.normals, Mix(14));
                 s.own.vertices = s.points; s.own.normals = s.normals;
             }
 

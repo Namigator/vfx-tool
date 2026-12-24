@@ -45,13 +45,14 @@ const flatCurve = () => ({ domain: 'normalized' as const, interpolation: 'linear
 const whiteGradient = () => ({ stops: [{ position: 0, color: white() }, { position: 1, color: white() }] });
 
 /** Settings both mesh renderers share: the picture's playback, an imported model's own colours, and bending (render/meshBend.ts). */
-const meshLookParams = (): ParameterSpec[] => [
+const meshLookParams = (over: 'life' | 'window'): ParameterSpec[] => [
   param({ id: 'modelColors', label: 'Model colours', type: 'boolean', unit: 'none', default: false, description: 'Imported models: draw the colours and pictures stored in the file, multiplied by the Material tint. Off = the Material alone.' }),
   param({ id: 'flipbookFps', label: 'Flipbook FPS', type: 'number', unit: 'hertz', default: 0, min: 0, max: 60, editPolicy: 'live', description: 'An animated picture on the mesh: 0 plays it once over the life or window, above 0 loops it at this many frames per second.' }),
   param({ id: 'flutter', label: 'Flutter', type: 'number', unit: 'radian', default: 0, min: 0, max: 1.6, editPolicy: 'live', description: 'Bends the mesh in a travelling wave, like paper or cloth in the wind: the steepest angle of the wave. 0 = rigid, 0.5 = gentle, 1.2 = wild. Use Mesh sheet (or an imported model with enough points).' }),
   param({ id: 'flutterSpeed', label: 'Flutter speed', type: 'number', unit: 'hertz', default: 1.5, min: 0, max: 12, editPolicy: 'live', description: 'Waves passing per second.' }),
   param({ id: 'flutterWaves', label: 'Flutter waves', type: 'number', unit: 'none', default: 0.8, min: 0.1, max: 4, editPolicy: 'live', description: 'How many waves fit along the mesh: below 1 a stiff card, 2 or more a limp ribbon.' }),
   param({ id: 'curl', label: 'Curl', type: 'number', unit: 'radian', default: 0, min: -12.6, max: 12.6, editPolicy: 'live', description: 'Constant roll from one end to the other: 0.6 = a curved leaf, 3 = a half pipe, 6.3 = a closed tube, 12 = a scroll.' }),
+  param({ id: over === 'life' ? 'bendOverLife' : 'bendOverWindow', label: `Bend over ${over}`, type: 'curve', unit: 'normalized', curveDomain: 'normalized', default: flatCurve(), min: 0, max: 1, editPolicy: 'live', description: `How much of Flutter and Curl shows across the ${over}: 0 = flat, 1 = fully bent. Rising from 0, a sheet lies flat and bends as the wind takes it.` }),
   param({ id: 'bendAngle', label: 'Bend direction', type: 'number', unit: 'radian', default: 0, min: -3.1416, max: 3.1416, editPolicy: 'live', description: 'Which way flutter and curl roll the mesh: 0 along its length, 1.57 along its width, between = corner to corner.' }),
   param({ id: 'softness', label: 'Cloth softness', type: 'number', unit: 'normalized', default: 0, min: 0, max: 1, editPolicy: 'live', description: '0 = paper, which only rolls one way at a time. 1 = cloth, which also ripples across.' }),
   param({ id: 'heldEdge', label: 'Held edge', type: 'enum', unit: 'none', default: 'none', choices: ['none', 'front'], editPolicy: 'live', description: 'front: the front edge (+Y) stays still and the wave grows toward the back, like a flag on its pole or a cape.' }),
@@ -453,7 +454,7 @@ function propMesh(): NodeSpec {
       param({ id: 'sizeOverWindow', label: 'Size over window', type: 'curve', unit: 'none', curveDomain: 'normalized', default: flatCurve(), min: 0, max: 20, editPolicy: 'live', description: 'Size multiplier across the window (0 = window start, 1 = end).' }),
       param({ id: 'opacityOverWindow', label: 'Opacity over window', type: 'curve', unit: 'normalized', curveDomain: 'normalized', default: flatCurve(), min: 0, max: 1, editPolicy: 'live', description: 'Opacity across the window: fade the object in or out.' }),
       param({ id: 'colorOverWindow', label: 'Colour over window', type: 'gradient', unit: 'none', default: whiteGradient(), editPolicy: 'live', description: 'Multiplies the material colour across the window.' }),
-      ...meshLookParams(),
+      ...meshLookParams('window'),
       param({ id: 'renderOrderOffset', label: 'Render order offset', type: 'integer', unit: 'none', default: 0, min: -32, max: 32, step: 1, editPolicy: 'live' }),
     ],
     disabledBehavior: 'empty',
@@ -554,7 +555,7 @@ function meshRenderer(): NodeSpec {
       param({ id: 'sizeOverLife', label: 'Size over life', type: 'curve', unit: 'none', curveDomain: 'normalized', default: flat(), min: 0, max: 20, editPolicy: 'live' }),
       param({ id: 'colorOverLife', label: 'Colour over life', type: 'gradient', unit: 'none', default: { stops: [{ position: 0, color: white() }, { position: 1, color: white() }] }, editPolicy: 'live' }),
       param({ id: 'opacityOverLife', label: 'Opacity over life', type: 'curve', unit: 'normalized', curveDomain: 'normalized', default: flatCurve(), min: 0, max: 1, editPolicy: 'live', description: 'Opacity over normalized particle life: fade pieces in or out.' }),
-      ...meshLookParams(),
+      ...meshLookParams('life'),
       param({ id: 'renderOrderOffset', label: 'Render order offset', type: 'integer', unit: 'none', default: 0, min: -32, max: 32, step: 1, editPolicy: 'live' }),
     ],
     disabledBehavior: 'empty',

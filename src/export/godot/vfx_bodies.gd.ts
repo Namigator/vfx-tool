@@ -16,8 +16,8 @@ export const VFX_BODIES_GD = `extends Node3D
 @export_file("*.json") var data_path: String
 @export var player_path: NodePath = ^"../AnimationPlayer"
 
-const FRAME := ${BODY_FRAME} # tick, position, rotation, size, colour, alpha, cell
-# COLOR = tint x model colour (linear); INSTANCE_CUSTOM = (wave start, picture cell). UV from the bottom left.
+const FRAME := ${BODY_FRAME} # tick, position, rotation, size, colour, alpha, cell, share of the bend
+# COLOR = tint x model colour (linear); INSTANCE_CUSTOM = (wave start, picture cell, share of the bend). UV from the bottom left.
 const SHADER := """
 shader_type spatial;
 render_mode %s;
@@ -35,7 +35,7 @@ varying flat float cell;
 ${BEND_GLSL.trim()}
 void vertex() {
 	cell = INSTANCE_CUSTOM.y;
-	if (uBend.x != 0.0 || uBend.w != 0.0) { vfxBend(VERTEX, NORMAL, INSTANCE_CUSTOM.x); }
+	if (uBend.x != 0.0 || uBend.w != 0.0) { vfxBend(VERTEX, NORMAL, INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.z); }
 }
 void fragment() {
 	vec3 rgb = COLOR.rgb;
@@ -175,5 +175,5 @@ func _place(mm: MultiMesh, slot: int, piece: Dictionary, tick: float) -> void:
 	mm.set_instance_transform(slot, Transform3D(Basis(turn).scaled(Vector3.ONE * size), at))
 	var tint := Color(f[a + 9], f[a + 10], f[a + 11], f[a + 12]).lerp(Color(f[b + 9], f[b + 10], f[b + 11], f[b + 12]), u)
 	mm.set_instance_color(slot, tint.srgb_to_linear())
-	mm.set_instance_custom_data(slot, Color(piece.phase, f[a + 13], 0.0, 0.0))
+	mm.set_instance_custom_data(slot, Color(piece.phase, f[a + 13], lerpf(f[a + 14], f[b + 14], u), 0.0))
 `;

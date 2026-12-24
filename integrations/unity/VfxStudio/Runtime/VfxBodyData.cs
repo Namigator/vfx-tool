@@ -10,8 +10,8 @@ namespace VfxStudio
     [Serializable]
     public class VfxBodyData
     {
-        /// <summary>Numbers per frame: tick, position (3), rotation (4), size, colour (3, sRGB), alpha, picture cell.</summary>
-        public const int Frame = 14;
+        /// <summary>Numbers per frame: tick, position (3), rotation (4), size, colour (3, sRGB), alpha, picture cell, share of the bend (0..1).</summary>
+        public const int Frame = 15;
 
         public string name;
         public int order; // Renderer.sortingOrder: the editor's draw order

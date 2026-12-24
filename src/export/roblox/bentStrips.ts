@@ -17,7 +17,7 @@ export function squareRoll(b: MeshBend): MeshBend {
 export function stripPose(f: PieceFrame, hash: number, bend: MeshBend, ext: Vec3, index: number, strips: number, thickness: number, overlap = 1.06): StripPose {
   const alongX = Math.abs(Math.sin(bend.angle)) > 0.5, dir: Vec3 = alongX ? [1, 0, 0] : [0, 1, 0], side: Vec3 = alongX ? [0, -1, 0] : [1, 0, 0];
   const length = alongX ? ext[0] : ext[1], width = alongX ? ext[1] : ext[0], phase = bendPhase(hash), seconds = f.tick / 60;
-  const at = (k: number): Vec3 => { const s = (k / strips - 0.5) * length; return bendPoint(bend, ext[1] / ext[0], phase, seconds, [(dir[0] * s) / ext[0], (dir[1] * s) / ext[0], 0], [0, 0, 1]).p; };
+  const at = (k: number): Vec3 => { const s = (k / strips - 0.5) * length; return bendPoint(bend, ext[1] / ext[0], phase, seconds, [(dir[0] * s) / ext[0], (dir[1] * s) / ext[0], 0], [0, 0, 1], f.bent).p; };
   const a = at(index), b = at(index + 1), chord: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(chord[0], chord[1], chord[2]), t = unit(chord) ?? dir;
   const normal: Vec3 = [side[1] * t[2] - side[2] * t[1], side[2] * t[0] - side[0] * t[2], side[0] * t[1] - side[1] * t[0]];
   const k = f.size * ext[0], mid = rotate(f.rot, [((a[0] + b[0]) / 2) * k, ((a[1] + b[1]) / 2) * k, ((a[2] + b[2]) / 2) * k]);

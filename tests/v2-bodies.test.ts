@@ -7,7 +7,7 @@ import { readGlb } from '../src/assets/glbGeometry.ts';
 import { createMeshAsset } from '../src/assets/importMesh.ts';
 import { createBlankDocument } from '../src/graph/fixtures.ts';
 import { compileParticlePreview } from '../src/graph/toParticles.ts';
-import { BODY_FRAME, bodiesFrom, MAX_BODY_PIECES, needsBody } from '../src/export/bodies.ts';
+import { BODY_BENT, BODY_FRAME, bodiesFrom, MAX_BODY_PIECES, needsBody } from '../src/export/bodies.ts';
 import { importedPicture, importedSource } from '../src/export/importedTextures.ts';
 import type { SharedReportItem } from '../src/export/report.ts';
 import { bakePieces, pieceAt } from '../src/export/pieces.ts';
@@ -96,6 +96,24 @@ test('Unreal: a heavy layer steps through fewer moments and says so', () => {
   const size = (r: typeof all) => new DataView(r.files[0].bytes.buffer).getUint32(4, true) / 3;
   assert.ok(size(all) > 9000 && size(light) <= 9000);
   assert.ok(light.report.some(r => r.level === 'approximated' && /positions a second/.test(r.message)));
+});
+
+test('Bend over window: every engine gets a sheet that starts flat and ends bent', () => {
+  const lift = { domain: 'normalized', interpolation: 'linear', keys: [{ x: 0, y: 0 }, { x: 0.2, y: 0 }, { x: 0.8, y: 1 }, { x: 1, y: 1 }] } as const, d = rider({ ...PAPER, bendOverWindow: structuredClone(lift) as never }, PICTURE);
+  const ir = irOf(d), f = ir.bodies![0].pieces[0].frames, share = (tick: number) => { let a = 0; while (f[a + BODY_FRAME] <= tick) a += BODY_FRAME; return f[a + BODY_BENT] + (f[a + BODY_FRAME + BODY_BENT] - f[a + BODY_BENT]) * (tick - f[a]) / (f[a + BODY_FRAME] - f[a]); };
+  for (const [tick, want] of [[5, 0], [45, 0.5], [80, 1]]) assert.ok(Math.abs(share(tick) - want) < 0.03, `tick ${tick}: ${share(tick)}`);
+  const unity = unityEffectFrom(ir).effect.bodies[0].pieces[0].frames;
+  assert.deepEqual(unity.filter((_, i) => i % BODY_FRAME === BODY_BENT), f.filter((_, i) => i % BODY_FRAME === BODY_BENT));
+
+  // Unreal holds shapes, Roblox strips: how far each moment is from flat.
+  const { files } = unrealBodies(ir.bodies!), v = new Float32Array(files[0].bytes.slice(8, 8 + new Uint32Array(files[0].bytes.slice(0, 4).buffer)[0] * BODY_VERTEX * 4).buffer), n = ir.bodies![0].geometry.positions.length / 3;
+  const turned = (moment: number) => { let least = 1; for (let i = 1; i < n; i++) { const a = moment * n * BODY_VERTEX, b = a + i * BODY_VERTEX; least = Math.min(least, v[a + 3] * v[b + 3] + v[a + 4] * v[b + 4] + v[a + 5] * v[b + 5]); } return least; };
+  assert.ok(turned(5) > 0.9999 && turned(80) < 0.9, `Unreal normals: ${turned(5)}, ${turned(80)}`);
+  const r = robloxEffectFrom(d);
+  assert.ok(r.ok);
+  const strips = r.value.meshes[0].pieces.map(p => p.frames), S = r.value.studsPerMeter;
+  const span = (k: 0 | -1) => { const at = strips.map(s => s.at(k)!); return dist(at[0].pos, at[at.length - 1].pos) / S; }, flat = 0.9 * (1 - 1 / strips.length);
+  assert.ok(Math.abs(span(0) - flat) < 0.01 && span(-1) < flat - 0.01, `Roblox strips span ${span(0)}, then ${span(-1)} m of ${flat}`);
 });
 
 test('Roblox: bent paper becomes strips that join up along the sheet', () => {

@@ -25,6 +25,8 @@ export type PieceFrame = {
   color: Vec3; alpha: number;
   /** Cell of the picture sheet. */
   cell: number;
+  /** Share of the layer's bend that shows, 0..1. */
+  bent: number;
 };
 export type Piece = { birthTick: number; deathTick: number; hash: number; frames: PieceFrame[] };
 
@@ -51,7 +53,7 @@ function blendsTo(a: PieceFrame, m: PieceFrame, b: PieceFrame): boolean {
   if (a.cell !== m.cell || m.cell !== b.cell) return false;
   const f = (m.tick - a.tick) / (b.tick - a.tick), off = (x: number, y: number, z: number) => Math.abs(x + (z - x) * f - y);
   for (let i = 0; i < 3; i++) if (off(a.pos[i], m.pos[i], b.pos[i]) > 0.006 || off(a.color[i], m.color[i], b.color[i]) > 0.012) return false;
-  if (off(a.size, m.size, b.size) > 0.004 + 0.02 * m.size || off(a.alpha, m.alpha, b.alpha) > 0.015) return false;
+  if (off(a.size, m.size, b.size) > 0.004 + 0.02 * m.size || off(a.alpha, m.alpha, b.alpha) > 0.015 || off(a.bent, m.bent, b.bent) > 0.015) return false;
   const sign = a.rot[0] * b.rot[0] + a.rot[1] * b.rot[1] + a.rot[2] * b.rot[2] + a.rot[3] * b.rot[3] < 0 ? -1 : 1, q = a.rot.map((x, i) => x + (sign * b.rot[i] - x) * f), n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
   return Math.abs(q[0] * m.rot[0] + q[1] * m.rot[1] + q[2] * m.rot[2] + q[3] * m.rot[3]) / n > 0.9999; // about 1.6 degrees
 }
@@ -62,7 +64,7 @@ export function pieceAt(frames: readonly PieceFrame[], tick: number): PieceFrame
   while (i + 2 < frames.length && frames[i + 1].tick <= tick) i++;
   const a = frames[i], b = frames[Math.min(i + 1, frames.length - 1)], u = Math.min(1, Math.max(0, (tick - a.tick) / Math.max(0.001, b.tick - a.tick))), mix = (x: number, y: number) => x + (y - x) * u;
   const mix3 = (x: Vec3, y: Vec3): Vec3 => [mix(x[0], y[0]), mix(x[1], y[1]), mix(x[2], y[2])];
-  return { tick, pos: mix3(a.pos, b.pos), rot: qBlend(a.rot, b.rot, u), size: mix(a.size, b.size), color: mix3(a.color, b.color), alpha: mix(a.alpha, b.alpha), cell: a.cell };
+  return { tick, pos: mix3(a.pos, b.pos), rot: qBlend(a.rot, b.rot, u), size: mix(a.size, b.size), color: mix3(a.color, b.color), alpha: mix(a.alpha, b.alpha), cell: a.cell, bent: mix(a.bent, b.bent) };
 }
 
 /** Smooth motion needs fewer frames: drops those the blend of their kept neighbours reproduces. */
@@ -83,7 +85,7 @@ export function thinFrames<T>(frames: T[], blends: (a: T, m: T, b: T) => boolean
 export function bakePieces(layer: MeshLayer, d: ParticleEmitterDescriptor, duration: number, step = 2, hue?: ColorValue): Piece[] | { error: string } {
   const created = ParticleSimulation.create(d);
   if (!created.ok) return { error: created.errors[0]?.message ?? 'invalid particle descriptor' };
-  const sim = created.value, end = Math.min(duration, d.durationTicks), size = compileLifeCurve(layer.sizeOverLife), fade = layer.opacityOverLife && compileLifeCurve(layer.opacityOverLife);
+  const sim = created.value, end = Math.min(duration, d.durationTicks), size = compileLifeCurve(layer.sizeOverLife), fade = layer.opacityOverLife && compileLifeCurve(layer.opacityOverLife), bent = layer.bendOverLife && compileLifeCurve(layer.bendOverLife);
   const frames = framesOf(layer, d), tint = tintStateOf(layer.color, layer.pathTint).tint, sheetHue = hue && linearOf(hue), variation = layer.surface?.variation ?? 0, out = [0, 0, 0, 0];
   const looks = new Map<number, { layer: MeshLayer; base: Vec3; life: LifeGradientSampler }>();
   const lookAt = (tick: number) => {
@@ -109,6 +111,7 @@ export function bakePieces(layer: MeshLayer, d: ParticleEmitterDescriptor, durat
     return {
       tick: tick + alpha, pos, rot, size: k, color: [c[0] * shade * (1 + warm), c[1] * shade, c[2] * shade * (1 - warm)].map(x => linToSrgb(Math.max(0, x))) as Vec3, alpha: Math.min(1, Math.max(0, a)),
       cell: sp ? spriteCellBlend(sp.sheet, sp.mode, sp.fps, u, (pt.ageTicks + alpha) * PARTICLE_DT, h / 4294967296, sp.randomStart, sp.variant, sp.loop !== false).cell : 0,
+      bent: bent ? sampleLifeCurve(bent, u) : 1,
     };
   }
 

@@ -17,8 +17,8 @@ import type { SharedReportItem } from './report.ts';
 
 /** Indexed triangles at drawn proportions (the layer's length stretch is in them). uv from the bottom left; `colors` = linear RGB of an imported model. */
 export type BodyGeometry = { positions: number[]; normals: number[]; uvs: number[]; colors?: number[]; indices: number[] };
-/** Numbers per frame in BodyPiece.frames: tick, x, y, z, qx, qy, qz, qw, size, r, g, b, alpha, cell (colour sRGB). */
-export const BODY_FRAME = 14;
+/** Numbers per frame in BodyPiece.frames: tick, x, y, z, qx, qy, qz, qw, size, r, g, b, alpha, cell, share of the bend 0..1 (colour sRGB). */
+export const BODY_FRAME = 15, BODY_CELL = 13, BODY_BENT = 14;
 export type BodyPiece = { start: number; end: number; /** Start of its wave, 0..1. */ phase: number; frames: number[] };
 export type Body = {
   name: string;
@@ -140,5 +140,5 @@ export function bodiesFrom(
 
 const flatten = (p: Piece, o: Vec3): BodyPiece => ({
   start: p.birthTick, end: p.deathTick, phase: r4(bendPhase(p.hash)),
-  frames: p.frames.flatMap(f => [f.tick, r4(f.pos[0] - o[0]), r4(f.pos[1] - o[1]), r4(f.pos[2] - o[2]), ...f.rot.map(r4), r4(f.size), ...f.color.map(r3), r3(f.alpha), f.cell]),
+  frames: p.frames.flatMap(f => [f.tick, r4(f.pos[0] - o[0]), r4(f.pos[1] - o[1]), r4(f.pos[2] - o[2]), ...f.rot.map(r4), r4(f.size), ...f.color.map(r3), r3(f.alpha), f.cell, r3(f.bent)]),
 });

@@ -16,8 +16,11 @@ import { loadSounds } from '../audio/sampleLoader.ts';
 import { encodeWavPcm16Stereo } from '../audio/wav.ts';
 import { hasRootAudio } from '../render/previewMode.ts';
 
-/** The effect plus every imported asset's bytes; missing bytes make a labelled draft. Throws with the reason. */
-export async function exportPack(d: EffectDocumentV2): Promise<{ blob: Blob; fileName: string; summary: string }> {
+/**
+ * The effect plus every imported asset's bytes; missing bytes make a labelled draft. Throws with the reason.
+ * `forSharing` refuses a draft and leaves out the rendered sound, which is large and which the editor makes again.
+ */
+export async function exportPack(d: EffectDocumentV2, forSharing = false): Promise<{ blob: Blob; fileName: string; summary: string }> {
   const bytes = new Map<string, PackAsset>();
   for (const a of d.assets) {
     const rec = a.source.kind === 'bundle' ? await getAssetBytes(a.sha256) : undefined;
@@ -30,12 +33,12 @@ export async function exportPack(d: EffectDocumentV2): Promise<{ blob: Blob; fil
     const res = sheet ? await fetch(spriteUrl(sheet.file)).catch(() => null) : null;
     if (sheet && res?.ok) builtins.push({ id, sheet: structuredClone(sheet) as SpriteSheet, bytes: new Uint8Array(await res.arrayBuffer()) });
   }
-  const audio = hasRootAudio(d) ? compileAudio(d, { samples: await loadSounds(soundsUsed(d)) }) : undefined;
+  const audio = !forSharing && hasRootAudio(d) ? compileAudio(d, { samples: await loadSounds(soundsUsed(d)) }) : undefined;
   const mixWav = audio?.ok ? encodeWavPcm16Stereo(audio.value.mix.left, audio.value.mix.right, audio.value.mix.sampleRate) : undefined;
   const extras = { builtins, ...(mixWav ? { mixWav } : {}) };
   let r = await buildPack(d, bytes, extras);
   let note = '';
-  if (!r.ok && /Missing asset bytes/.test(r.message)) { note = ` Exported as a DRAFT: ${r.message}`; r = await buildPack(d, bytes, { ...extras, draft: true }); }
+  if (!r.ok && !forSharing && /Missing asset bytes/.test(r.message)) { note = ` Exported as a DRAFT: ${r.message}`; r = await buildPack(d, bytes, { ...extras, draft: true }); }
   if (!r.ok) throw new Error(r.message);
   return { blob: new Blob([r.value as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), fileName: documentFileName(d).replace(/\.vfx\.json$/, '.vfxpack'), summary: `Pack exported (${(r.value.length / 1024).toFixed(0)} KiB).${note}` };
 }

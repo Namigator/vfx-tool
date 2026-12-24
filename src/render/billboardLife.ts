@@ -5,6 +5,7 @@ import type { CurveValue, GradientValue } from '../model/types.ts';
 
 export const SIZE_OVER_LIFE_BOUNDS = { min: 0, max: 20 } as const;
 export const OPACITY_OVER_LIFE_BOUNDS = { min: 0, max: 1 } as const;
+export const BEND_OVER_LIFE_BOUNDS = { min: 0, max: 1 } as const;
 
 export const flatLifeCurve = (): CurveValue => ({ domain: 'normalized', interpolation: 'linear', keys: [{ x: 0, y: 1 }, { x: 1, y: 1 }] });
 

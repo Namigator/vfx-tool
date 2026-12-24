@@ -13,10 +13,10 @@ namespace VfxStudio
         const int Samples = 48;
         const float Reach = 0.75f; // t covers -0.5..0.5 for a unit shape; the margin covers imported ones
 
-        /// <summary>Bends rest points into `outP` / `outN` (Unity axes: the editor's Z is mirrored).</summary>
-        public static void Apply(float[] b, float aspect, float phase, float seconds, Vector3[] p, Vector3[] n, Vector3[] outP, Vector3[] outN)
+        /// <summary>Bends rest points into `outP` / `outN` (Unity axes: the editor's Z is mirrored). `amount`: how much of the bend shows, 0..1.</summary>
+        public static void Apply(float[] b, float aspect, float phase, float seconds, Vector3[] p, Vector3[] n, Vector3[] outP, Vector3[] outN, float amount = 1f)
         {
-            float flutter = b[0], speed = b[1], waves = b[2], curl = b[3], dx = Mathf.Sin(b[4]), dy = Mathf.Cos(b[4]), softness = b[5];
+            float flutter = b[0] * amount, speed = b[1], waves = b[2], curl = b[3] * amount, dx = Mathf.Sin(b[4]), dy = Mathf.Cos(b[4]), softness = b[5];
             bool held = b[6] > 0.5f;
             float half = 0.5f * (Mathf.Abs(dx) + Mathf.Abs(dy) * aspect), halfR = 0.5f * (Mathf.Abs(dy) + Mathf.Abs(dx) * aspect);
             float from = held ? 0.5f : 0f, time = seconds * speed * (0.85f + 0.3f * Mathf.Repeat(phase * 7.31f, 1f));

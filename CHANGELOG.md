@@ -12,12 +12,13 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 - Deterministic 60 Hz simulation with a Three.js preview (glow, ribbons and beams, meshes, lights, dissolve).
 - Timeline: play, scrub, step, and per-component start times and events.
 - Layered effect sounds in the editor (208 CC0 samples).
-- 3D objects can ride a path, wear a picture and bend like paper or cloth; a swarm of particles can follow a path (Path flow).
+- 3D objects can ride a path, wear a picture and bend like paper or cloth, more or less over time; a swarm of particles can follow a path (Path flow).
 - Attraction, swirl, aims, lights and trails can hang on a moving point; repeating Schedules restart everything they drive.
 - Pictures along trails; single sprites can loop an animated picture at their own speed.
 - Projects autosave in the browser; save and open `.json`, import your own images, meshes and sounds.
 - Optional AI assistant using your own provider and key, or a model on your own computer.
 - In-editor Feedback form.
+- Community library: share an effect with the Share button, and open effects other people shared, with moving previews.
 
 ### Export
 - Portable `.vfxpack`; sprite sheets, PNG sequences, GIF, MP4/WebM.

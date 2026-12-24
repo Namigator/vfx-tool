@@ -27,6 +27,12 @@ test('no bend leaves a point where it is', () => {
   assert.ok(dist(p, [0.3, -0.6, 0.1]) < 1e-9 && dist(n, up) < 1e-9);
 });
 
+test('no share of the bend is the flat sheet; half of it lies between', () => {
+  const soft = { ...PAPER, softness: 1 }, lift = (amount: number) => Math.abs(bendPoint(soft, 1.5, 0.3, 0.4, [0.2, 0.7, 0], up, amount).p[2]);
+  assert.ok(dist(bendPoint(soft, 1.5, 0.3, 0.4, [0.2, 0.7, 0], up, 0).p, [0.2, 0.7, 0]) < 1e-9);
+  assert.ok(lift(0.5) > 0.02 && lift(0.5) < lift(1), `${lift(0.5)} and ${lift(1)}`);
+});
+
 test('the held front edge does not move while the other end waves', () => {
   const b: MeshBend = { ...PAPER, curl: 0, softness: 1, hold: 'front' }, times = [0, 0.13, 0.4, 0.77, 1.9];
   for (const x of [-0.5, 0, 0.5]) for (const t of times) assert.ok(dist(at(b, 2, x, 1, t), [x, 1, 0]) < 1e-9, `x ${x}, ${t} s`);

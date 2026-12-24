@@ -1,4 +1,5 @@
-// 12 "Library tabs: Presets, Components, Assets, My Blocks. Search is local and filters by name/tags/type."
+// 12 "Library tabs: Presets, Components, Assets, My Blocks. Search is local and filters by name/tags/type.", plus
+// Community: effects other people shared (CommunityTab.tsx).
 // Presets open a ready-made effect as a new effect; Components and My Blocks insert into the open effect (one
 // undoable edit, as one Group node); Assets lists the included sprite library and this effect's imported assets
 // (imported ones can be added with Add to effect). Thumbnails are marked pending until visually accepted (12).
@@ -10,11 +11,12 @@ import { COMPONENT_TEMPLATES, insertComponent, type ComponentTemplate } from '..
 import { createBlankDocument } from '../graph/fixtures.ts';
 import { insertUserComponent } from '../graph/userComponents.ts';
 import type { EffectDocumentV2 } from '../model/types.ts';
+import { CommunityTab } from './CommunityTab.tsx';
 import type { Patch } from './history.ts';
 import { useUserComponents } from './userComponentStore.ts';
 
-type Tab = 'presets' | 'components' | 'assets' | 'blocks';
-const TABS: { id: Tab; label: string }[] = [{ id: 'presets', label: 'Presets' }, { id: 'components', label: 'Components' }, { id: 'assets', label: 'Assets' }, { id: 'blocks', label: 'My Blocks' }];
+type Tab = 'presets' | 'components' | 'community' | 'assets' | 'blocks';
+const TABS: { id: Tab; label: string }[] = [{ id: 'presets', label: 'Presets' }, { id: 'components', label: 'Components' }, { id: 'community', label: 'Community' }, { id: 'assets', label: 'Assets' }, { id: 'blocks', label: 'My Blocks' }];
 
 /** Element family of a component id (its tag for search), e.g. "fire-jet" → "fire". */
 const family = (id: string) => id.split('-')[0];
@@ -25,6 +27,7 @@ type Props = {
   onEdit: (label: string, patches: Patch[]) => void;
   /** Replace the open effect with a new one (the editor autosaves the current one first). */
   onOpenNew: (text: string, label: string) => void;
+  onShare: () => void;
   onClose: () => void;
 };
 
@@ -38,7 +41,7 @@ const docPatches = (d: EffectDocumentV2): Patch[] => [
 ];
 
 // Memoized: it depends on the document, not on the selection, so clicking nodes does not re-render 52 preset rows.
-export const LibraryPanel = memo(function LibraryPanel({ document: doc, graphId, onEdit, onOpenNew, onClose }: Props) {
+export const LibraryPanel = memo(function LibraryPanel({ document: doc, graphId, onEdit, onOpenNew, onShare, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('presets');
   const [query, setQuery] = useState('');
   const [note, setNote] = useState('');
@@ -81,6 +84,7 @@ export const LibraryPanel = memo(function LibraryPanel({ document: doc, graphId,
       <ul className="lib-list" role="tabpanel" aria-label={TABS.find(t => t.id === tab)!.label}>
         {tab === 'presets' && components.map(c => row(c.id, c.label, `${c.description} · thumbnail pending review`,
           <button type="button" onClick={() => openPreset(c)} title="Open as a new effect (your current effect is autosaved)">Open</button>))}
+        {tab === 'community' && <CommunityTab query={query.trim()} onOpenNew={onOpenNew} onNote={setNote} onShare={onShare} />}
         {tab === 'components' && components.map(c => row(c.id, c.label, `${family(c.id)} · ${c.knobs.length} knobs`,
           <button type="button" onClick={() => insert(c)} title="Insert into this effect as one Group node, wired to Source/Target (undo removes it)">Add</button>))}
         {tab === 'blocks' && (blocks.length === 0

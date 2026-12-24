@@ -1,6 +1,6 @@
 // MeshRenderer (a mesh per particle) and PropMesh (one mesh per path or anchor, shown for a window) → mesh layers.
 import type { ColorValue, CurveValue, GradientValue, Vec3 } from '../../../model/types.ts';
-import { OPACITY_OVER_LIFE_BOUNDS, SIZE_OVER_LIFE_BOUNDS } from '../../../render/billboardLife.ts';
+import { BEND_OVER_LIFE_BOUNDS, OPACITY_OVER_LIFE_BOUNDS, SIZE_OVER_LIFE_BOUNDS } from '../../../render/billboardLife.ts';
 import { isBent, type MeshBend } from '../../../render/meshBend.ts';
 import { rotate, unit } from '../../../runtime/rotate.ts';
 import type { ExpandedNode } from '../../expand.ts';
@@ -26,7 +26,7 @@ export function compileMesh(c: ParticleContext, b: ExpandedNode, visualOrder: nu
     pivot: c.param(b, 'pivot') as MeshLayer['pivot'], tilt: c.num(b, 'tilt'),
     ...meshMaterial(c, m, b, lifeSetting(c, b, chain, 'colorOverLife') as GradientValue, chain.initial ? c.param(chain.initial, 'color') as ColorValue : WHITE),
     ...opacityOf(checkedCurve(c, b, 'opacityOverLife', lifeSetting(c, b, chain, 'opacityOverLife'), OPACITY_OVER_LIFE_BOUNDS)),
-    ...bendOf(c, b), ...spinOverLife(c, chain), ...pathTintOf(c, c.only(chain.emitter.node.id, 'anchor')),
+    ...bendOf(c, b, 'bendOverLife'), ...spinOverLife(c, chain), ...pathTintOf(c, c.only(chain.emitter.node.id, 'anchor')),
   });
 }
 
@@ -63,7 +63,7 @@ export function compileProp(c: ParticleContext, b: ExpandedNode, visualOrder: nu
     ...meshMaterial(c, m, b, c.param(b, 'colorOverWindow') as GradientValue),
     sizeOverLife: checkedCurve(c, b, 'sizeOverWindow', c.param(b, 'sizeOverWindow'), SIZE_OVER_LIFE_BOUNDS),
     ...opacityOf(checkedCurve(c, b, 'opacityOverWindow', c.param(b, 'opacityOverWindow'), OPACITY_OVER_LIFE_BOUNDS)),
-    ...bendOf(c, b), ...pathTintOf(c, anchor),
+    ...bendOf(c, b, 'bendOverWindow'), ...pathTintOf(c, anchor),
   });
 }
 
@@ -72,12 +72,13 @@ const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const opacityOf = (curve: CurveValue): Pick<MeshLayer, 'opacityOverLife'> => (isFlat(curve) ? {} : { opacityOverLife: curve });
 
 /** Paper / cloth settings, only when they do something. */
-function bendOf(c: ParticleContext, b: ExpandedNode): Pick<MeshLayer, 'bend'> {
+function bendOf(c: ParticleContext, b: ExpandedNode, over: 'bendOverLife' | 'bendOverWindow'): Pick<MeshLayer, 'bend' | 'bendOverLife'> {
   const bend: MeshBend = {
     flutter: c.num(b, 'flutter'), speed: c.num(b, 'flutterSpeed'), waves: c.num(b, 'flutterWaves'), curl: c.num(b, 'curl'),
     angle: c.num(b, 'bendAngle'), softness: c.num(b, 'softness'), hold: c.param(b, 'heldEdge') as MeshBend['hold'],
   };
-  return isBent(bend) ? { bend } : {};
+  const amount = checkedCurve(c, b, over, c.param(b, over), BEND_OVER_LIFE_BOUNDS);
+  return isBent(bend) ? { bend, ...(isFlat(amount) ? {} : { bendOverLife: amount }) } : {};
 }
 
 /** The built-in mesh, and the imported one that replaces it. */

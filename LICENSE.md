@@ -12,6 +12,12 @@ The effects you make, and the files you export from them (packs, sprite sheets, 
 Unity packages, including the importer code an export needs to run), are yours to use in your own games and other
 projects, commercial or not, with no credit required.
 
+## Effects in the Community library
+
+Effects shared through the **Share** button are offered by their makers under CC0 1.0: anyone may use, change and ship
+them, free or paid, with no credit required. The full terms are in [docs/community.md](docs/community.md). They cover
+the shared effects only, not VFX Studio itself.
+
 ## Third-party parts
 
 Third-party libraries and the included CC0 sprites and sounds keep their own licences. See

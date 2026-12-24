@@ -1,0 +1,36 @@
+name: Community library
+
+# Runs tools/community/run.ts for issues made by the editor's Share button. Issue text never enters a command line:
+# the script reads it from the event file.
+on:
+  issues:
+    types: [opened, edited, labeled, closed]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  shared-effect:
+    if: "startsWith(github.event.issue.title, 'Share: ')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One at a time per issue; different issues retry against each other (tools/community/branch.ts).
+    concurrency:
+      group: community-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3
+        with:
+          version: 11
+          runtime: node@22
+          cache: false
+          require-lockfile: true
+
+      - run: pnpm run community
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

@@ -312,3 +312,11 @@ test('a new document never lands on an existing one, and replacing one by id can
   assert.equal((await call('vfx_undo', { docId: 'mine' })).error, false);
   assert.equal((await call('vfx_get_document', { docId: 'mine', full: true })).text, before);
 });
+
+test('sharing needs the user\'s yes and something to share', async () => {
+  const { call } = await connect();
+  await call('vfx_new_document', { template: 'blank', id: 'empty' });
+  const args = { docId: 'empty', title: 'Nothing', author: 'Sam', kind: 'Fire' };
+  assert.match((await call('vfx_share_effect', { ...args, userAgreedToTerms: true })).text, /empty/);
+  assert.equal((await call('vfx_share_effect', args)).error, true, 'without the yes it is refused');
+});

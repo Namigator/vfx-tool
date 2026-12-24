@@ -28,6 +28,8 @@ import { componentAnchorSlots, removeAnchor, setComponentAnchor } from '../src/g
 import { grownDuration, truncationWarning } from '../src/graph/truncation.ts';
 import { describeFrameStats, pngFrameStats } from './frameStats.ts';
 import { guideText } from './guide.ts';
+import { registerCommunityTools } from './communityTools.ts';
+import type { PreviewGrid } from '../src/community/share.ts';
 import { decodePng, downscale, encodePng, grid, meanDifference, type Rgba } from './imageTools.ts';
 import { convertLegacyRecipe, formatMigrationReport } from '../src/model/migrate.ts';
 import { createRecipe, parseRecipe } from '../src/core/recipe.ts';
@@ -609,8 +611,8 @@ ${formatMigrationReport(report)}`);
     });
   });
   /** Reads, verifies and validates a pack, and pins included sprites that changed since it was packed (nothing is written). */
-  const stagePack = async (file: string) => {
-    const r = await readPack(new Uint8Array(readFileSync(file)));
+  const stagePack = async (bytes: Uint8Array) => {
+    const r = await readPack(bytes);
     if (!r.ok) return { ok: false as const, message: `Pack rejected: ${r.message}` };
     const v = validateDocument(r.value.document, { registry });
     if (!v.ok) return { ok: false as const, message: `Pack document is invalid:\n${fmtErrors(v.errors)}` };
@@ -712,10 +714,8 @@ ${md}`);
     return ok(`Wrote ${outDir}/ (effect.json, README.md, report.md, ${files.length - 3} texture file(s)). ${e.emitters.length} emitters, ${e.ribbons.length} ribbon layers, ${e.lights.length} lights; ${approx} approximations, ${dropped} left out.${missingTex.length ? ` Missing texture bytes (not in assets/sprites): ${missingTex.join(', ')}.` : ''}`);
   });
 
-  tool('vfx_export_pack', 'Write a portable .vfxpack (effect + imported asset bytes + manifest checksums) to a project path (default work/mcp/<id>.vfxpack). draft=true allows missing asset bytes.', {
-    docId: z.string(), path: z.string().optional(), draft: z.boolean().optional(),
-  }, async ({ docId, path, draft }) => {
-    const d = getDoc(docId), bytes = new Map<string, PackAsset>();
+  const packOf = (d: EffectDocumentV2, opts: { draft: boolean; sound: boolean }) => {
+    const bytes = new Map<string, PackAsset>();
     for (const a of d.assets) {
       if (a.source.kind !== 'bundle') continue;
       const f = join(root, 'work', 'mcp', a.source.path);
@@ -726,18 +726,12 @@ ${md}`);
       const sheet = BUILTIN_SPRITES.find(x => x.id === id);
       return sheet ? [{ id, sheet: structuredClone(sheet) as SpriteSheet, bytes: new Uint8Array(readFileSync(join(root, 'assets', 'sprites', sheet.file))) }] : [];
     });
-    const audio = hasRootAudio(d) ? compileAudio(d, { samples: loadSoundsNode(soundsUsed(d)) }) : undefined;
+    const audio = opts.sound && hasRootAudio(d) ? compileAudio(d, { samples: loadSoundsNode(soundsUsed(d)) }) : undefined;
     const mixWav = audio?.ok ? encodeWavPcm16Stereo(audio.value.mix.left, audio.value.mix.right, audio.value.mix.sampleRate) : undefined;
-    const r = await buildPack(d, bytes, { draft: draft === true, tool: 'vfx-studio-mcp', builtins, ...(mixWav ? { mixWav } : {}) });
-    if (!r.ok) return bad(r.message);
-    const out = safeProjectPath(path ?? `work/mcp/${docId}.vfxpack`);
-    mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, r.value);
-    return ok(`Wrote ${out} (${r.value.length} bytes).`);
-  });
-  tool('vfx_open_pack', 'Open a .vfxpack (project path): verifies paths and checksums, restores asset bytes, validates the document and opens it under its document id (or docId).', {
-    path: z.string(), docId: z.string().regex(ID).optional(),
-  }, async ({ path, docId }) => {
-    const staged = await stagePack(safeProjectPath(path));
+    return buildPack(d, bytes, { draft: opts.draft, tool: 'vfx-studio-mcp', builtins, ...(mixWav ? { mixWav } : {}) });
+  };
+  const openPackBytes = async (bytes: Uint8Array, docId?: string): Promise<Result> => {
+    const staged = await stagePack(bytes);
     if (!staged.ok) return bad(staged.message);
     const d = { ...staged.doc, id: docId ?? staged.doc.id };
     mkdirSync(assetDir, { recursive: true });
@@ -745,11 +739,37 @@ ${md}`);
     for (const p of staged.pinned) writeFileSync(join(root, 'work', 'mcp', p.path), p.bytes);
     const note = openDoc(d);
     return ok(`Opened "${d.id}".${note}\n${staged.summary.join('\n')}`);
+  };
+
+  tool('vfx_export_pack', 'Write a portable .vfxpack (effect + imported asset bytes + manifest checksums) to a project path (default work/mcp/<id>.vfxpack). draft=true allows missing asset bytes.', {
+    docId: z.string(), path: z.string().optional(), draft: z.boolean().optional(),
+  }, async ({ docId, path, draft }) => {
+    const r = await packOf(getDoc(docId), { draft: draft === true, sound: true });
+    if (!r.ok) return bad(r.message);
+    const out = safeProjectPath(path ?? `work/mcp/${docId}.vfxpack`);
+    mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, r.value);
+    return ok(`Wrote ${out} (${r.value.length} bytes).`);
   });
+  tool('vfx_open_pack', 'Open a .vfxpack (project path): verifies paths and checksums, restores asset bytes, validates the document and opens it under its document id (or docId).', {
+    path: z.string(), docId: z.string().regex(ID).optional(),
+  }, ({ path, docId }) => openPackBytes(new Uint8Array(readFileSync(safeProjectPath(path))), docId));
 
   tool('vfx_inspect_pack', 'Check a .vfxpack without opening it (like the editor\'s preview before Import): name, contents, included sprites that changed since it was packed, sound mix, required capabilities, warnings and licences.', { path: z.string() }, async ({ path }) => {
-    const staged = await stagePack(safeProjectPath(path));
+    const staged = await stagePack(new Uint8Array(readFileSync(safeProjectPath(path))));
     return staged.ok ? ok(staged.summary.join('\n')) : bad(staged.message);
+  });
+
+  registerCommunityTools(tool, {
+    getDoc, openPackBytes, projectPath: safeProjectPath, docId: ID,
+    packForSharing: d => packOf(d, { draft: false, sound: false }),
+    renderPreview: async docId => {
+      persist(getDoc(docId));
+      const chrome = options.chromePath ?? CHROME_CANDIDATES.find(p => p && existsSync(p));
+      if (!chrome) throw new Error('No Chrome/Edge found; set VFX_CHROME to its executable path.');
+      const url = new URL(`capture-media.html?doc=/work/mcp/${encodeURIComponent(docId)}.json`, editorUrl).href;
+      const r = await chromeEval<{ grid: PreviewGrid; base64: string }>({ chrome, url, readyTitle: 'MEDIA READY', script: 'return await window.__vfxMedia.communityPreview();', gpu: process.env.VFX_MEDIA_GPU === '1' });
+      return { grid: r.grid, webp: new Uint8Array(Buffer.from(r.base64, 'base64')) };
+    },
   });
 
   tool('vfx_preview_url', 'URL that opens this document in the running editor (vite dev server) for visual inspection.', { docId: z.string() }, ({ docId }) => {

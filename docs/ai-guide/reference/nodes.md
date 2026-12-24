@@ -1312,6 +1312,7 @@ Draws particles as 3D meshes (rocks, shards, crystals, a flat sheet, imported GL
 | `flutterSpeed` | Flutter speed | number | hertz | `1.5` | 0..12 | — | live | constant | scalarSignal | Waves passing per second. |
 | `flutterWaves` | Flutter waves | number | — | `0.8` | 0.1..4 | — | live | constant | scalarSignal | How many waves fit along the mesh: below 1 a stiff card, 2 or more a limp ribbon. |
 | `curl` | Curl | number | radian | `0` | -12.6..12.6 | — | live | constant | scalarSignal | Constant roll from one end to the other: 0.6 = a curved leaf, 3 = a half pipe, 6.3 = a closed tube, 12 = a scroll. |
+| `bendOverLife` | Bend over life | curve | normalized | `curve normalized/linear: 0:1 1:1` | 0..1 (normalized curve) | — | live | constant | curveValue | How much of Flutter and Curl shows across the life: 0 = flat, 1 = fully bent. Rising from 0, a sheet lies flat and bends as the wind takes it. |
 | `bendAngle` | Bend direction | number | radian | `0` | -3.1416..3.1416 | — | live | constant | scalarSignal | Which way flutter and curl roll the mesh: 0 along its length, 1.57 along its width, between = corner to corner. |
 | `softness` | Cloth softness | number | normalized | `0` | 0..1 | — | live | constant | scalarSignal | 0 = paper, which only rolls one way at a time. 1 = cloth, which also ripples across. |
 | `heldEdge` | Held edge | enum | — | `none` | — | none, front | live | constant | — | front: the front edge (+Y) stays still and the wave grows toward the back, like a flag on its pole or a cape. |
@@ -1363,6 +1364,7 @@ One 3D object at an anchor, pointing at Aim or along Direction (nozzles, legs, p
 | `flutterSpeed` | Flutter speed | number | hertz | `1.5` | 0..12 | — | live | constant | scalarSignal | Waves passing per second. |
 | `flutterWaves` | Flutter waves | number | — | `0.8` | 0.1..4 | — | live | constant | scalarSignal | How many waves fit along the mesh: below 1 a stiff card, 2 or more a limp ribbon. |
 | `curl` | Curl | number | radian | `0` | -12.6..12.6 | — | live | constant | scalarSignal | Constant roll from one end to the other: 0.6 = a curved leaf, 3 = a half pipe, 6.3 = a closed tube, 12 = a scroll. |
+| `bendOverWindow` | Bend over window | curve | normalized | `curve normalized/linear: 0:1 1:1` | 0..1 (normalized curve) | — | live | constant | curveValue | How much of Flutter and Curl shows across the window: 0 = flat, 1 = fully bent. Rising from 0, a sheet lies flat and bends as the wind takes it. |
 | `bendAngle` | Bend direction | number | radian | `0` | -3.1416..3.1416 | — | live | constant | scalarSignal | Which way flutter and curl roll the mesh: 0 along its length, 1.57 along its width, between = corner to corner. |
 | `softness` | Cloth softness | number | normalized | `0` | 0..1 | — | live | constant | scalarSignal | 0 = paper, which only rolls one way at a time. 1 = cloth, which also ripples across. |
 | `heldEdge` | Held edge | enum | — | `none` | — | none, front | live | constant | — | front: the front edge (+Y) stays still and the wave grows toward the back, like a flag on its pole or a cape. |

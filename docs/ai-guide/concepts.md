@@ -108,6 +108,9 @@ their window).
 - `PathFollower` outputs a *moving* anchor (the projectile head): attach sprites, emitters, lights and trails to it.
   3D objects (`PropMesh`) ride it too, and it works wherever an anchor goes: the centre of Attract and Vortex, an aim.
 - `PathFlow` carries a whole swarm along a path (papers, leaves, sparks): put the Emitter at the start of the path.
+- Paper picked up by the wind: `Bend over window` (PropMesh) or `Bend over life` (MeshRenderer) scales Flutter and Curl over time.
+  Rising from 0, a sheet starts flat. A stack: one flat PropMesh per sheet shown until it leaves, then a second one from the same place
+  on a PathFollower, with pivot `start` so its front lifts first and its tail stays out of the pile.
 - Paper and cloth: a `sheet` mesh with a `SpriteTextured` Material (sprite `paper-cloth` or your own picture) and Flutter.
 
 ## 5. Components, groups and knobs

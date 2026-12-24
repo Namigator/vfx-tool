@@ -1,0 +1,32 @@
+/* The Community tab of the library and the Share dialog. */
+.sheet-player { width: 100%; background-color: #0b0d12; background-repeat: no-repeat; border-radius: var(--pv2-radius-sm); animation-iteration-count: infinite; }
+@keyframes sheet-x { from { background-position-x: 0; } to { background-position-x: 100%; } }
+@keyframes sheet-y { from { background-position-y: 0; } to { background-position-y: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-player { animation-play-state: paused; }
+  .sheet-player:hover { animation-play-state: running; }
+}
+
+.lib-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.lib-card { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--pv2-border); border-radius: var(--pv2-radius-sm); padding: 6px; content-visibility: auto; contain-intrinsic-size: auto 190px; min-width: 0; }
+.lib-card strong { overflow-wrap: anywhere; }
+.lib-card strong, .lib-card span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.lib-card span { font-size: 12px; overflow-wrap: anywhere; }
+.lib-card button { margin-top: auto; }
+.lib-share { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.lib-share button { flex: none; white-space: nowrap; }
+
+.pv2 .pv2-share-btn, .pv2 .pv2-primary { background: var(--pv2-accent); border-color: var(--pv2-accent); color: #0b1020; font-weight: 600; }
+.pv2 .pv2-share-btn:hover:not(:disabled), .pv2 .pv2-primary:hover:not(:disabled) { background: var(--pv2-accent); filter: brightness(1.12); }
+.pv2-share { max-width: 680px; }
+.pv2-share-columns { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.pv2-share-preview { flex: 0 0 240px; display: flex; flex-direction: column; gap: 6px; }
+.pv2-share-fields { flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px; }
+.pv2-share-fields label { display: flex; flex-direction: column; gap: 4px; }
+.pv2-share input[type=text], .pv2-share textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.pv2-share textarea { resize: vertical; background: var(--pv2-bg-control); color: var(--pv2-text); border: 1px solid var(--pv2-border-strong); border-radius: var(--pv2-radius-sm); padding: 4px 8px; }
+.pv2-share-waiting { aspect-ratio: 4 / 3; display: grid; place-items: center; border-radius: var(--pv2-radius-sm); background: #0b0d12; color: var(--pv2-text-muted); padding: 8px; text-align: center; }
+.pv2-share-agree { display: flex; gap: 8px; align-items: flex-start; }
+.pv2-share-agree input { margin-top: 3px; }
+.pv2-share ul, .pv2-share ol { margin: 0; padding-left: 20px; }
+.pv2-share-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

@@ -40,6 +40,9 @@ import { Tutorial } from './editor/Tutorial.tsx';
 import { IntroReveal } from './editor/IntroReveal.tsx';
 import { INTRO_SEEN_KEY, shouldShowIntro } from './editor/introGate.ts';
 import { FeedbackDialog } from './editor/FeedbackDialog.tsx';
+import { ShareDialog } from './editor/ShareDialog.tsx';
+import { stageLibraryEffect } from './editor/communityFiles.ts';
+import { parseEffectHash } from './community/library.ts';
 import { parseFeedbackHash } from './feedback.ts';
 import { SplitPane } from './editor/SplitPane.tsx';
 import { MenuButton, OverlayMenu, type MenuItem } from './editor/MenuButton.tsx';
@@ -51,6 +54,7 @@ import portalText from './intro/portal.vfx.json?raw';
 import { useSoundPlayback } from './editor/useSoundPlayback.ts';
 import { exportPack, stagePack, storePackFiles, type StagedPack } from './editor/packFiles.ts';
 import './preview-v2.css';
+import './editor/community.css';
 
 const EMPTY_FRAME: PreviewFrameInfo = { tick: 0, durationTicks: 0, playing: false, suspended: false, live: 0, mode: 'none', sampleParticleId: '' };
 /** Documents larger than this are rejected before reading the file contents. */
@@ -203,6 +207,8 @@ export default function PreviewV2() {
   // A "#feedback=..." link (handed out by the MCP tool vfx_submit_feedback) opens the form pre-filled.
   const [feedbackInitial] = useState(() => typeof location === 'undefined' ? null : parseFeedbackHash(location.hash));
   const [feedbackOpen, setFeedbackOpen] = useState(feedbackInitial !== null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const openShare = useCallback(() => setShareOpen(true), []);
   const [rightTab, setRightTab] = useState<'controls' | 'node' | 'outline' | 'assets' | 'sound' | 'diagnostics' | 'ai'>(() => new URLSearchParams(window.location.search).get('panel') === 'ai' ? 'ai' : 'controls');
   const [showProjects, setShowProjects] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -416,6 +422,19 @@ export default function PreviewV2() {
   const openPack = useCallback(async (f: File) => {
     setStagedPack(null);
     try { setStagedPack(await stagePack(f)); } catch (err) { setFileNote(err instanceof Error ? err.message : String(err)); }
+  }, []);
+  // A "#community=..." link opens a shared effect; it asks first, like a pack from disk, because it replaces the open effect.
+  useEffect(() => {
+    const stage = () => {
+      const ref = parseEffectHash(location.hash);
+      if (!ref) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      setFileNote('Loading the shared effect…');
+      stageLibraryEffect(ref).then(st => { setStagedPack(st); setFileNote(''); }, e => setFileNote(`Could not open the shared effect: ${e instanceof Error ? e.message : String(e)}`));
+    };
+    stage();
+    window.addEventListener('hashchange', stage);
+    return () => window.removeEventListener('hashchange', stage);
   }, []);
   const importStagedPack = useCallback(async () => {
     const st = stagedPack;
@@ -891,6 +910,7 @@ export default function PreviewV2() {
           <button type="button" className="pv2-icon-btn" disabled={!historyFlags.canUndo} onClick={undo} title="Undo (Ctrl/Cmd+Z)" aria-label="Undo"><IconUndo /></button>
           <button type="button" className="pv2-icon-btn" disabled={!historyFlags.canRedo} onClick={redo} title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo"><IconRedo /></button>
         </div>
+        <button type="button" className="pv2-tool-btn pv2-share-btn" onClick={openShare} title="Share this effect with everyone in the Community library">Share</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setTutorialOpen(true)} title="A short guided tour of the editor (about 2 minutes)">Tutorial</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setFeedbackOpen(true)} title="Send a suggestion, bug report or question to the developer">Feedback</button>
         <div className="pv2-topbar-status" role="status" aria-live="polite">
@@ -898,7 +918,7 @@ export default function PreviewV2() {
           <span className="pv2-note">{saveStatus}</span>
         </div>
       </header>
-      {(stale || fileNote || (recoveredFromRef.current && typeof localStorage !== 'undefined' && localStorage.getItem(CORRUPT_KEY)) || (jsonErrors.some(e => e.code === 'UNSUPPORTED_VERSION') && textDirty) || stagedPack || migrationReport || mediaOpen || feedbackOpen || showProjects) && (
+      {(stale || fileNote || (recoveredFromRef.current && typeof localStorage !== 'undefined' && localStorage.getItem(CORRUPT_KEY)) || (jsonErrors.some(e => e.code === 'UNSUPPORTED_VERSION') && textDirty) || stagedPack || migrationReport || mediaOpen || feedbackOpen || shareOpen || showProjects) && (
         <div className="pv2-notices">
           {stale && (
             <span className="pv2-stale" role="alert">
@@ -915,6 +935,7 @@ export default function PreviewV2() {
             <button type="button" onClick={() => downloadText('effect-unsupported-version.json', text)} title="This file is from a version this editor cannot open; it was not changed or converted. Download it as-is.">Download the file as-is</button>
           )}
           {feedbackOpen && <FeedbackDialog initial={feedbackInitial ?? undefined} onClose={() => { setFeedbackOpen(false); if (location.hash.startsWith('#feedback=')) history.replaceState(null, '', location.pathname + location.search); }} />}
+          {shareOpen && <ShareDialog getDocument={() => historyRef.current!.snapshot()} onClose={() => setShareOpen(false)} />}
           {mediaOpen && <ExportMediaDialog getDocument={() => historyRef.current!.snapshot()} getCameraPose={() => viewportRef.current?.cameraPose() ?? null} glow={glow} onNote={setFileNote} onClose={() => setMediaOpen(false)} />}
           {stagedPack && (
             <div className="pv2-banner" role="dialog" aria-label={`Open ${stagedPack.name}`}>
@@ -993,7 +1014,7 @@ export default function PreviewV2() {
           storageKey="library-rest" direction="row" defaultSize={260} min={170} otherMin={420}
           collapsed={libraryOpen && layout === 'split' ? false : 'first'} onToggleCollapse={() => setLibraryOpen(o => !o)} ariaLabel="Library panel"
           phoneShow={phone ? (mtab === 'library' ? 'first' : 'second') : undefined}
-          first={<LibraryPanel document={doc} graphId={graphId} onEdit={onEdit} onOpenNew={onLibraryOpenNew} onClose={onLibraryClose} />}
+          first={<LibraryPanel document={doc} graphId={graphId} onEdit={onEdit} onOpenNew={onLibraryOpenNew} onShare={openShare} onClose={onLibraryClose} />}
           second={
             <SplitPane
               storageKey="center-right" direction="row" defaultSize={360} min={240} otherMin={320} sizedPane="second"

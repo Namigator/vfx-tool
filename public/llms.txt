@@ -1,6 +1,6 @@
 # VFX Studio
 
-> Free browser tool for making game visual effects (spells, fire, lightning, water, ice, magic, impacts) and exporting them to Roblox, Unreal Engine 5 (Niagara), Unity 6 and Godot 4. It ships an MCP server with 55 tools, so AI agents such as Claude, ChatGPT/Codex, Gemini or Cursor can build, render, look at and export effects themselves.
+> Free browser tool for making game visual effects (spells, fire, lightning, water, ice, magic, impacts) and exporting them to Roblox, Unreal Engine 5 (Niagara), Unity 6 and Godot 4. It ships an MCP server with 60 tools, so AI agents such as Claude, ChatGPT/Codex, Gemini or Cursor can build, render, look at and export effects themselves.
 
 - Try it (no install, no account): https://demo.xpo.dev/avi/vfx-tool/
 - Source and MCP server: https://github.com/Namigator/vfx-tool

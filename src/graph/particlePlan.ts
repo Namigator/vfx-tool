@@ -109,6 +109,8 @@ export type MeshLayer = {
   shiftY?: number;
   /** Paper / cloth bending (render/meshBend.ts); absent = rigid. */
   bend?: MeshBend;
+  /** How much of the bend shows over life, 0..1; absent = all of it. */
+  bendOverLife?: CurveValue;
   /** The material's picture on the mesh UVs, how its cells play, and its UV settings. Colours are then graded in the shader (grade, hueShift), not baked. */
   sprite?: ParticlePreviewLayer['sprite']; uv?: ParticlePreviewLayer['uv']; grade?: ColorGrade; hueShift?: number; alphaCutoff?: number;
   /** Burns away through a noise fixed to the object (09 dissolve). */

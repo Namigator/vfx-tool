@@ -21,7 +21,7 @@ export const MAX_MESH_INSTANCES = 512, MAX_MESH_TRIANGLES = 250_000;
 
 type Entry = {
   layer: MeshLayer; mesh: THREE.InstancedMesh; material: THREE.Material; source: THREE.BufferGeometry;
-  opacity: number; transparent: boolean; size: LifeCurveSampler; fade?: LifeCurveSampler; color: LifeGradientSampler;
+  opacity: number; transparent: boolean; size: LifeCurveSampler; fade?: LifeCurveSampler; bent?: LifeCurveSampler; color: LifeGradientSampler;
   frames?: TrackFrames[]; tint?: TintState;
 };
 
@@ -30,7 +30,7 @@ const rgba = new Float32Array(4);
 /** The shared geometry plus this layer's own per-piece attributes. */
 function geometryFor(source: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = source.clone();
-  for (const [name, size] of [['vfxLife', 4], ['vfxCell', 3]] as const) {
+  for (const [name, size] of [['vfxLife', 4], ['vfxCell', 3], ['vfxBent', 1]] as const) {
     const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX_MESH_INSTANCES * size), size);
     a.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute(name, a);
@@ -59,7 +59,7 @@ export class MeshLayers {
     const frames = framesOf(layer, descriptor);
     this.#entries.push({
       layer, mesh, material, source, opacity: layer.opacity, transparent: meshIsTransparent(layer), size: compileLifeCurve(layer.sizeOverLife), color: compileLifeGradient(layer.colorOverLife),
-      ...(layer.opacityOverLife ? { fade: compileLifeCurve(layer.opacityOverLife) } : {}), ...(frames ? { frames } : {}), ...tintStateOf(layer.color, layer.pathTint),
+      ...(layer.opacityOverLife ? { fade: compileLifeCurve(layer.opacityOverLife) } : {}), ...(layer.bendOverLife ? { bent: compileLifeCurve(layer.bendOverLife) } : {}), ...(frames ? { frames } : {}), ...tintStateOf(layer.color, layer.pathTint),
     });
     if (layer.modelColors) showModelColours(material, source.userData.model as ModelColours | undefined);
   }
@@ -86,7 +86,7 @@ export class MeshLayers {
       }
       const far = (x: ParticleState) => (x.position[0] - camera[0]) ** 2 + (x.position[1] - camera[1]) ** 2 + (x.position[2] - camera[2]) ** 2;
       const ps = e.transparent && layer.blend !== 'additive' && n > 1 ? all.map(x => [far(x), x] as const).sort((a, b) => b[0] - a[0]).map(x => x[1]) : all;
-      const life = mesh.geometry.getAttribute('vfxLife') as THREE.InstancedBufferAttribute, cell = mesh.geometry.getAttribute('vfxCell') as THREE.InstancedBufferAttribute;
+      const life = mesh.geometry.getAttribute('vfxLife') as THREE.InstancedBufferAttribute, cell = mesh.geometry.getAttribute('vfxCell') as THREE.InstancedBufferAttribute, bent = mesh.geometry.getAttribute('vfxBent') as THREE.InstancedBufferAttribute;
       const sprite = layer.sprite, tintAlpha = layer.color.alpha, variation = layer.surface?.variation ?? 0;
       for (let i = 0; i < n; i++) {
         const pt = ps[i], u = lifeFraction(pt.ageTicks, pt.lifetimeTicks, alpha), h = pieceHash(pt);
@@ -106,13 +106,14 @@ export class MeshLayers {
         const shade = 1 + variation * 0.4 * ((((h >>> 3) & 255) / 255) * 2 - 1), hue = variation * 0.12 * ((((h >>> 11) & 255) / 255) * 2 - 1);
         mesh.setColorAt(i, col.setRGB(rgba[0] * shade * (1 + hue), rgba[1] * shade, rgba[2] * shade * (1 - hue)));
         life.setXYZW(i, alphaNow, u, (h % 4096) / 4096, bendPhase(h));
+        bent.setX(i, e.bent ? sampleLifeCurve(e.bent, u) : 1);
         if (sprite) {
           const b = spriteCellBlend(sprite.sheet, sprite.mode, sprite.fps, u, (pt.ageTicks + alpha) * PARTICLE_DT, h / 4294967296, sprite.randomStart, sprite.variant, sprite.loop !== false);
           cell.setXYZ(i, b.cell, b.next, sprite.crossfade ? b.t : 0);
         }
       }
       mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = life.needsUpdate = cell.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = life.needsUpdate = cell.needsUpdate = bent.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
     return undefined;

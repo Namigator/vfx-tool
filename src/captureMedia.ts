@@ -1,10 +1,11 @@
 // Headless media-export page (MCP vfx_export_media): /capture-media.html?doc=<url>. Loads the document, then exposes
-// window.__vfxMedia.run(request) for the DevTools protocol to call; the result carries the files as base64. The title
+// window.__vfxMedia.run(request) (and communityPreview()) for the DevTools protocol to call; the result carries the files as base64. The title
 // becomes "MEDIA READY" once the page can take requests (or "ERROR ..." if the document cannot be loaded).
 import { validateDocument } from './model/document.ts';
 import { createRegistry } from './graph/registry.ts';
 import { registerAssetUrl } from './assets/assetUrls.ts';
 import type { EffectDocumentV2 } from './model/types.ts';
+import { renderPreviewSheet } from './community/previewSheet.ts';
 import { previewPicture, renderMedia, type MediaRequest, type MediaResult } from './export/media/render.ts';
 import { compositeOver, meanAbsDifference } from './export/media/matte.ts';
 import { downscaleRgba, encodePngRgba } from './export/media/png.ts';
@@ -28,6 +29,13 @@ async function run(request: MediaRequest & { verifyMatte?: boolean }) {
     files: result.files.map(f => ({ name: f.name, mime: f.mime, bytes: f.bytes.length, base64: b64(f.bytes) })),
     preview: { width: pic.width, height: pic.height, base64: b64(pic.png) },
   };
+}
+
+/** The moving picture of a shared effect (MCP vfx_share_effect). */
+async function communityPreview() {
+  if (!doc) throw new Error('No document loaded.');
+  const { grid, webp } = await renderPreviewSheet(doc);
+  return { grid, base64: b64(webp) };
 }
 
 /**
@@ -72,7 +80,7 @@ async function main(): Promise<void> {
   doc = v.value;
   const base = new URL(url, location.href);
   for (const a of doc.assets) if (a.source.kind === 'bundle') registerAssetUrl(a.sha256, new URL(a.source.path, base).href);
-  (window as unknown as { __vfxMedia: unknown }).__vfxMedia = { run, verifyMatte };
+  (window as unknown as { __vfxMedia: unknown }).__vfxMedia = { run, verifyMatte, communityPreview };
   document.title = 'MEDIA READY';
   msg.textContent = `${doc.name}: ready`;
 }

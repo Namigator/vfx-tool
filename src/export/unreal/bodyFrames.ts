@@ -6,7 +6,7 @@
 import type { Vec3 } from '../../model/types.ts';
 import { bendPoint } from '../../render/meshBend.ts';
 import { rotate } from '../../runtime/rotate.ts';
-import { BODY_FRAME, type Body, type BodyPiece } from '../bodies.ts';
+import { BODY_BENT, BODY_CELL, BODY_FRAME, type Body, type BodyPiece } from '../bodies.ts';
 import type { UeReportItem } from './types.ts';
 
 /** Position 3, normal 3, uv 2, first and last moment shown (0..1 of the layer's time), picture cell, colour 3 (square root of linear, over `gain`), alpha. */
@@ -31,7 +31,7 @@ function frameAt(p: BodyPiece, tick: number): number[] {
   while (a + BODY_FRAME < last && f[a + BODY_FRAME] <= tick) a += BODY_FRAME;
   const b = Math.min(a + BODY_FRAME, last), u = Math.min(1, Math.max(0, (tick - f[a]) / Math.max(0.001, f[b] - f[a])));
   const sign = f[a + 4] * f[b + 4] + f[a + 5] * f[b + 5] + f[a + 6] * f[b + 6] + f[a + 7] * f[b + 7] < 0 ? -1 : 1;
-  return Array.from({ length: BODY_FRAME }, (_, i) => (i === 0 || i === BODY_FRAME - 1 ? f[a + i] : f[a + i] + ((i > 3 && i < 8 ? sign : 1) * f[b + i] - f[a + i]) * u));
+  return Array.from({ length: BODY_FRAME }, (_, i) => (i === 0 || i === BODY_CELL ? f[a + i] : f[a + i] + ((i > 3 && i < 8 ? sign : 1) * f[b + i] - f[a + i]) * u));
 }
 
 const same = (a: number[], b: number[]) => a.every((v, i) => i === 0 || Math.abs(v - b[i]) < 1e-4);
@@ -57,7 +57,7 @@ function layerFile(b: Body, step: number): { bytes: Uint8Array; startTick: numbe
     const on = from === startTick ? -1 : (from - startTick - 0.5) / life, off = to >= endTick ? 2 : (to - startTick - 0.5) / life;
     for (let i = 0; i < n; i++) {
       let p: Vec3 = [g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]], nor: Vec3 = [g.normals[i * 3], g.normals[i * 3 + 1], g.normals[i * 3 + 2]];
-      if (b.bend) { const bent = bendPoint(b.bend, b.aspect, piece.phase, seconds, p, nor); p = bent.p; nor = bent.n; }
+      if (b.bend) { const bent = bendPoint(b.bend, b.aspect, piece.phase, seconds, p, nor, f[BODY_BENT]); p = bent.p; nor = bent.n; }
       p = rotate(q, [p[0] * f[8], p[1] * f[8], p[2] * f[8]]); nor = rotate(q, nor);
       const c = tint.map((x, j) => Math.sqrt(Math.min(1, (x * (g.colors ? g.colors[i * 3 + j] : 1)) / gain)));
       vertices.set([(p[0] + f[1]) * 100, (p[2] + f[3]) * 100, (p[1] + f[2]) * 100, nor[0], nor[2], nor[1],

@@ -40,6 +40,8 @@ Ctrl/Cmd+S downloads `.vfx.json`, Esc closes an open menu.
 | **Top bar** → Save as… | Keep a copy under a new name and continue on the copy. | — |
 | **Top bar** → Keep | Store a copy on the local **Projects** shelf (same name replaces). | — |
 | **Top bar** → Projects… | Opens a panel: Projects (open) → Trash (restore / empty) → Import old effect (converts old-editor presets and the ten originals into new editable copies). | `vfx_list_documents`, `vfx_convert_legacy` |
+| **Top bar** → Share | Prepares the open effect for the public Community library: name, maker, type, moving preview, terms. Saves a file and opens the GitHub page where the person hands it in; the owner approves it ([../community.md](../community.md)). | `vfx_share_effect` |
+| **Library** → Community | Effects other people shared, with moving previews and search. **Use this** opens one as a new effect. | `vfx_list_community`, `vfx_open_community` |
 | **Export menu** → Export pack | Portable `.vfxpack`: effect + imported files + checksums. | `vfx_export_pack` |
 | **Export menu** → Export media… | Sprite sheet, PNG sequence, GIF or video: format, frame size, fps, background, camera (current view or fit the whole effect), glow; progress bar with Cancel ([export.md](export.md)). | `vfx_export_media` |
 | **Export menu** → Export Roblox | `.rbxmx` model + a report of what Roblox can't do ([export.md](export.md)). | `vfx_export_roblox` |

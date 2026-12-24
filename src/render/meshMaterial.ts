@@ -1,7 +1,7 @@
 // The material of one mesh layer: three.js' lit or unlit material with the effect's own steps patched into its shader
 // (bending, the picture and its cells, an imported model's colours, grade, fade, dissolve, rim, surface detail).
-// Per-piece data comes in as two instanced attributes, filled by MeshLayers.ts: vfxLife = opacity, age 0..1, seed 0..1,
-// wave phase 0..1 · vfxCell = sheet cell, next cell, blend toward it.
+// Per-piece data comes in as instanced attributes, filled by MeshLayers.ts: vfxLife = opacity, age 0..1, seed 0..1,
+// wave phase 0..1 · vfxCell = sheet cell, next cell, blend toward it · vfxBent = share of the bend, 0..1.
 import * as THREE from 'three';
 import { meshIsTransparent, type MeshLayer } from '../graph/particlePlan.ts';
 import { BEND_GLSL } from './meshBend.ts';
@@ -15,6 +15,7 @@ type MeshMaterialState = { uniforms: Uniforms };
 const VERTEX_HEAD = /* glsl */ `
 attribute vec4 vfxLife;
 attribute vec3 vfxCell;
+attribute float vfxBent;
 attribute vec4 modelColor;
 varying vec4 vLife;
 varying vec3 vCells;
@@ -118,7 +119,7 @@ function patchShader(material: THREE.Material, uniforms: Uniforms, defines: stri
   #ifdef VFX_BEND
     // Bent at the proportions it is drawn at, then back to mesh units (normals scale the other way round).
     vfxP.y *= uBendShape.w; vfxN = normalize(vec3(vfxN.x, vfxN.y / uBendShape.w, vfxN.z));
-    vfxBend(vfxP, vfxN, vfxLife.w);
+    vfxBend(vfxP, vfxN, vfxLife.w, vfxBent);
     vfxP.y /= uBendShape.w; vfxN = normalize(vec3(vfxN.x, vfxN.y * uBendShape.w, vfxN.z));
   #endif`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  objectNormal = vfxN;')
