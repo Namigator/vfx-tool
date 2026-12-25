@@ -111,4 +111,5 @@ Unity: the built-in pipeline has no bloom, so add Bloom (URP Volume or Post Proc
 - Privacy: [PRIVACY.md](PRIVACY.md). Everything stays in your browser except AI-assistant requests, feedback you send and effects you share.
 - Licence: proprietary, all rights reserved ([LICENSE.md](LICENSE.md)). Effects you make and export are yours to use in your games.
 - Feedback and bug reports: the **Feedback** button in the editor.
+- VFX Studio is free. If it saved you time, you can [support it on Ko-fi](https://ko-fi.com/avinadav).
 - Shared effects: the **Share** button and the Library's Community tab ([docs/community.md](docs/community.md)).

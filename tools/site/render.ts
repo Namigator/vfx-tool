@@ -1,5 +1,6 @@
 // Turns the site's pages (pages.ts) into HTML, plus the sitemap. Pure: strings in, strings out.
 import type { PreviewGrid } from '../../src/community/share.ts';
+import { SUPPORT_URL } from '../../src/support.ts';
 import type { Page } from './pages.ts';
 
 export const SITE = 'https://demo.xpo.dev/avi/vfx-tool/';
@@ -71,7 +72,7 @@ ${page.effects === 'all' ? SEARCH : '<h2>Start from one of these</h2>'}<ul class
 ${page.sections.map(s => `<h2>${esc(s.heading)}</h2>${(s.paragraphs ?? []).map(p => `<p>${esc(p)}</p>`).join('')}${s.items ? list(s.items, 'ul') : ''}`).join('\n')}
 <h2>Questions</h2>${page.questions.map(({ q, a }) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}
 <a class="open" href="index.html">Open the editor</a></main>
-<footer><a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/docs/ai-guide/export.md">Export guide</a> · <a href="${REPO}/blob/main/PRIVACY.md">Privacy</a></footer>
+<footer><p>VFX Studio is free. If it saved you time, you can <a href="${SUPPORT_URL}">support it on Ko-fi</a>.</p><a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/docs/ai-guide/export.md">Export guide</a> · <a href="${REPO}/blob/main/PRIVACY.md">Privacy</a></footer>
 </body></html>
 `;
 }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { COMPONENT_TEMPLATES } from '../src/graph/components.ts';
+import { SUPPORT_URL } from '../src/support.ts';
 import { PAGES } from '../tools/site/pages.ts';
 import { pageUrl, plainDescription, renderPage, renderSitemap, type EffectCard } from '../tools/site/render.ts';
 
@@ -30,6 +31,12 @@ test('site pages: effect descriptions carry no node names or internal reference 
 
 test('site pages: only the page with all effects has a search box', () => {
   for (const p of PAGES) assert.equal(renderPage(p, PAGES, [card('fire-jet')]).includes('type="search"'), p.effects === 'all', p.slug);
+});
+
+test('every place that asks for support links to the same Ko-fi page', () => {
+  for (const p of PAGES) assert.ok(renderPage(p, PAGES, []).includes(`href="${SUPPORT_URL}"`), p.slug);
+  assert.ok(readFileSync('README.md', 'utf8').includes(`(${SUPPORT_URL})`));
+  assert.equal(`https://ko-fi.com/${/^ko_fi: (\S+)/m.exec(readFileSync('.github/FUNDING.yml', 'utf8'))?.[1]}`, SUPPORT_URL);
 });
 
 test('site pages: text is escaped, effects open in the editor, and the sitemap lists every page', () => {

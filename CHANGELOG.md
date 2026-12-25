@@ -21,7 +21,8 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 - In-editor Feedback form.
 - The first visit opens an effect that is already playing (Paper spell), and the tour starts from it.
 - Library cards show a moving picture of every effect; `?preset=<id>` links open one directly.
-- Website pages for each engine, for AI apps, and a gallery of all effects.
+- Website pages for each engine, for AI apps, and a searchable gallery of all effects.
+- Support button that opens the maker's Ko-fi page.
 - Community library: share an effect with the Share button, and open effects other people shared, with moving previews.
 
 ### Export

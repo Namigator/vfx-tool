@@ -224,9 +224,13 @@
 .tut-spacer { flex: 1; }
 .pv2 .tut-next { background: var(--pv2-accent); color: #0b1020; border-color: var(--pv2-accent); font-weight: 600; }
 .pv2 .pv2-tutorial-btn { flex: none; }
-/* < 1250 px: one File menu instead of the file buttons, so the bar never scrolls its buttons out of sight. */
+.pv2-support-heart { color: #ff8fa3; }
+.pv2-support-word { white-space: pre; }
+/* Laptops: only the heart, and tighter gaps, so "Saved locally" keeps its place. */
+@media (max-width: 1550px) { .pv2-support-word { display: none; } .pv2-topbar { gap: 6px; } }
+/* <= 1340 px: one File menu instead of the file buttons, so the bar never scrolls its buttons out of sight. */
 .pv2-tool-filemenu { display: none; }
-@media (max-width: 1250px) {
+@media (max-width: 1340px) {
   .pv2 .pv2-tool-file-btn, .pv2-tool-more { display: none !important; }
   .pv2-tool-filemenu { display: inline-flex; }
 }

@@ -46,6 +46,7 @@ import { ShareDialog } from './editor/ShareDialog.tsx';
 import { stageLibraryEffect } from './editor/communityFiles.ts';
 import { parseEffectHash } from './community/library.ts';
 import { parseFeedbackHash } from './feedback.ts';
+import { SUPPORT_URL } from './support.ts';
 import { SplitPane } from './editor/SplitPane.tsx';
 import { MenuButton, OverlayMenu, type MenuItem } from './editor/MenuButton.tsx';
 import { IconChevronDown, IconEye, IconMaximize, IconPanelBottom, IconPanelLeft, IconPanelRight, IconPause, IconPlay, IconRedo, IconRestart, IconRestoreSplit, IconStepBack, IconStepForward, IconUndo } from './editor/icons.tsx';
@@ -66,6 +67,8 @@ const EMPTY_FRAME: PreviewFrameInfo = { tick: 0, durationTicks: 0, playing: fals
 /** Documents larger than this are rejected before reading the file contents. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
+const SUPPORT_TITLE = 'VFX Studio is free. A tip on Ko-fi helps keep it going (opens a new tab)';
+const openSupport = () => { window.open(SUPPORT_URL, '_blank', 'noopener'); };
 /** Phone layout breakpoint (also used by the stylesheet's .pv2-phone rules). */
 const PHONE_QUERY = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)'; // portrait phones, and phones held sideways
 type PhoneTab = 'preview' | 'graph' | 'edit' | 'library';
@@ -934,10 +937,11 @@ export default function PreviewV2() {
             );
           })}
           <button type="button" className="pv2-tool-btn pv2-tool-file-btn pv2-tool-secondary" title="Import an effect made with the old editor (a new editable copy; the original is never changed)" onClick={() => setShowProjects(true)}>Import old…</button>
-          {/* Narrow windows (< 1250 px): every file action folds into one File menu (CSS shows it instead of the buttons). */}
+          {/* Narrow windows (<= 1340 px): every file action folds into one File menu (CSS shows it instead of the buttons). */}
           <span className="pv2-tool-filemenu"><MenuButton label="File" items={[
             ...fileMenuItems,
             { label: 'Import old effect…', title: 'Import an effect made with the old editor', onClick: () => setShowProjects(true) },
+            { label: '♥ Support VFX Studio', title: SUPPORT_TITLE, onClick: openSupport },
           ]} /></span>
           {/* On narrower windows the less-used file actions fold into More (CSS shows one or the other). */}
           <span className="pv2-tool-more"><MenuButton label="More" items={[
@@ -968,6 +972,7 @@ export default function PreviewV2() {
         <button type="button" className={`pv2-tool-btn pv2-tutorial-btn${agent.state === 'connected' ? ' pv2-ai-on' : ''}`} onClick={() => setConnectOpen(o => !o)} title={agent.state === 'connected' ? `${agent.app} is connected to this tab` : 'Let your own AI app (Claude, Cursor, ...) build effects in this tab'}>{agent.state === 'connected' ? 'AI connected' : 'Connect AI'}</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setTutorialOpen(true)} title="A short guided tour of the editor (about 2 minutes)">Tutorial</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setFeedbackOpen(true)} title="Send a suggestion, bug report or question to the developer">Feedback</button>
+        <button type="button" className="pv2-tool-btn pv2-tutorial-btn pv2-support-btn" onClick={openSupport} title={SUPPORT_TITLE} aria-label="Support VFX Studio on Ko-fi"><span className="pv2-support-heart">♥</span><span className="pv2-support-word"> Support</span></button>
         <div className="pv2-topbar-status" role="status" aria-live="polite">
           {narrow && <span className="pv2-note" role="note">Desktop authoring recommended: under 1024 px wide, panels stack.</span>}
           <span className="pv2-note">{saveStatus}</span>

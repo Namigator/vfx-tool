@@ -197,7 +197,10 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Site pages: all effects, Roblox, Unity, Godot, Unreal, AI apps; every link and picture loads, fits a phone · [SAW] three pages, [RAN] all six · 2026-12-25
 - [x] Share picture (og-image.png) shows the Paper spell · [SAW] · 2026-12-25
 - [x] Search box on the all-effects page · [RAN] headless Chrome: fire, two words, nonsense, cleared · 2026-12-25
-- [ ] Site pages live, listed by Google and Bing · not deployed; after the push run `npm run announce -- --send` (needs owner's OK)
+- [x] Live: opening effect, `?preset=` link, effects page with search, six pages, GitHub page with pictures · [SAW] demo.xpo.dev and github.com · 2026-12-25
+- [ ] New pages listed by Google and Bing · Bing not told yet: `npm run announce -- --send` (needs owner's OK)
+- [x] Support button (Ko-fi): editor top bar, File menu on phones, site pages, GitHub page · [SAW] headless Chrome · 2026-12-25
+- [ ] The Ko-fi page can take a tip · [SAW] tip form with one time and monthly, $5 · 2026-12-25 · no payment made yet
 - [ ] GitHub description and topics corrected · needs owner's OK
 - [ ] Posts (drafts: work/launch/posts.md) · owner posts them
 - [ ] MCP registry listing · needs a GitHub release with vfx-studio.mcpb and the owner's sign-in
