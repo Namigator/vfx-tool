@@ -1,6 +1,6 @@
-# VFX Kiln: guide for AI agents
+# VFX Oven: guide for AI agents
 
-How to make good visual effects with VFX Kiln: through its MCP tools (`vfx_*`) or by helping a person in the
+How to make good visual effects with VFX Oven: through its MCP tools (`vfx_*`) or by helping a person in the
 editor. The MCP tool `vfx_guide` serves these same pages: `vfx_guide {}` lists them, `{ topic: "look" }` returns a
 chapter, `{ topic, section }` one section, `{ node: "Emitter" }` / `{ component: "flamethrower" }` one reference entry.
 

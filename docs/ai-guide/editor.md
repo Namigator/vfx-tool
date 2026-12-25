@@ -8,7 +8,7 @@ an MCP document in it.
 ## Layout (redesigned 2026-10: resizable panes, one compact top bar, tabbed inspector)
 
 ```
-┌ VFX Kiln · effect name │ File  Export │ [Library][Graph][Inspector toggles] │ Undo Redo │ save status ┐
+┌ VFX Oven · effect name │ File  Export │ [Library][Graph][Inspector toggles] │ Undo Redo │ save status ┐
 │ Library  ││  3D preview (View ▾ overlay: Glow/Grid/Light arena/Reduced/Quality/New seed/Reset camera)  ││ Controls │
 │ (resize- ││  compact transport: Play/Restart/step/scrub/speed/loop/sound                               ││ Selected │
 │  able,   ││  Timeline strip                                                                            ││ node     │

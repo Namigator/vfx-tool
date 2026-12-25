@@ -245,7 +245,7 @@ function buildTools() {
     const rows = Object.keys(props).map(k => [code(k), schemaType(props[k]), req.has(k) ? 'required' : 'optional', [props[k].description ?? '', constraints(props[k])].filter(Boolean).join(' — ') || '—']);
     return `## ${t.name}\n\n${t.description || '(no description)'}\n\n${rows.length ? table(['parameter', 'type', 'required', 'description / constraints'], rows) : 'No parameters.\n'}`;
   });
-  const intro = `All ${tools.length} tools of the VFX Kiln MCP server (server name "vfx-kiln"), in registration order, read from the running server's registry (mcp/server.ts). Parameters use JSON types; object parameters show their fields inline, \`?\` marks an optional field. Documents are addressed by id; every successful change is mirrored to work/mcp/<id>.json and the editor can open it. Tools reject invalid changes and leave the document unchanged.`;
+  const intro = `All ${tools.length} tools of the VFX Oven MCP server (server name "vfx-oven"), in registration order, read from the running server's registry (mcp/server.ts). Parameters use JSON types; object parameters show their fields inline, \`?\` marks an optional field. Documents are addressed by id; every successful change is mirrored to work/mcp/<id>.json and the editor can open it. Tools reject invalid changes and leave the document unchanged.`;
   save('mcp-tools.md', file('mcp-tools.md', 'MCP tool reference', intro, toc, body.join('\n')));
   return tools;
 }

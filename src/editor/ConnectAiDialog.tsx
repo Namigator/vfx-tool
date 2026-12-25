@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { AgentLink } from '../agent/useAgentLink.ts';
 import { installWays } from '../agent/install.ts';
 
-const EXAMPLE = 'Make a blue fireball in VFX Kiln';
+const EXAMPLE = 'Make a blue fireball in VFX Oven';
 
 export function ConnectAiDialog({ link, onClose }: { link: AgentLink; onClose: () => void }) {
   const [ways] = useState(installWays);
@@ -19,7 +19,7 @@ export function ConnectAiDialog({ link, onClose }: { link: AgentLink; onClose: (
       {link.state === 'connected' && <span className="pv2-connect-on" role="status">Connected to {link.app}. Ask it for an effect.</span>}
       <ol>
         <li>
-          On your computer, add VFX Kiln to your AI app, once:
+          On your computer, add VFX Oven to your AI app, once:
           <div className="pv2-segmented pv2-connect-apps" role="group" aria-label="Your AI app">
             {ways.map(w => <button key={w.id} type="button" aria-pressed={w.id === pick} onClick={() => setPick(w.id)}>{w.app}</button>)}
           </div>
@@ -33,7 +33,7 @@ export function ConnectAiDialog({ link, onClose }: { link: AgentLink; onClose: (
         <li>
           Ask it for an effect:
           <div className="pv2-connect-way"><code>{EXAMPLE}</code>{copyButton(EXAMPLE)}</div>
-          <span className="pv2-note">VFX Kiln opens by itself. If the browser asks to reach apps on this computer, press Allow. Works in Chrome, Edge and Firefox, not in Safari.</span>
+          <span className="pv2-note">VFX Oven opens by itself. If the browser asks to reach apps on this computer, press Allow. Works in Chrome, Edge and Firefox, not in Safari.</span>
         </li>
       </ol>
       {copied === 'failed' && <span className="pv2-warn" role="alert">The browser did not allow copying. Select the text and copy it.</span>}
@@ -53,6 +53,6 @@ export function AgentNotice({ link }: { link: AgentLink }) {
     </span>
   );
   if (link.state === 'ended') return <span className="pv2-note" role="status">{link.app} disconnected. Your effect is safe here; ask your AI again to reconnect.</span>;
-  if (link.state === 'replaced') return <span className="pv2-note" role="status">{link.app} is now working in another VFX Kiln tab.</span>;
+  if (link.state === 'replaced') return <span className="pv2-note" role="status">{link.app} is now working in another VFX Oven tab.</span>;
   return null;
 }

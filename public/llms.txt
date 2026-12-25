@@ -1,4 +1,4 @@
-# VFX Kiln
+# VFX Oven
 
 > Free browser tool for making game visual effects (spells, fire, lightning, water, ice, magic, impacts) and exporting them to Roblox, Unreal Engine 5 (Niagara), Unity 6 and Godot 4. It ships an MCP server with 60 tools, so AI agents such as Claude, ChatGPT/Codex, Gemini or Cursor can build, render, look at and export effects themselves.
 
@@ -11,7 +11,7 @@
 - 53 ready-made components across ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light, energy). Each has a few friendly knobs, colour pickers and keyframes.
 - A node graph underneath for full control, a deterministic 60 Hz particle and path simulation, and a Three.js preview with glow.
 - One effect, four engines: Roblox (a model plus an EffectPlayer module with an aiming API), Unreal Engine 5 (Niagara system via the bundled importer plugin), Unity 6 (a prefab via the bundled importer) and Godot 4 (a .tscn scene). Each engine package includes a report.md listing what it approximates.
-- Media export: sprite sheets, PNG sequences, GIF and MP4. Portable .vfxpack files.
+- Not only for games: PNG sequences with a transparent background go over footage in After Effects, Premiere Pro, DaVinci Resolve and other video editors. Also sprite sheets, GIF and MP4. Portable .vfxpack files.
 - Layered sound in the editor (208 CC0 samples).
 - A built-in AI assistant panel that can edit the effect for you.
 
@@ -22,8 +22,9 @@
 - [Unity VFX maker](https://demo.xpo.dev/avi/vfx-tool/unity-vfx-maker.html): import as a prefab with Particle Systems
 - [Godot VFX maker](https://demo.xpo.dev/avi/vfx-tool/godot-vfx-maker.html): export a .tscn scene for Godot 4
 - [Unreal Niagara effect maker](https://demo.xpo.dev/avi/vfx-tool/unreal-niagara-vfx-maker.html): import as a Niagara System
+- [Effects for video editors](https://demo.xpo.dev/avi/vfx-tool/vfx-for-video-editors.html): transparent PNG sequences for After Effects, Premiere Pro and DaVinci Resolve
 - [Make effects with an AI (MCP)](https://demo.xpo.dev/avi/vfx-tool/ai-vfx-mcp.html): connect Claude, Cursor, VS Code or Codex
-- [VFX Kiln, EmberGen or Blender?](https://demo.xpo.dev/avi/vfx-tool/vfx-tools-compared.html): what each is best at, price and exports
+- [VFX Oven, EmberGen or Blender?](https://demo.xpo.dev/avi/vfx-tool/vfx-tools-compared.html): what each is best at, price and exports
 
 Open one effect directly: https://demo.xpo.dev/avi/vfx-tool/index.html?preset=fire-jet (the effect ids are in the components reference below).
 
@@ -31,7 +32,7 @@ Open one effect directly: https://demo.xpo.dev/avi/vfx-tool/index.html?preset=fi
 
 The `vfx` MCP server exposes every editor action as a `vfx_*` tool: documents, nodes, knobs, components, keyframes, imports, compile, and export to all four engines. `vfx_render_frames` and `vfx_contact_sheet` render frames headlessly so the agent can see what it built, and `vfx_compare_images` checks it against a reference. `vfx_guide` serves a written guide on making effects look good.
 
-Quickest setup (needs Node.js, no account): `claude mcp add -s user vfx-kiln npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz`, or the same `npx` command in any MCP client. The first tool call opens the editor in the user's browser and the tools work on the effect open there. Details: [Connect your own AI](https://github.com/Namigator/vfx-tool/blob/main/docs/connect-ai.md).
+Quickest setup (needs Node.js, no account): `claude mcp add -s user vfx-oven npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz`, or the same `npx` command in any MCP client. The first tool call opens the editor in the user's browser and the tools work on the effect open there. Details: [Connect your own AI](https://github.com/Namigator/vfx-tool/blob/main/docs/connect-ai.md).
 
 For work without a browser window: clone the repository, run `pnpm install`, and the repository's `.mcp.json` registers the server (`mcp/vfx-mcp-reload.mjs`) for Claude Code and other MCP clients.
 

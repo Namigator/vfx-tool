@@ -286,7 +286,7 @@ function pnoise(x, y, p, s) { const i = Math.floor(x), j = Math.floor(y), fx = x
 }
 
 // 10 "Include ... intended usage and license/provenance": every entry records its generator, seed policy and rights.
-for (const sp of manifest.sprites) Object.assign(sp, { provenance: { origin: 'authored', generator: 'tools/bake-sprites.mjs', seed: 'fixed seeds in the generator (deterministic bake)' }, license: 'VFX Kiln included asset (procedural, no third-party rights)', thumbnail: 'assets/sprites/preview.html' });
+for (const sp of manifest.sprites) Object.assign(sp, { provenance: { origin: 'authored', generator: 'tools/bake-sprites.mjs', seed: 'fixed seeds in the generator (deterministic bake)' }, license: 'VFX Oven included asset (procedural, no third-party rights)', thumbnail: 'assets/sprites/preview.html' });
 
 // Third-party sheets (tools/import-flipbooks.mjs) are not baked: append their entries (own license/provenance) and
 // copy their committed PNGs when baking somewhere else, so every manifest file exists in outDir.

@@ -67,7 +67,7 @@ const EMPTY_FRAME: PreviewFrameInfo = { tick: 0, durationTicks: 0, playing: fals
 /** Documents larger than this are rejected before reading the file contents. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
-const SUPPORT_TITLE = 'VFX Kiln is free. A tip on Ko-fi helps keep it going (opens a new tab)';
+const SUPPORT_TITLE = 'VFX Oven is free. A tip on Ko-fi helps keep it going (opens a new tab)';
 const openSupport = () => { window.open(SUPPORT_URL, '_blank', 'noopener'); };
 /** Phone layout breakpoint (also used by the stylesheet's .pv2-phone rules). */
 const PHONE_QUERY = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)'; // portrait phones, and phones held sideways
@@ -885,7 +885,7 @@ export default function PreviewV2() {
     { label: 'Export media…', title: 'Render the effect to a sprite sheet, PNG sequence, GIF or video (MP4/WebM), frame by frame', onClick: () => setMediaOpen(o => !o) },
     { label: 'Export Roblox', title: "Download a Roblox model (.rbxmx: particle emitters, beams, lights and a player script) plus a report of what Roblox can't do", onClick: () => void downloadRoblox() },
     { label: 'Export Unreal', title: 'Download an Unreal Engine (Niagara) export package (.zip: effect.json IR, textures, README, report) for the VfxStudioImporter plugin', onClick: () => void downloadUnreal() },
-    { label: 'Export Unity', title: 'Download a Unity 6 package (effect.unity.json + textures, README and a report) as a .zip; import it with integrations/unity/VfxStudio (Tools > VFX Kiln > Import Effect...) to build a prefab of Particle Systems, Lights and beams', onClick: () => void downloadUnity() },
+    { label: 'Export Unity', title: 'Download a Unity 6 package (effect.unity.json + textures, README and a report) as a .zip; import it with integrations/unity/VfxStudio (Tools > VFX Oven > Import Effect...) to build a prefab of Particle Systems, Lights and beams', onClick: () => void downloadUnity() },
     { label: 'Export Godot', title: 'Download a Godot 4 scene (.tscn with GPUParticles3D emitters and an autoplaying AnimationPlayer) plus textures, README and a report, as a .zip', onClick: () => void downloadGodot() },
   ];
 
@@ -914,7 +914,7 @@ export default function PreviewV2() {
     <div className={`pv2${phone ? ` pv2-phone pv2-mtab-${mtab}` : ''}`}>
       <header className="pv2-topbar">
         <div className="pv2-topbar-brand">
-          <strong className="pv2-appname">VFX Kiln</strong>
+          <strong className="pv2-appname">VFX Oven</strong>
           {nameEditing ? (
             <input
               className="pv2-name-input" aria-label="Effect name" value={nameDraft} autoFocus
@@ -941,7 +941,7 @@ export default function PreviewV2() {
           <span className="pv2-tool-filemenu"><MenuButton label="File" items={[
             ...fileMenuItems,
             { label: 'Import old effect…', title: 'Import an effect made with the old editor', onClick: () => setShowProjects(true) },
-            { label: '♥ Support VFX Kiln', title: SUPPORT_TITLE, onClick: openSupport },
+            { label: '♥ Support VFX Oven', title: SUPPORT_TITLE, onClick: openSupport },
           ]} /></span>
           {/* On narrower windows the less-used file actions fold into More (CSS shows one or the other). */}
           <span className="pv2-tool-more"><MenuButton label="More" items={[
@@ -972,7 +972,7 @@ export default function PreviewV2() {
         <button type="button" className={`pv2-tool-btn pv2-tutorial-btn${agent.state === 'connected' ? ' pv2-ai-on' : ''}`} onClick={() => setConnectOpen(o => !o)} title={agent.state === 'connected' ? `${agent.app} is connected to this tab` : 'Let your own AI app (Claude, Cursor, ...) build effects in this tab'}>{agent.state === 'connected' ? 'AI connected' : 'Connect AI'}</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setTutorialOpen(true)} title="A short guided tour of the editor (about 2 minutes)">Tutorial</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setFeedbackOpen(true)} title="Send a suggestion, bug report or question to the developer">Feedback</button>
-        <button type="button" className="pv2-tool-btn pv2-tutorial-btn pv2-support-btn" onClick={openSupport} title={SUPPORT_TITLE} aria-label="Support VFX Kiln on Ko-fi"><span className="pv2-support-heart">♥</span><span className="pv2-support-word"> Support</span></button>
+        <button type="button" className="pv2-tool-btn pv2-tutorial-btn pv2-support-btn" onClick={openSupport} title={SUPPORT_TITLE} aria-label="Support VFX Oven on Ko-fi"><span className="pv2-support-heart">♥</span><span className="pv2-support-word"> Support</span></button>
         <div className="pv2-topbar-status" role="status" aria-live="polite">
           {narrow && <span className="pv2-note" role="note">Desktop authoring recommended: under 1024 px wide, panels stack.</span>}
           <span className="pv2-note">{saveStatus}</span>
@@ -1054,7 +1054,7 @@ export default function PreviewV2() {
         replace(t, `Open ${f.name}`);
       }); }} />
       {tutorialOpen && <Tutorial onClose={() => setTutorialOpen(false)} steps={[
-        { title: 'Welcome to VFX Kiln', target: '.pv2-host', body: 'This spell is yours to change. You build effects like it by stacking ready-made parts and turning their knobs, then export them to your game. Next (→) shows you around; Close (Esc) lets you play right away.',
+        { title: 'Welcome to VFX Oven', target: '.pv2-host', body: 'This spell is yours to change. You build effects like it by stacking ready-made parts and turning their knobs, then export them to your game. Next (→) shows you around; Close (Esc) lets you play right away.',
           prepare: () => { setLayout('split'); setLibraryOpen(true); setRightOpen(true); setGraphOpen(true); } },
         { title: 'The Library', target: '.lib-root', body: 'Presets open a complete effect. Components add one ready-made part (a lightning strike, a flame jet, an impact) to the effect you have open. Press a picture to use it. Search by name or element.',
           prepare: () => { setLayout('split'); setLibraryOpen(true); } },

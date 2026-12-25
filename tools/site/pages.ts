@@ -23,13 +23,13 @@ export type Page = {
 };
 
 const ENGINES_PICTURE = { file: 'same-effect-three-engines.webp', alt: 'One sheet of paper bending as it flies, recorded in Unity, Unreal Engine and Godot side by side', width: 1200, height: 244 };
-const FREE = { q: 'Is it free?', a: 'Yes. There is no account, no watermark and no limit on exports. The effects you make are yours to use in your games, also in games you sell.' };
+const FREE = { q: 'Is it free?', a: 'Yes. There is no account, no watermark and no limit on exports. The effects you make are yours to use in your games and videos, also ones you sell.' };
 const INSTALL = { q: 'Do I need to install anything?', a: 'No. The editor runs in Chrome or Edge, and your work stays in your browser.' };
 
 export const PAGES: Page[] = [
   {
     slug: 'effects', link: 'All effects',
-    title: 'Free game effects you can edit: fire, ice, magic | VFX Kiln',
+    title: 'Free game effects you can edit: fire, ice, magic | VFX Oven',
     description: 'Over 50 free game effects: fire, lightning, water, ice, wind, poison, shadow and holy light. Open one in your browser, change it, and export it to Roblox, Unity, Unreal or Godot.',
     heading: 'Free game effects you can open and change',
     intro: 'Press any effect to open it in the editor, already playing. Change its colour, size and speed with a few knobs, then export it to your game.',
@@ -37,7 +37,7 @@ export const PAGES: Page[] = [
   },
   {
     slug: 'roblox-vfx-maker', link: 'Roblox',
-    title: 'Free Roblox VFX maker in your browser | VFX Kiln',
+    title: 'Free Roblox VFX maker in your browser | VFX Oven',
     description: 'Make Roblox spells, fire, lightning and hit effects in your browser. Export a ready model with native ParticleEmitters, Beams, Trails and a one-line play script. Free.',
     heading: 'Make Roblox effects in your browser',
     intro: 'Build the effect here, export one file, and play it in your game with one line of Luau. It uses Roblox\'s own particles, beams, trails and lights, so there is no plugin to install.',
@@ -52,11 +52,11 @@ export const PAGES: Page[] = [
   },
   {
     slug: 'unity-vfx-maker', link: 'Unity', picture: ENGINES_PICTURE,
-    title: 'Free Unity VFX maker: spells and particle effects | VFX Kiln',
+    title: 'Free Unity VFX maker: spells and particle effects | VFX Oven',
     description: 'Make game effects for Unity in your browser and import them as a prefab with real Particle Systems, lights and beams. Free, no account.',
     heading: 'Make Unity effects in your browser',
     intro: 'Build a spell, a hit or a flame here, and import it into Unity 6 as a prefab made of normal Particle Systems, lights and beams that you can keep editing.',
-    steps: { heading: 'From here to Unity', items: ['Open an effect below and change it with the knobs.', 'Press Export, then Export Unity, and unpack the .zip.', 'Copy integrations/unity/VfxStudio from the GitHub page into your Assets folder. You only do this once.', 'Copy the unpacked effect into Assets too.', 'Choose Tools > VFX Kiln > Import Effect... and pick effect.unity.json.'] },
+    steps: { heading: 'From here to Unity', items: ['Open an effect below and change it with the knobs.', 'Press Export, then Export Unity, and unpack the .zip.', 'Copy integrations/unity/VfxStudio from the GitHub page into your Assets folder. You only do this once.', 'Copy the unpacked effect into Assets too.', 'Choose Tools > VFX Oven > Import Effect... and pick effect.unity.json.'] },
     sections: [
       { heading: 'What arrives in Unity', items: ['One prefab with a Particle System per emitter.', 'Size, colour and opacity over life, bursts and timing are exact.', 'Lightning, water streams and rings, drawn frame by frame.', 'Paper, cloth and 3D objects that fly along a path.'] },
       { heading: 'Good to know', paragraphs: ['Unity\'s built-in pipeline has no glow of its own. Add Bloom (a URP Volume or Post Processing) to match what you see in the editor. The report in the package lists what was changed or left out.'] },
@@ -66,7 +66,7 @@ export const PAGES: Page[] = [
   },
   {
     slug: 'godot-vfx-maker', link: 'Godot', picture: ENGINES_PICTURE,
-    title: 'Free Godot 4 VFX maker: particle effects as a scene | VFX Kiln',
+    title: 'Free Godot 4 VFX maker: particle effects as a scene | VFX Oven',
     description: 'Make 3D effects for Godot 4 in your browser: fire, lightning, ice, magic. Export a ready .tscn scene with GPUParticles3D and an AnimationPlayer. Free.',
     heading: 'Make Godot 4 effects in your browser',
     intro: 'Export a normal Godot scene: GPUParticles3D for the particles, lights, and an AnimationPlayer that runs the timing. No addon is needed.',
@@ -81,7 +81,7 @@ export const PAGES: Page[] = [
   },
   {
     slug: 'unreal-niagara-vfx-maker', link: 'Unreal', picture: ENGINES_PICTURE,
-    title: 'Free Niagara effect maker for Unreal Engine 5 | VFX Kiln',
+    title: 'Free Niagara effect maker for Unreal Engine 5 | VFX Oven',
     description: 'Make spells, fire and lightning in your browser and import them into Unreal Engine 5 as a Niagara System you can keep editing. Free, no account.',
     heading: 'Make Unreal Engine effects in your browser',
     intro: 'Build the effect here with a few knobs, then import it into Unreal Engine 5 as a normal Niagara System with one emitter per part.',
@@ -95,46 +95,61 @@ export const PAGES: Page[] = [
     effects: ['flamethrower', 'lightning-strike', 'charge-up', 'earth-heavy', 'energy-orb', 'light-cone', 'helix-beam', 'fire-burst'],
   },
   {
+    slug: 'vfx-for-video-editors', link: 'Video',
+    picture: { file: 'transparent-frames.webp', alt: 'Three frames of a fireball on a checkerboard, showing that the background is transparent', width: 1200, height: 225 },
+    title: 'Free VFX for After Effects, Premiere and Resolve | VFX Oven',
+    description: 'Make fire, lightning and magic effects in your browser and lay them over your video in After Effects, Premiere Pro or DaVinci Resolve. Transparent, free, no account.',
+    heading: 'Effects for your videos too',
+    intro: 'You do not need a game engine. Export any effect as pictures with a transparent background, one per frame, and lay it over your footage in After Effects, Premiere Pro, DaVinci Resolve or any editor that opens PNG sequences.',
+    steps: { heading: 'From here to After Effects', items: ['Open an effect below and change it with the knobs.', 'Press Export, then Export media..., and choose PNG sequence with a transparent background.', 'Set the size and frames per second of your video, for example 1920 x 1080 at 30, then export and unpack the .zip.', 'In After Effects choose File > Import > File, pick the first picture and make sure the sequence option is ticked.', 'If it asks about the alpha channel, choose Straight. If the speed is off, set your frame rate under Interpret Footage.', 'Put it on a layer above your footage.'] },
+    sections: [
+      { heading: 'Other video editors', items: ['Premiere Pro: import only the first picture and tick Image Sequence.', 'DaVinci Resolve: open the unpacked folder on the Media page, where the numbered pictures show up as one clip.', 'No need for transparency? Export an MP4, WebM or GIF with a dark or light background.'] },
+      { heading: 'Good to know', paragraphs: ['You get finished frames, up to 4096 pixels wide and 1200 frames long, not After Effects layers. To change the effect, change it here and export again. Sound, camera shake and screen flashes are not in the transparent frames, and glow looks a little different on a very bright background.'] },
+    ],
+    questions: [FREE, INSTALL, { q: 'Can I choose the camera angle?', a: 'Yes. Turn the 3D view to the angle you want and choose the current view in the export window.' }],
+    effects: ['fireball', 'lightning-strike', 'holy-light', 'ice-eruption', 'charge-up', 'water-stream', 'slash-crescent', 'poison-pool'],
+  },
+  {
     slug: 'ai-vfx-mcp', link: 'With AI',
-    title: 'Let Claude or another AI make game effects (MCP) | VFX Kiln',
+    title: 'Let Claude or another AI make game effects (MCP) | VFX Oven',
     description: 'Connect Claude, Cursor, VS Code or Codex to a free game effects editor. Ask for an effect and watch the AI build it in your browser, then export it to your game.',
     heading: 'Ask your AI for a game effect',
     intro: 'Your own AI app builds the effect in the open editor while you watch. It can look at what it made, fix it, and export it to Roblox, Unity, Unreal or Godot. Nothing extra to pay and no key to paste.',
-    steps: { heading: 'Connect it once', items: ['Open the editor and press Connect AI. It shows the line or button for your AI app.', 'Ask for something, for example: "Make a blue fireball in VFX Kiln".', 'The editor opens by itself and the effect appears. If your browser asks whether the site may reach apps on this computer, press Allow.'] },
-    code: { heading: 'Claude Code', text: 'claude mcp add -s user vfx-kiln npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz' },
+    steps: { heading: 'Connect it once', items: ['Open the editor and press Connect AI. It shows the line or button for your AI app.', 'Ask for something, for example: "Make a blue fireball in VFX Oven".', 'The editor opens by itself and the effect appears. If your browser asks whether the site may reach apps on this computer, press Allow.'] },
+    code: { heading: 'Claude Code', text: 'claude mcp add -s user vfx-oven npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz' },
     sections: [
       { heading: 'What the AI can do', items: ['Everything you can: add parts, turn knobs, connect nodes, set keyframes, import pictures and models.', 'Render frames and look at them, so it can see mistakes and fix them.', 'Export to all four engines, or as a sprite sheet, GIF or video.', 'Read a built-in guide on what makes effects look good.'] },
       { heading: 'Good to know', paragraphs: ['Every change the AI makes is one undo step. The connection stays on your own computer. It needs Node.js 20 or newer (not for Claude Desktop) and Chrome, Edge or Firefox.'] },
     ],
-    questions: [FREE, { q: 'What is MCP?', a: 'The Model Context Protocol, a common way for AI apps to use other programs. VFX Kiln is an MCP server, so any AI app that supports MCP can use it.' }],
+    questions: [FREE, { q: 'What is MCP?', a: 'The Model Context Protocol, a common way for AI apps to use other programs. VFX Oven is an MCP server, so any AI app that supports MCP can use it.' }],
     effects: ['fireball', 'arcane-lance', 'ice-eruption', 'light-blessing'],
   },
   {
     // Facts about other tools: read them again on the makers' own pages before changing the date in the note.
     slug: 'vfx-tools-compared', link: 'Compare',
-    title: 'VFX Kiln vs EmberGen vs Blender for game effects',
-    description: 'Which tool should you use for game effects? What VFX Kiln, EmberGen and Blender each do best, what they cost, and what you get in Roblox, Unity, Unreal and Godot.',
-    heading: 'VFX Kiln, EmberGen or Blender?',
-    intro: 'They solve different problems. VFX Kiln makes ready-to-play spells and hits for your engine. EmberGen simulates realistic fire and smoke. Blender is a complete 3D program.',
+    title: 'VFX Oven vs EmberGen vs Blender for game effects',
+    description: 'Which tool should you use for game effects? What VFX Oven, EmberGen and Blender each do best, what they cost, and what you get in Roblox, Unity, Unreal and Godot.',
+    heading: 'VFX Oven, EmberGen or Blender?',
+    intro: 'They solve different problems. VFX Oven makes ready-to-play spells and hits for your engine. EmberGen simulates realistic fire and smoke. Blender is a complete 3D program.',
     table: {
-      heading: 'Side by side', columns: ['', 'VFX Kiln', 'EmberGen', 'Blender'],
+      heading: 'Side by side', columns: ['', 'VFX Oven', 'EmberGen', 'Blender'],
       rows: [
         ['Best at', 'Spells, hits, beams and particles that play in your engine', 'Realistic fire, smoke and explosions', 'Models, animation and full 3D scenes'],
         ['Price', 'Free', 'Paid: $300 the first year for people and studios under $1 million a year', 'Free'],
         ['Where it runs', 'In your browser, nothing to install', 'A program you install', 'A program you install'],
-        ['What you export', 'The engine\'s own particles, beams and lights, or sprite sheets, GIF and video', 'Flipbooks, picture sequences and VDB volumes', 'Rendered pictures and video, models and animation'],
+        ['What you export', 'The engine\'s own particles, beams and lights, or transparent pictures, sprite sheets, GIF and video', 'Flipbooks, picture sequences and VDB volumes', 'Rendered pictures and video, models and animation'],
         ['Roblox', 'A ready model with a play script', 'Flipbook pictures you set up yourself', 'Models, or pictures you set up yourself'],
         ['Changing it later', 'Change colour, size and target while the game runs (Roblox), or edit the emitters in your engine', 'Change the simulation and export again', 'Change the scene and render again'],
       ],
       note: 'Checked on 25 December 2026. Price from jangafx.com. EmberGen and Blender belong to their makers, who have nothing to do with this page.',
     },
     sections: [
-      { heading: 'Choose VFX Kiln if', items: ['You need a fireball, lightning strike, heal or slash in your game today.', 'You make Roblox games and want an effect you can aim from a script.', 'You want the same effect in more than one engine.', 'You would rather turn a few knobs, or ask an AI, than learn a simulation program.'] },
-      { heading: 'Choose EmberGen if', items: ['You need realistic explosions or thick rolling smoke. VFX Kiln has no fluid simulation.', 'You need VDB volumes for film or cinematics.'] },
+      { heading: 'Choose VFX Oven if', items: ['You need a fireball, lightning strike, heal or slash in your game today.', 'You make Roblox games and want an effect you can aim from a script.', 'You want the same effect in more than one engine.', 'You would rather turn a few knobs, or ask an AI, than learn a simulation program.'] },
+      { heading: 'Choose EmberGen if', items: ['You need realistic explosions or thick rolling smoke. VFX Oven has no fluid simulation.', 'You need VDB volumes for film or cinematics.'] },
       { heading: 'Choose Blender if', items: ['You need your own 3D models or character animation.', 'You want to render a film or a trailer.'] },
-      { heading: 'Use them together', paragraphs: ['A sprite sheet from EmberGen or a GLB model from Blender can be imported into VFX Kiln, used in an effect, and exported to your engine.'] },
+      { heading: 'Use them together', paragraphs: ['A sprite sheet from EmberGen or a GLB model from Blender can be imported into VFX Oven, used in an effect, and exported to your engine.'] },
     ],
-    questions: [FREE, { q: 'Is VFX Kiln a free alternative to EmberGen?', a: 'For stylised game effects such as spells, hits and beams, yes. For realistic smoke and fire simulation, no: EmberGen does that and VFX Kiln does not.' }],
+    questions: [FREE, { q: 'Is VFX Oven a free alternative to EmberGen?', a: 'For stylised game effects such as spells, hits and beams, yes. For realistic smoke and fire simulation, no: EmberGen does that and VFX Oven does not.' }],
     effects: ['fireball', 'lightning-strike', 'light-blessing', 'slash-crescent'],
   },
 ];

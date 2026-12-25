@@ -1,4 +1,4 @@
-// The document tools of the VFX Kiln MCP: catalog, components, knobs, graph editing, compile and simulate. They only
+// The document tools of the VFX Oven MCP: catalog, components, knobs, graph editing, compile and simulate. They only
 // touch the document their host hands them, so the same code serves the project server (mcp/server.ts, many documents by
 // id) and the open editor tab (editorTools.ts, the one effect on screen).
 import { z } from 'zod';
@@ -64,7 +64,7 @@ export function registerDocumentTools(tool: Tool, host: DocumentHost): void {
     return ok(JSON.stringify({ type: s.type, disabledBehavior: s.disabledBehavior, inputs: s.inputs, outputs: s.outputs, parameters: s.parameters }, null, 1));
   });
 
-  tool('vfx_guide', 'The VFX Kiln guide. No arguments = index of chapters with one-line summaries. { topic } = a chapter (readme, concepts, workflow, look, troubleshooting, export, editor, recipes/<family>, reference/<name>) or one of the short topics (basics, glow, fire, smoke, sparks, beams, projectile, props, materials, values, tools). { topic, section } = only one "##" section of it. { node: "Emitter" } = that node type\'s entry (ports, parameters, ranges) from reference/nodes; { component: "flamethrower" } = that component\'s knobs. Read "readme", "concepts" and "workflow" before building; read the family recipe for what you are making.', {
+  tool('vfx_guide', 'The VFX Oven guide. No arguments = index of chapters with one-line summaries. { topic } = a chapter (readme, concepts, workflow, look, troubleshooting, export, editor, recipes/<family>, reference/<name>) or one of the short topics (basics, glow, fire, smoke, sparks, beams, projectile, props, materials, values, tools). { topic, section } = only one "##" section of it. { node: "Emitter" } = that node type\'s entry (ports, parameters, ranges) from reference/nodes; { component: "flamethrower" } = that component\'s knobs. Read "readme", "concepts" and "workflow" before building; read the family recipe for what you are making.', {
     topic: z.string().optional(), section: z.string().optional(), node: z.string().optional(), component: z.string().optional(),
   }, async ({ topic, section, node, component }) => ok(await host.guide({ topic, section, node, component })));
   tool('vfx_get_document', 'Readable summary: anchors, nodes (non-default params) and edges. full=true returns the raw JSON.', { docId: z.string(), full: z.boolean().optional() }, ({ docId, full }) => {

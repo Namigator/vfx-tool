@@ -19,7 +19,7 @@ export type ExportMediaProps = {
 };
 
 const FORMATS: { id: MediaFormat; label: string }[] = [
-  { id: 'spritesheet', label: 'Sprite sheet (PNG + JSON)' }, { id: 'png-sequence', label: 'PNG sequence (.zip)' },
+  { id: 'spritesheet', label: 'Sprite sheet (PNG + JSON)' }, { id: 'png-sequence', label: 'PNG sequence (.zip, for After Effects and other video editors)' },
   { id: 'gif', label: 'GIF (animated)' }, { id: 'mp4', label: 'Video (MP4, WebM if needed)' }, { id: 'webm', label: 'Video (WebM)' },
 ];
 const SIZES = [64, 128, 256, 512, 1024];

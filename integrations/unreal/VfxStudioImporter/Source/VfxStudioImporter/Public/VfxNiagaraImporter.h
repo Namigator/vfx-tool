@@ -5,7 +5,7 @@
 #include "VfxNiagaraImporter.generated.h"
 
 /**
- * Reads a VFX Kiln Unreal export package (effect.json + Textures/*.png, written by
+ * Reads a VFX Oven Unreal export package (effect.json + Textures/*.png, written by
  * src/export/unreal/package.ts in the VFX-Tool repo) and builds a NiagaraSystem under DestPath:
  * imports textures, builds (once, shared) Additive/Translucent sprite materials and one Material
  * Instance Constant per texture, adds one emitter per IR emitter from the closest stock Niagara

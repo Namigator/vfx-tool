@@ -25,7 +25,7 @@ export function createAiServer(options: { token: string; origins: string[]; requ
     }
     const auth = Buffer.from(req.headers.authorization ?? '');
     if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) { send(401, { error: 'Pair this browser with the companion token.' }); return; }
-    if (req.url === '/health' && req.method === 'GET') { send(200, { ok: true, service: 'VFX Kiln AI companion' }); return; }
+    if (req.url === '/health' && req.method === 'GET') { send(200, { ok: true, service: 'VFX Oven AI companion' }); return; }
     if (req.url !== '/chat' || req.method !== 'POST') { send(404, { error: 'Unknown companion route.' }); return; }
     if (!req.headers['content-type']?.startsWith('application/json')) { send(415, { error: 'Send JSON.' }); return; }
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), MODEL_TIMEOUT_MS + 5_000);

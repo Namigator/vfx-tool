@@ -10,7 +10,7 @@ export type GodotBody = Omit<Body, 'order' | 'textureFile'> & { priority?: numbe
 export const bodiesJson = (layers: GodotBody[]): string => JSON.stringify({ format: 'vfx-studio-bodies', version: 1, ticksPerSecond: 60, layers });
 
 export const VFX_BODIES_GD = `extends Node3D
-## VFX Kiln export: draws the effect's moving 3D objects (paper, cloth, props on paths, imported models) from baked
+## VFX Oven export: draws the effect's moving 3D objects (paper, cloth, props on paths, imported models) from baked
 ## tracks, in sync with the sibling AnimationPlayer's "play" animation. Data: a JSON file next to this script.
 
 @export_file("*.json") var data_path: String

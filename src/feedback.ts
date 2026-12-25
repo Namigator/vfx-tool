@@ -43,8 +43,8 @@ export async function sendFeedback(t: FeedbackTicket, fetchImpl: typeof fetch = 
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
       access_key: FEEDBACK_ACCESS_KEY,
-      subject: `VFX Kiln ticket: ${t.kind}`,
-      from_name: 'VFX Kiln feedback',
+      subject: `VFX Oven ticket: ${t.kind}`,
+      from_name: 'VFX Oven feedback',
       kind: t.kind,
       message: message.slice(0, 5000),
       ...(t.replyTo?.trim() ? { email: t.replyTo.trim() } : {}),

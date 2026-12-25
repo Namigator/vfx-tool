@@ -1,7 +1,7 @@
 // Builds the helper people add to their AI app (docs/connect-ai.md) and puts it beside the site's pages:
 //   node --experimental-strip-types tools/build-bridge.mjs [outDir=dist]
 //   <outDir>/mcp.tgz          what `npx -y <site>/mcp.tgz` runs
-//   <outDir>/vfx-kiln.mcpb  the same helper as a Claude Desktop extension
+//   <outDir>/vfx-oven.mcpb  the same helper as a Claude Desktop extension
 // The files that go into both stay in work/bridge/package, where the helper can also be run directly.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -14,7 +14,7 @@ import { SITE_URL } from '../src/feedback.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url))), OUT = resolve(ROOT, process.argv[2] ?? 'dist'), PKG = join(ROOT, 'work', 'bridge', 'package');
 const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-const description = 'Lets an AI app build game effects in the open VFX Kiln browser tab.';
+const description = 'Lets an AI app build game effects in the open VFX Oven browser tab.';
 
 rmSync(PKG, { recursive: true, force: true });
 mkdirSync(PKG, { recursive: true });
@@ -41,7 +41,7 @@ const files = {
   'index.mjs': text(`#!/usr/bin/env node\n${bundle}`),
   'tools.json': text(JSON.stringify({ version, page: SITE_URL, tools: createEditorTools(/** @type {any} */ ({ userComponents: {} })).list })),
   'THIRD-PARTY.txt': text(licences()),
-  'package.json': text(json({ name: 'vfx-kiln-mcp', version, description, type: 'module', bin: { 'vfx-kiln-mcp': 'index.mjs' }, engines: { node: '>=20' }, homepage: SITE_URL, license: 'UNLICENSED' })),
+  'package.json': text(json({ name: 'vfx-oven-mcp', version, description, type: 'module', bin: { 'vfx-oven-mcp': 'index.mjs' }, engines: { node: '>=20' }, homepage: SITE_URL, license: 'UNLICENSED' })),
 };
 for (const [name, bytes] of Object.entries(files)) writeFileSync(join(PKG, name), bytes);
 
@@ -56,11 +56,11 @@ function tarEntry(name, bytes) {
 writeFileSync(join(OUT, 'mcp.tgz'), gzipSync(Buffer.concat([...Object.entries(files).map(([n, b]) => tarEntry(n, b)), Buffer.alloc(1024)])));
 
 const manifest = {
-  manifest_version: '0.3', name: 'vfx-kiln', display_name: 'VFX Kiln', version, description,
-  long_description: 'Ask for fire, lightning, spells or impacts. VFX Kiln opens in your browser and Claude builds the effect there while you watch. Export to Roblox, Godot, Unity and Unreal.',
-  author: { name: 'VFX Kiln', url: SITE_URL }, homepage: SITE_URL,
+  manifest_version: '0.3', name: 'vfx-oven', display_name: 'VFX Oven', version, description,
+  long_description: 'Ask for fire, lightning, spells or impacts. VFX Oven opens in your browser and Claude builds the effect there while you watch. Export to Roblox, Godot, Unity and Unreal.',
+  author: { name: 'VFX Oven', url: SITE_URL }, homepage: SITE_URL,
   server: { type: 'node', entry_point: 'index.mjs', mcp_config: { command: 'node', args: ['${__dirname}/index.mjs'], env: {} } },
   tools_generated: true, compatibility: { platforms: ['win32', 'darwin', 'linux'], runtimes: { node: '>=20' } },
 };
-writeFileSync(join(OUT, 'vfx-kiln.mcpb'), zipSync({ ...files, 'manifest.json': text(json(manifest)) }, { level: 9 }));
-console.log(`Helper ${version}: ${join(OUT, 'mcp.tgz')} and vfx-kiln.mcpb (${Math.round(files['index.mjs'].length / 1024)} KB of code)`);
+writeFileSync(join(OUT, 'vfx-oven.mcpb'), zipSync({ ...files, 'manifest.json': text(json(manifest)) }, { level: 9 }));
+console.log(`Helper ${version}: ${join(OUT, 'mcp.tgz')} and vfx-oven.mcpb (${Math.round(files['index.mjs'].length / 1024)} KB of code)`);

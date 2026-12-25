@@ -54,7 +54,7 @@ export class PageLink {
   }
 
   call(name: string, args: Record<string, unknown>, file?: FileIn): Promise<CallResult> {
-    if (!this.#ready) return Promise.reject(new Error('The VFX Kiln tab is not connected.'));
+    if (!this.#ready) return Promise.reject(new Error('The VFX Oven tab is not connected.'));
     const id = this.#nextId++;
     return new Promise((resolve, reject) => {
       this.#calls.set(id, { resolve, reject });
@@ -104,7 +104,7 @@ export class PageLink {
   #drop(): void {
     this.#stream = null;
     this.#ready = false;
-    for (const c of this.#calls.values()) c.reject(new Error('The VFX Kiln tab was closed or reloaded before it answered. Look at the effect (vfx_get_document) before repeating the change.'));
+    for (const c of this.#calls.values()) c.reject(new Error('The VFX Oven tab was closed or reloaded before it answered. Look at the effect (vfx_get_document) before repeating the change.'));
     this.#calls.clear();
   }
 

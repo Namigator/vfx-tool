@@ -28,7 +28,7 @@ export function glbFromObj(obj, name) {
   const min = [0, 1, 2].map(i => Math.min(...pos.filter((_, k) => k % 3 === i))), max = [0, 1, 2].map(i => Math.max(...pos.filter((_, k) => k % 3 === i)));
   const bin = Buffer.concat([Buffer.from(P.buffer), Buffer.from(N.buffer)]);
   const gltf = {
-    asset: { version: '2.0', generator: 'VFX Kiln' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name }],
+    asset: { version: '2.0', generator: 'VFX Oven' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name }],
     meshes: [{ name, primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, mode: 4 }] }],
     buffers: [{ byteLength: bin.length }],
     bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: P.byteLength, target: 34962 }, { buffer: 0, byteOffset: P.byteLength, byteLength: N.byteLength, target: 34962 }],
@@ -79,7 +79,7 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || proc
   for (const kind of kinds) {
     const glb = glbFromObj(builtinMeshObj(kind), `VFX_${kind}`);
     const form = new FormData();
-    form.append('request', JSON.stringify({ assetType: 'Model', displayName: `VFX mesh ${kind}`, description: 'VFX Kiln built-in particle mesh', creationContext: { creator: { userId: String(user) } } }));
+    form.append('request', JSON.stringify({ assetType: 'Model', displayName: `VFX mesh ${kind}`, description: 'VFX Oven built-in particle mesh', creationContext: { creator: { userId: String(user) } } }));
     form.append('fileContent', new Blob([glb], { type: 'model/gltf-binary' }), `${kind}.glb`);
     const res = await fetch('https://apis.roblox.com/assets/v1/assets', { method: 'POST', headers: { 'x-api-key': key }, body: form });
     const body = await res.json().catch(() => ({}));

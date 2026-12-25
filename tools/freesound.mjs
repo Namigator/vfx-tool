@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..'), DIR = join(ROOT, 'work/sounds-raw/freesound');
-const UA = { 'User-Agent': 'Mozilla/5.0 (VFX Kiln sound library builder)' };
+const UA = { 'User-Agent': 'Mozilla/5.0 (VFX Oven sound library builder)' };
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (k, d) => { const i = rest.indexOf(`--${k}`); return i < 0 ? d : Number(rest[i + 1]); };
 const attr = (card, k) => card.match(new RegExp(`data-${k}="([^"]*)"`))?.[1] ?? '';

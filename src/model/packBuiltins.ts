@@ -40,7 +40,7 @@ export async function pinBuiltins(doc: EffectDocumentV2, embedded: readonly Embe
       ...(grid ? { flipbook: { rows: s.rows, columns: s.columns, cells: s.kind === 'variants' ? 'variants' as const : 'sequence' as const } } : {}),
     });
     if (!r.ok) return { ok: false, message: `Included sprite "${b.id}" in the pack is unusable: ${r.message}` };
-    const asset = { ...r.value.asset, provenance: { origin: 'authored' as const, originalFilename: `${b.id}.png`, modificationNotes: 'VFX Kiln included library sprite, kept as it was when packed because the library has changed since.' }, license: { identifier: 'VFX Kiln included asset (procedural, no third-party rights)' } };
+    const asset = { ...r.value.asset, provenance: { origin: 'authored' as const, originalFilename: `${b.id}.png`, modificationNotes: 'VFX Oven included library sprite, kept as it was when packed because the library has changed since.' }, license: { identifier: 'VFX Oven included asset (procedural, no third-party rights)' } };
     if (!out.assets.some(a => a.id === asset.id)) out.assets.push(asset);
     for (const m of out.graphs.flatMap(g => g.nodes)) {
       if (m.type !== 'Material' || !usesLibrarySprite(m.params)) continue;

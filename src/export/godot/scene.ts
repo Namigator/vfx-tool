@@ -2,7 +2,7 @@
 //
 // Built from the engine-neutral IR the Unreal exporter already produces (src/export/unreal/fromPlan.ts: rates, bursts,
 // shapes, forces, life curves, flipbooks, lights, moving sources), converted back to Godot's units: Godot is metres,
-// right-handed, +Y up like VFX Kiln, so the conversion is just cm -> m and Unreal's Y/Z swap undone. Unlike Niagara's
+// right-handed, +Y up like VFX Oven, so the conversion is just cm -> m and Unreal's Y/Z swap undone. Unlike Niagara's
 // stock templates, Godot's ParticleProcessMaterial takes size, colour and alpha over life as curves directly, so those
 // export exactly. Timing (when each emitter runs, when bursts fire, a moving source, light intensity) lives in one
 // "play" animation that autoplays. The scene origin is the Source anchor.
@@ -470,7 +470,7 @@ export function godotSceneFrom(e: UnrealEffect, resRoot = `res://vfx_studio/${e.
   if ([...e.emitters, ...trails, ...ribbons, ...(e.meshEmitters ?? []).map(m => m.emitter), ...(e.bodies ?? [])].some(l => l.order)) report.push({ level: 'info', item: 'draw order', message: 'Layers keep the editor\'s draw order through render_priority (0 and up). Give your own see-through materials (glass, water) a higher render_priority if the effect must appear behind them.' });
   report.push(...sharedReport(e.report, HANDLES));
   if (trails.length) report.push({ level: 'info', item: 'trails', message: `${trails.length} particle trail layer(s) use separate seeded GPUParticles3D nodes with RibbonTrailMesh skinning.` });
-  report.push({ level: 'info', item: 'scale', message: 'Godot uses metres and +Y up like VFX Kiln; the scene origin is the Source anchor. The "play" animation autoplays; call $AnimationPlayer.play("play") to fire it again.' });
+  report.push({ level: 'info', item: 'scale', message: 'Godot uses metres and +Y up like VFX Oven; the scene origin is the Source anchor. The "play" animation autoplays; call $AnimationPlayer.play("play") to fire it again.' });
   // A burst at tick zero replaces the initial disabled key. Duplicate timestamps can select
   // the disabled value instead of starting a one-particle long-lived sprite.
   for (const tr of tracks) tr.keys = [...new Map(tr.keys).entries()].sort((a, b) => a[0] - b[0]);

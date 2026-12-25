@@ -1,4 +1,4 @@
-# VFX Kiln: feature checklist
+# VFX Oven: feature checklist
 
 One line per user-visible feature. Ticked by the owner's word, or a `[SAW]`/`[RAN]` result. Started 2026-10-21 (older
 features are tracked in STATE.md / docs/v2-plan/evidence/TRACEABILITY.md, not yet copied here).
@@ -203,9 +203,12 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] GitHub's own Sponsor button, links to Ko-fi · [SAW] github.com, signed out · 2026-12-25
 - [ ] The Ko-fi page can take a tip · [SAW] tip form with one time and monthly, $5 · 2026-12-25 · no payment made yet
 - [x] GitHub description and topics corrected · [RAN] read back from GitHub · 2026-12-25
-- [x] New name VFX Kiln: editor, tour, site pages, share picture, GitHub page, AI helper · [SAW] production build, [RAN] tools/connect-ai-check.mjs all passed · 2026-12-25 · live, [RAN] every page read back
-- [ ] Unity menu now says Tools > VFX Kiln, Unreal plugin shows VFX Kiln Importer · not opened in Unity or Unreal
+- [x] New name VFX Oven (was VFX Kiln, VFX Studio): editor, tour, site pages, share picture, GitHub page, AI helper · [SAW] production build, [RAN] tools/connect-ai-check.mjs all passed · 2026-12-25
+- [ ] Unity menu now says Tools > VFX Oven, Unreal plugin shows VFX Oven Importer · not opened in Unity or Unreal
 - [x] Comparison page (EmberGen, Blender), desktop and phone · [SAW] headless Chrome · 2026-12-25 · live, [RAN] every page read back
+- [x] Transparent PNG sequence laid over other footage (bright photo, dark game scene) · [SAW] ffmpeg overlay, fireball 1920x1080 and lightning 1280x720 · 2026-12-25
+- [ ] The same in After Effects, Premiere Pro or DaVinci Resolve itself · untested (none installed here); steps on the page come from Adobe's help and user guides
+- [x] Page for video editors, desktop and phone · [SAW] headless Chrome · 2026-12-25
 - [ ] ChatGPT plugin directory · needs a small public server (or OpenAI's approval for a desktop-only plugin) and the owner's identity check
 - [ ] Posts (drafts: work/launch/posts.md) · owner posts them
 - [ ] MCP registry listing · needs a GitHub release with vfx-studio.mcpb and the owner's sign-in

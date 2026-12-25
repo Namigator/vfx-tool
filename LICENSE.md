@@ -1,8 +1,8 @@
 # Licence
 
-Copyright (c) 2026 the VFX Kiln author. All rights reserved.
+Copyright (c) 2026 the VFX Oven author. All rights reserved.
 
-VFX Kiln (the editor, its source code, its built-in components and presets, its exporters and the Unreal and Unity
+VFX Oven (the editor, its source code, its built-in components and presets, its exporters and the Unreal and Unity
 importer plugins) is proprietary. You may use the hosted site to make effects. You may not copy, redistribute, resell
 or publish the tool or its source code without written permission.
 
@@ -16,7 +16,7 @@ projects, commercial or not, with no credit required.
 
 Effects shared through the **Share** button are offered by their makers under CC0 1.0: anyone may use, change and ship
 them, free or paid, with no credit required. The full terms are in [docs/community.md](docs/community.md). They cover
-the shared effects only, not VFX Kiln itself.
+the shared effects only, not VFX Oven itself.
 
 ## Third-party parts
 

@@ -22,7 +22,8 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 - The first visit opens an effect that is already playing (Paper spell), and the tour starts from it.
 - Library cards show a moving picture of every effect; `?preset=<id>` links open one directly.
 - Website pages for each engine, for AI apps, and a searchable gallery of all effects.
-- The tool is now called VFX Kiln (was VFX Studio). Saved projects, files and installed helpers keep working.
+- A page on using effects in After Effects, Premiere Pro and DaVinci Resolve, and the export window names them.
+- The tool is now called VFX Oven (was VFX Studio). Saved projects, files and installed helpers keep working.
 - Support button that opens the maker's Ko-fi page.
 - Community library: share an effect with the Share button, and open effects other people shared, with moving previews.
 

@@ -6,6 +6,6 @@ License: CC0 1.0 Universal (public domain dedication), as stated on the source p
 "Here are some image sequences we want to share with you under CC0 license. Feel free to use them in your projects!"
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Used in VFX Kiln as assets/sprites/sim-*.png, converted by tools/import-flipbooks.mjs
+Used in VFX Oven as assets/sprites/sim-*.png, converted by tools/import-flipbooks.mjs
 (16 evenly spaced frames resampled into 4x4 / 256 px atlases; alpha from brightness for sheets without alpha).
 Sources: FireBall01, FireBall03, Flame02, Flame03, WispySmoke01, Explosion01.

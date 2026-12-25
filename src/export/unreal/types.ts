@@ -18,7 +18,7 @@
 //
 // Unlike Roblox, Niagara has few hard limits (no 20-key sequence cap, no beam-segment budget), so curves keep their
 // full key set and nothing is thinned for a runtime budget; approximations here are about ENGINE FEATURE MAPPING
-// (which stock Niagara module covers a given VFX Kiln behaviour), not a runtime ceiling.
+// (which stock Niagara module covers a given VFX Oven behaviour), not a runtime ceiling.
 
 import type { Body } from '../bodies.ts';
 import type { ImportedTextures } from '../importedTextures.ts';
