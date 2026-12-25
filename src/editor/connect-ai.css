@@ -1,0 +1,11 @@
+.pv2 .pv2-connect { max-width: 620px; }
+.pv2-connect ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+.pv2-connect .pv2-connect-apps { display: inline-flex; flex-wrap: wrap; margin: 6px 0; }
+.pv2-connect-way { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0; }
+.pv2-connect-way > span { flex: 1 0 100%; }
+.pv2-connect-way code { flex: 1 1 300px; min-width: 0; padding: 6px 8px; border-radius: var(--pv2-radius-sm); background: #0b0d12; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.pv2-connect-link { padding: 5px 12px; border-radius: var(--pv2-radius-sm); background: var(--pv2-accent); color: #0b1020; font-weight: 600; text-decoration: none; }
+.pv2-connect-link:hover { filter: brightness(1.12); }
+.pv2-topbar-status { flex-shrink: 20; } /* the effect's name keeps its room */
+.pv2-connect-on { color: #6fdc9a; }
+.pv2-ai-on::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #6fdc9a; }

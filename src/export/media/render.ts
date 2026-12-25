@@ -11,6 +11,7 @@ import { acesSrgb, applyFlash, compositeChecker, hexToBytes, matteFrame, opaqueF
 import { downscaleRgba, encodePngRgba } from './png.ts';
 import { encodeGif, encodePngSequenceZip, packSheet } from './encoders.ts';
 import { planVideo, startVideo } from './video.ts';
+import { pause } from './pause.ts';
 
 export type CameraSpec = 'fit' | { position: Vec3; target: Vec3; fov?: number };
 export type MediaRequest = Partial<MediaOptions> & {
@@ -51,7 +52,7 @@ const ARENA: Record<'dark' | 'light', number> = { dark: 0x0b0d12, light: 0xb9bec
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const arenaLinear = (k: 'dark' | 'light'): [number, number, number] => [(ARENA[k] >> 16) & 255, (ARENA[k] >> 8) & 255, ARENA[k] & 255].map(v => srgbToLinear(v / 255)) as [number, number, number];
 const BLACK: [number, number, number] = [0, 0, 0], WHITE: [number, number, number] = [1, 1, 1];
-const tick = () => new Promise<void>(r => setTimeout(r, 0));
+const tick = () => pause(0);
 const FIT_SAMPLES = 48, PREVIEW_COUNT = 8, REFINE_SAMPLES = 48;
 
 export function safeBaseName(s: string): string { return (s || 'effect').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'effect'; }
@@ -77,8 +78,8 @@ export function renderCurrentFrame(vp: PreviewViewport, o: Pick<MediaOptions, 'b
 
 async function waitForTextures(vp: PreviewViewport, ms = 15_000): Promise<void> {
   const t0 = Date.now();
-  while (!vp.texturesReady() && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 50));
-  await new Promise(r => setTimeout(r, 100));
+  while (!vp.texturesReady() && Date.now() - t0 < ms) await pause(50);
+  await pause(100);
 }
 
 /** Fill of the frame the visible bounds should reach after the image-based fit (the rest is margin for the glow). */

@@ -4,7 +4,9 @@
 // halo included). A halo shows up as a large `lit` share with a much smaller `bright` core.
 import { inflateSync } from 'node:zlib';
 
-export type FrameStats = { lit: number; bright: number };
+import type { FrameStats } from '../src/agent/pictures.ts';
+
+export { describeFrameStats, type FrameStats } from '../src/agent/pictures.ts';
 
 export function pngFrameStats(png: Uint8Array): FrameStats | undefined {
   const b = Buffer.from(png);
@@ -42,12 +44,4 @@ export function pngFrameStats(png: Uint8Array): FrameStats | undefined {
   }
   const n = w * h;
   return { lit: lit / n, bright: bright / n };
-}
-
-/** One line for the tool result; flags a probable glow flood (large lit area around a small bright core). */
-export function describeFrameStats(tick: number, s: FrameStats | undefined): string {
-  if (!s) return `tick ${tick}: (no statistics)`;
-  const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-  const halo = s.lit > 0.25 && s.lit > s.bright * 6;
-  return `tick ${tick}: lit ${pct(s.lit)} of frame, bright ${pct(s.bright)}${halo ? ' — WARNING: a large dim halo around a small bright core (glow flooding). Lower additive emission/overlap or EffectOutput glowLimit/glowRadius.' : ''}`;
 }

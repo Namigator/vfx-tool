@@ -171,6 +171,7 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 
 ## Community library (2026-12-24)
 
+- [x] Share button and Community tab are on the live site · [RAN] headless browser on demo.xpo.dev, tab says it is empty · 2026-12-24
 - [x] Community tab: moving previews, search, "Use this" opens the effect · [SAW] practice library, work/clips/ui/tab.png, use.png · 2026-12-24
 - [x] Share button: preview, terms, file saved, GitHub page filled in · [SAW] work/clips/ui/share-form.png, share.png · 2026-12-24
 - [x] A link to a shared effect opens it, after asking · [RAN] headless browser · 2026-12-24
@@ -178,3 +179,13 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] Check, approve, refuse, remove · tested here (npm test), never run on GitHub
 - [x] AI agents: prepare a share file · [RAN] vfx_share_effect, six effects · 2026-12-24
 - [ ] AI agents: list and open shared effects · untested until the library exists on GitHub
+
+## Connect AI: your own AI app works in the browser tab (docs/connect-ai.md), added 2026-12-24
+- [x] An AI app opens the editor by itself, builds, recolours, looks, undoes, exports (Roblox, Godot, Unity, Unreal, pack, sprite sheet) and imports a picture · [RAN] node tools/connect-ai-check.mjs, production build installed by npx + [SAW] blue fireball in the tab · 2026-12-24
+- [x] Reloading the tab reconnects; a hidden tab still renders (first look 4-14 s on a busy PC) · [RAN] same check · 2026-12-24
+- [x] Connect AI window on desktop and phone, and the notice when the browser refuses · [SAW] headless Chrome · 2026-12-24
+- [x] Browser question "reach apps on this computer": refused shows the notice, allowed + Try again connects · [RAN] headless Chrome with the page treated as public · 2026-12-24
+- [x] Claude Code install line in PowerShell 7, Windows PowerShell, cmd and Git Bash · [RAN] claude mcp add + claude mcp list says Connected · 2026-12-24
+- [ ] A real AI (Claude) builds an effect through it · untested (Claude Code login on this PC had expired)
+- [ ] Claude Desktop file, Cursor, VS Code and Codex buttons · untested in those apps (file passes the official validator; Codex accepts the line)
+- [ ] On the live site · not deployed yet

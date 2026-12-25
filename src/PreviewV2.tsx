@@ -55,6 +55,9 @@ import { useSoundPlayback } from './editor/useSoundPlayback.ts';
 import { exportPack, stagePack, storePackFiles, type StagedPack } from './editor/packFiles.ts';
 import './preview-v2.css';
 import './editor/community.css';
+import { AgentNotice, ConnectAiDialog } from './editor/ConnectAiDialog.tsx';
+import { openedByAgent, useAgentLink } from './agent/useAgentLink.ts';
+import './editor/connect-ai.css';
 
 const EMPTY_FRAME: PreviewFrameInfo = { tick: 0, durationTicks: 0, playing: false, suspended: false, live: 0, mode: 'none', sampleParticleId: '' };
 /** Documents larger than this are rejected before reading the file contents. */
@@ -129,7 +132,7 @@ export default function PreviewV2() {
       return r?.value ?? null;
     };
     const saved = demo ? null : draft();
-    const first = shouldShowIntro(typeof localStorage === 'undefined' ? undefined : localStorage, window.location.search, saved !== null);
+    const first = !openedByAgent() && shouldShowIntro(typeof localStorage === 'undefined' ? undefined : localStorage, window.location.search, saved !== null);
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const portal = () => { try { const v = validateDocument(JSON.parse(portalText), { registry: createRegistry() }); return v.ok ? v.value : null; } catch { return null; } };
     portalRef.current = first && !reduced ? portal() : null;
@@ -209,6 +212,7 @@ export default function PreviewV2() {
   const [feedbackOpen, setFeedbackOpen] = useState(feedbackInitial !== null);
   const [shareOpen, setShareOpen] = useState(false);
   const openShare = useCallback(() => setShareOpen(true), []);
+  const [connectOpen, setConnectOpen] = useState(false);
   const [rightTab, setRightTab] = useState<'controls' | 'node' | 'outline' | 'assets' | 'sound' | 'diagnostics' | 'ai'>(() => new URLSearchParams(window.location.search).get('panel') === 'ai' ? 'ai' : 'controls');
   const [showProjects, setShowProjects] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -604,6 +608,17 @@ export default function PreviewV2() {
     }
   }, [replace]);
   replaceRef.current = replace;
+  // An AI app's edits play on a loop once a burst of them has settled, so the user sees each step without pressing anything.
+  const agentPlayRef = useRef(0);
+  const agent = useAgentLink({
+    history: () => historyRef.current!, publish, replace, undo, redo,
+    projects: () => readShelf(projectsRef.current),
+    keep: d => { const r = saveToShelf(projectsRef.current, d); if (r.ok) setShelf(r.entries); return r; },
+    changed: () => {
+      clearTimeout(agentPlayRef.current);
+      agentPlayRef.current = window.setTimeout(() => { const v = viewportRef.current; if (!v || !lastGoodRef.current) return; v.setLoop(true); setLooping(true); v.play(); }, 600);
+    },
+  });
   introFinishRef.current = () => {
     try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* private mode */ }
     setIntroOn(false);
@@ -911,6 +926,7 @@ export default function PreviewV2() {
           <button type="button" className="pv2-icon-btn" disabled={!historyFlags.canRedo} onClick={redo} title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo"><IconRedo /></button>
         </div>
         <button type="button" className="pv2-tool-btn pv2-share-btn" onClick={openShare} title="Share this effect with everyone in the Community library">Share</button>
+        <button type="button" className={`pv2-tool-btn pv2-tutorial-btn${agent.state === 'connected' ? ' pv2-ai-on' : ''}`} onClick={() => setConnectOpen(o => !o)} title={agent.state === 'connected' ? `${agent.app} is connected to this tab` : 'Let your own AI app (Claude, Cursor, ...) build effects in this tab'}>{agent.state === 'connected' ? 'AI connected' : 'Connect AI'}</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setTutorialOpen(true)} title="A short guided tour of the editor (about 2 minutes)">Tutorial</button>
         <button type="button" className="pv2-tool-btn pv2-tutorial-btn" onClick={() => setFeedbackOpen(true)} title="Send a suggestion, bug report or question to the developer">Feedback</button>
         <div className="pv2-topbar-status" role="status" aria-live="polite">
@@ -918,7 +934,7 @@ export default function PreviewV2() {
           <span className="pv2-note">{saveStatus}</span>
         </div>
       </header>
-      {(stale || fileNote || (recoveredFromRef.current && typeof localStorage !== 'undefined' && localStorage.getItem(CORRUPT_KEY)) || (jsonErrors.some(e => e.code === 'UNSUPPORTED_VERSION') && textDirty) || stagedPack || migrationReport || mediaOpen || feedbackOpen || shareOpen || showProjects) && (
+      {(stale || fileNote || (recoveredFromRef.current && typeof localStorage !== 'undefined' && localStorage.getItem(CORRUPT_KEY)) || (jsonErrors.some(e => e.code === 'UNSUPPORTED_VERSION') && textDirty) || stagedPack || migrationReport || mediaOpen || feedbackOpen || shareOpen || showProjects || connectOpen || (agent.state !== 'off' && agent.state !== 'connected')) && (
         <div className="pv2-notices">
           {stale && (
             <span className="pv2-stale" role="alert">
@@ -934,6 +950,8 @@ export default function PreviewV2() {
           {jsonErrors.some(e => e.code === 'UNSUPPORTED_VERSION') && textDirty && (
             <button type="button" onClick={() => downloadText('effect-unsupported-version.json', text)} title="This file is from a version this editor cannot open; it was not changed or converted. Download it as-is.">Download the file as-is</button>
           )}
+          <AgentNotice link={agent} />
+          {connectOpen && <ConnectAiDialog link={agent} onClose={() => setConnectOpen(false)} />}
           {feedbackOpen && <FeedbackDialog initial={feedbackInitial ?? undefined} onClose={() => { setFeedbackOpen(false); if (location.hash.startsWith('#feedback=')) history.replaceState(null, '', location.pathname + location.search); }} />}
           {shareOpen && <ShareDialog getDocument={() => historyRef.current!.snapshot()} onClose={() => setShareOpen(false)} />}
           {mediaOpen && <ExportMediaDialog getDocument={() => historyRef.current!.snapshot()} getCameraPose={() => viewportRef.current?.cameraPose() ?? null} glow={glow} onNote={setFileNote} onClose={() => setMediaOpen(false)} />}

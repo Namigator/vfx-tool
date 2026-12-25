@@ -28,6 +28,8 @@ const persist = () => { try { store?.setItem(USER_COMPONENTS_KEY, JSON.stringify
 
 export function saveUserComponent(c: UserComponent): void { list = [c, ...list.filter(x => x.name !== c.name)]; persist(); }
 export function removeUserComponent(id: string): void { list = list.filter(x => x.id !== id); persist(); }
+/** Waits for the stored list, then gives a reader of the current one (for code outside React). */
+export async function loadUserComponents(): Promise<() => UserComponent[]> { await load(); return () => list; }
 export function userComponentError(): string { return lastError; }
 /** Text of every saved component (blocks), for asset cleanup. */
 export function userComponentsText(): string { return JSON.stringify(list); }

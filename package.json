@@ -7,7 +7,8 @@
   "scripts": {
     "ai:server": "node --use-system-ca --experimental-strip-types tools/ai-server.ts",
     "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node --experimental-strip-types --no-warnings tools/build-bridge.mjs",
+    "helper": "node --experimental-strip-types --no-warnings tools/build-bridge.mjs",
     "community": "node --experimental-strip-types --no-warnings tools/community/run.ts",
     "guide": "node --experimental-strip-types tools/build-ai-guide.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",

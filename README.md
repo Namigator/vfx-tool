@@ -40,7 +40,10 @@ step through the timeline; open a component's internals in the graph when the kn
 
 ## For AI agents (MCP)
 
-`.mcp.json` registers the `vfx` MCP server (`mcp/vfx-mcp-reload.mjs`). Its `vfx_*` tools mirror every editor
+**On the website:** press **Connect AI** in the editor. Your own AI app then builds in the open tab while you watch; adding it
+takes one line, no account or key. Details: [docs/connect-ai.md](docs/connect-ai.md).
+
+**In this repository:** `.mcp.json` registers the `vfx` MCP server (`mcp/vfx-mcp-reload.mjs`). Its `vfx_*` tools mirror every editor
 action (documents, nodes, knobs, components, imports, exports, compile) and can render frames headlessly so an agent
 can look at what it built. Start with the guide: [docs/ai-guide/README.md](docs/ai-guide/README.md), also served by
 the `vfx_guide` tool. `node mcp/run-steps.mjs <file>` runs a scripted list of tool calls (see `mcp/examples/`).

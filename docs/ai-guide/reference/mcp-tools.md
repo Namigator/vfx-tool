@@ -10,19 +10,11 @@ All 60 tools of the VFX Studio MCP server (server name "vfx-studio"), in registr
 - [vfx_list_node_types](#vfx_list_node_types)
 - [vfx_describe_node_type](#vfx_describe_node_type)
 - [vfx_guide](#vfx_guide)
-- [vfx_submit_feedback](#vfx_submit_feedback)
-- [vfx_convert_legacy](#vfx_convert_legacy)
-- [vfx_new_document](#vfx_new_document)
-- [vfx_open_document](#vfx_open_document)
-- [vfx_save_document](#vfx_save_document)
 - [vfx_get_document](#vfx_get_document)
 - [vfx_set_document](#vfx_set_document)
 - [vfx_set_anchor](#vfx_set_anchor)
 - [vfx_remove_anchor](#vfx_remove_anchor)
 - [vfx_set_component_anchor](#vfx_set_component_anchor)
-- [vfx_undo](#vfx_undo)
-- [vfx_redo](#vfx_redo)
-- [vfx_list_documents](#vfx_list_documents)
 - [vfx_move_node](#vfx_move_node)
 - [vfx_tidy_layout](#vfx_tidy_layout)
 - [vfx_list_components](#vfx_list_components)
@@ -42,14 +34,22 @@ All 60 tools of the VFX Studio MCP server (server name "vfx-studio"), in registr
 - [vfx_compile](#vfx_compile)
 - [vfx_list_timeline](#vfx_list_timeline)
 - [vfx_sample_particles](#vfx_sample_particles)
-- [vfx_render_audio](#vfx_render_audio)
-- [vfx_import_texture](#vfx_import_texture)
 - [vfx_add_asset_component](#vfx_add_asset_component)
 - [vfx_duplicate_nodes](#vfx_duplicate_nodes)
 - [vfx_copy_nodes](#vfx_copy_nodes)
 - [vfx_paste_nodes](#vfx_paste_nodes)
-- [vfx_cleanup_assets](#vfx_cleanup_assets)
 - [vfx_remove_asset](#vfx_remove_asset)
+- [vfx_submit_feedback](#vfx_submit_feedback)
+- [vfx_convert_legacy](#vfx_convert_legacy)
+- [vfx_new_document](#vfx_new_document)
+- [vfx_open_document](#vfx_open_document)
+- [vfx_save_document](#vfx_save_document)
+- [vfx_undo](#vfx_undo)
+- [vfx_redo](#vfx_redo)
+- [vfx_list_documents](#vfx_list_documents)
+- [vfx_render_audio](#vfx_render_audio)
+- [vfx_import_texture](#vfx_import_texture)
+- [vfx_cleanup_assets](#vfx_cleanup_assets)
 - [vfx_relink_asset](#vfx_relink_asset)
 - [vfx_import_mesh](#vfx_import_mesh)
 - [vfx_export_roblox](#vfx_export_roblox)
@@ -94,54 +94,6 @@ The VFX Studio guide. No arguments = index of chapters with one-line summaries. 
 | `section` | string | optional | — |
 | `node` | string | optional | — |
 | `component` | string | optional | — |
-
-## vfx_submit_feedback
-
-Send a ticket (suggestion, bug, question) to the VFX Studio developer, like the editor Feedback button. Use when the user wants something the tool cannot do, hits a bug, or has an idea: OFFER it ("Should I submit a ticket for that?"), show the exact text, and only call this after the user says yes. Write the message in plain words: what they tried, what happened, what they wanted. replyTo = the user email ONLY if they give it and want a reply.
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `kind` | "Suggestion" \| "Bug" \| "Question" \| "Other" | required | — |
-| `message` | string | required | minLength=3, maxLength=5000 |
-| `replyTo` | string matching ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$ | optional | — |
-
-## vfx_convert_legacy
-
-Convert an old (v1) effect into a NEW editable graph document (the v1 file is never changed), like the editor Legacy v1 > Convert a copy. Give a v1 recipe/bundle JSON path, or a family name for its v1 default. Returns the conversion report.
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `path` | string | optional | — |
-| `family` | "lightning" \| "fire" \| "ice" \| "water" \| "wind" \| "earth" \| "light" \| "shadow" \| "poison" \| "energy" | optional | — |
-| `docId` | string matching ^[A-Za-z][A-Za-z0-9_-]{0,63}$ | optional | — |
-
-## vfx_new_document
-
-Create an in-memory document from a template (blank, f01, forces, lightning, lightning-audio). "blank" has Source/Target anchors and an EffectOutput only. component="<id>" opens a preset: blank + that component as one Group (the editor Library's Presets → Open).
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `template` | "blank" \| "f01" \| "forces" \| "lightning" \| "lightning-audio" | required | — |
-| `id` | string matching ^[A-Za-z][A-Za-z0-9_-]{0,63}$ | optional | — |
-| `name` | string | optional | — |
-| `component` | string | optional | — |
-
-## vfx_open_document
-
-Open a document JSON file (path relative to the project root) into memory.
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `path` | string | required | — |
-
-## vfx_save_document
-
-Write a document to a JSON file (path relative to the project root; default presets/<id>.vfx.json).
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `docId` | string | required | — |
-| `path` | string | optional | — |
 
 ## vfx_get_document
 
@@ -193,28 +145,6 @@ Choose which anchor an inserted component (Group node) starts from (role "source
 | `groupNodeId` | string | required | — |
 | `role` | "source" \| "target" | required | — |
 | `anchorId` | string | required | — |
-
-## vfx_undo
-
-Undo the last change to a document (like the editor Undo).
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `docId` | string | required | — |
-
-## vfx_redo
-
-Redo the last undone change (like the editor Redo).
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `docId` | string | required | — |
-
-## vfx_list_documents
-
-Documents open in memory plus saved files (work/mcp/*.json mirrors and presets/*.vfx.json), like the editor Projects list.
-
-No parameters.
 
 ## vfx_move_node
 
@@ -408,28 +338,6 @@ Simulate to a tick and report, per particle system, live count, bounding box, me
 | `tick` | integer | required | minimum=0, maximum=9007199254740991 |
 | `show` | integer | optional | minimum=0, maximum=50 |
 
-## vfx_render_audio
-
-Render the root audio mix to a 48 kHz stereo WAV (default work/mcp/<id>.wav) and report peak/limiting.
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `docId` | string | required | — |
-| `path` | string | optional | — |
-
-## vfx_import_texture
-
-Import a PNG/static WebP/JPEG (path relative to the project) as a document texture or flipbook asset (≤16 MiB, ≤4096 px; grid 1..16). Optionally set it on a Material: color/mask → template SpriteTextured + textureAsset; normal → normalAsset (lit meshes); noise → noiseAsset (dissolve pattern). Returns the asset id. vfx_add_asset_component then inserts a ready-made component using it.
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `docId` | string | required | — |
-| `path` | string | required | — |
-| `role` | "color" \| "mask" \| "normal" \| "noise" | optional | — |
-| `rows` | integer | optional | minimum=1, maximum=16 |
-| `columns` | integer | optional | minimum=1, maximum=16 |
-| `materialId` | string | optional | — |
-
 ## vfx_add_asset_component
 
 Insert the ready-made component for an imported asset (the editor's "Add to effect"), as one Group node: color texture/flipbook → rising sprites; mask → glowing additive sprites; normal → lit rocks using it as a normal map; noise → dissolving puffs using it as the pattern; mesh → a tumbling burst of that model. Import alone never changes the graph.
@@ -470,14 +378,6 @@ Paste clipboard JSON from vfx_copy_nodes (or the editor) into a graph (like Ctrl
 | `json` | string | required | — |
 | `graphId` | string | optional | — |
 
-## vfx_cleanup_assets
-
-Delete imported asset files in work/mcp/assets that nothing references (open documents, their undo/redo, every work/mcp/*.json and presets/*.vfx.json, saved user components) — like the editor Clean up unused files. dryRun=true only lists them.
-
-| parameter | type | required | description / constraints |
-|---|---|---|---|
-| `dryRun` | boolean | optional | — |
-
 ## vfx_remove_asset
 
 Remove an imported asset from a document (like the editor Remove). Refused while nodes still use it; the refusal lists them.
@@ -486,6 +386,106 @@ Remove an imported asset from a document (like the editor Remove). Refused while
 |---|---|---|---|
 | `docId` | string | required | — |
 | `assetId` | string | required | — |
+
+## vfx_submit_feedback
+
+Send a ticket (suggestion, bug, question) to the VFX Studio developer, like the editor Feedback button. Use when the user wants something the tool cannot do, hits a bug, or has an idea: OFFER it ("Should I submit a ticket for that?"), show the exact text, and only call this after the user says yes. Write the message in plain words: what they tried, what happened, what they wanted. replyTo = the user email ONLY if they give it and want a reply.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `kind` | "Suggestion" \| "Bug" \| "Question" \| "Other" | required | — |
+| `message` | string | required | minLength=3, maxLength=5000 |
+| `replyTo` | string matching ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$ | optional | — |
+
+## vfx_convert_legacy
+
+Convert an old (v1) effect into a NEW editable graph document (the v1 file is never changed), like the editor Legacy v1 > Convert a copy. Give a v1 recipe/bundle JSON path, or a family name for its v1 default. Returns the conversion report.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `path` | string | optional | — |
+| `family` | "lightning" \| "fire" \| "ice" \| "water" \| "wind" \| "earth" \| "light" \| "shadow" \| "poison" \| "energy" | optional | — |
+| `docId` | string matching ^[A-Za-z][A-Za-z0-9_-]{0,63}$ | optional | — |
+
+## vfx_new_document
+
+Create an in-memory document from a template (blank, f01, forces, lightning, lightning-audio). "blank" has Source/Target anchors and an EffectOutput only. component="<id>" opens a preset: blank + that component as one Group (the editor Library's Presets → Open).
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `template` | "blank" \| "f01" \| "forces" \| "lightning" \| "lightning-audio" | required | — |
+| `id` | string matching ^[A-Za-z][A-Za-z0-9_-]{0,63}$ | optional | — |
+| `name` | string | optional | — |
+| `component` | string | optional | — |
+
+## vfx_open_document
+
+Open a document JSON file (path relative to the project root) into memory.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `path` | string | required | — |
+
+## vfx_save_document
+
+Write a document to a JSON file (path relative to the project root; default presets/<id>.vfx.json).
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `docId` | string | required | — |
+| `path` | string | optional | — |
+
+## vfx_undo
+
+Undo the last change to a document (like the editor Undo).
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `docId` | string | required | — |
+
+## vfx_redo
+
+Redo the last undone change (like the editor Redo).
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `docId` | string | required | — |
+
+## vfx_list_documents
+
+Documents open in memory plus saved files (work/mcp/*.json mirrors and presets/*.vfx.json), like the editor Projects list.
+
+No parameters.
+
+## vfx_render_audio
+
+Render the root audio mix to a 48 kHz stereo WAV (default work/mcp/<id>.wav) and report peak/limiting.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `docId` | string | required | — |
+| `path` | string | optional | — |
+
+## vfx_import_texture
+
+Import a PNG/static WebP/JPEG (path relative to the project) as a document texture or flipbook asset (≤16 MiB, ≤4096 px; grid 1..16). Optionally set it on a Material: color/mask → template SpriteTextured + textureAsset; normal → normalAsset (lit meshes); noise → noiseAsset (dissolve pattern). Returns the asset id. vfx_add_asset_component then inserts a ready-made component using it.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `docId` | string | required | — |
+| `path` | string | required | — |
+| `role` | "color" \| "mask" \| "normal" \| "noise" | optional | — |
+| `rows` | integer | optional | minimum=1, maximum=16 |
+| `columns` | integer | optional | minimum=1, maximum=16 |
+| `materialId` | string | optional | — |
+
+## vfx_cleanup_assets
+
+Delete imported asset files in work/mcp/assets that nothing references (open documents, their undo/redo, every work/mcp/*.json and presets/*.vfx.json, saved user components) — like the editor Clean up unused files. dryRun=true only lists them.
+
+| parameter | type | required | description / constraints |
+|---|---|---|---|
+| `dryRun` | boolean | optional | — |
 
 ## vfx_relink_asset
 

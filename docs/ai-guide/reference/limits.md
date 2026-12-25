@@ -197,4 +197,5 @@ The ones that matter most when building effects.
 
 | constant | value | meaning | defined in |
 |---|---|---|---|
+| `MAX_WHOLE_REFERENCE` | 30000 | A longer reference file is answered with its list of sections instead of its text. | src/agent/guide.ts |
 | `MAX_GUIDE_CONTEXT` | 48000 | Most characters of documentation the AI panel attaches to one model request (the most relevant sections first). | src/ai/guideContext.ts |

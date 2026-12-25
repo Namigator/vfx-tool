@@ -19,7 +19,9 @@
 
 The `vfx` MCP server exposes every editor action as a `vfx_*` tool: documents, nodes, knobs, components, keyframes, imports, compile, and export to all four engines. `vfx_render_frames` and `vfx_contact_sheet` render frames headlessly so the agent can see what it built, and `vfx_compare_images` checks it against a reference. `vfx_guide` serves a written guide on making effects look good.
 
-Setup: clone the repository, run `pnpm install`, and the repository's `.mcp.json` registers the server (`mcp/vfx-mcp-reload.mjs`) for Claude Code and other MCP clients.
+Quickest setup (needs Node.js, no account): `claude mcp add -s user vfx-studio npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz`, or the same `npx` command in any MCP client. The first tool call opens the editor in the user's browser and the tools work on the effect open there. Details: [Connect your own AI](https://github.com/Namigator/vfx-tool/blob/main/docs/connect-ai.md).
+
+For work without a browser window: clone the repository, run `pnpm install`, and the repository's `.mcp.json` registers the server (`mcp/vfx-mcp-reload.mjs`) for Claude Code and other MCP clients.
 
 - [Guide for AI agents](https://github.com/Namigator/vfx-tool/blob/main/docs/ai-guide/README.md): reading order and the five rules
 - [MCP tool reference](https://github.com/Namigator/vfx-tool/blob/main/docs/ai-guide/reference/mcp-tools.md): every tool and its arguments

@@ -2,7 +2,9 @@
 // minimal 8-bit PNG decode/encode (node:zlib only), box-downscaling, grid composition and side-by-side compare.
 import { deflateSync, inflateSync } from 'node:zlib';
 
-export type Rgba = { w: number; h: number; px: Uint8Array };
+import type { Rgba } from '../src/agent/pictures.ts';
+
+export { grid, type Rgba } from '../src/agent/pictures.ts';
 
 export function decodePng(png: Uint8Array): Rgba {
   const b = Buffer.from(png);
@@ -59,19 +61,6 @@ export function downscale(img: Rgba, k: number): Rgba {
     for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) s += img.px[((y * k + dy) * img.w + x * k + dx) * 4 + ch];
     px[(y * w + x) * 4 + ch] = Math.round(s / (k * k));
   }
-  return { w, h, px };
-}
-
-/** Images laid out left-to-right, top-to-bottom in `columns`, separated by a 4 px dark gutter. */
-export function grid(images: Rgba[], columns: number): Rgba {
-  const cw = Math.max(...images.map(i => i.w)), chh = Math.max(...images.map(i => i.h)), gap = 4;
-  const cols = Math.max(1, Math.min(columns, images.length)), rows = Math.ceil(images.length / cols);
-  const w = cols * cw + (cols - 1) * gap, h = rows * chh + (rows - 1) * gap, px = new Uint8Array(w * h * 4);
-  for (let i = 0; i < px.length; i += 4) { px[i] = 20; px[i + 1] = 22; px[i + 2] = 28; px[i + 3] = 255; }
-  images.forEach((img, n) => {
-    const ox = (n % cols) * (cw + gap), oy = Math.floor(n / cols) * (chh + gap);
-    for (let y = 0; y < img.h; y++) px.set(img.px.subarray(y * img.w * 4, (y + 1) * img.w * 4), ((oy + y) * w + ox) * 4);
-  });
   return { w, h, px };
 }
 

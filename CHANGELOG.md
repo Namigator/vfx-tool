@@ -17,6 +17,7 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 - Pictures along trails; single sprites can loop an animated picture at their own speed.
 - Projects autosave in the browser; save and open `.json`, import your own images, meshes and sounds.
 - Optional AI assistant using your own provider and key, or a model on your own computer.
+- Connect AI: your own AI app (Claude, Cursor, VS Code, Codex and others) builds in the open tab by MCP while you watch.
 - In-editor Feedback form.
 - Community library: share an effect with the Share button, and open effects other people shared, with moving previews.
 
