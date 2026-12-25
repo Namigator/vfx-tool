@@ -1,6 +1,7 @@
 // Plays an AI app: starts the built helper like Claude would, builds an effect in a real (headless) browser tab, looks at
 // it, exports it, reloads the tab and hides it.   node tools/connect-ai-check.mjs [editor URL] [mcp.tgz URL]
 // Needs the dev server (or a URL) and a built helper: node --experimental-strip-types tools/build-bridge.mjs work/bridge
+// On a public page it also answers Chrome's "reach apps on this computer" question: refused first, then allowed.
 // With an mcp.tgz URL the helper is installed from there by npx, the way the Connect AI window tells people to.
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,12 +37,30 @@ const devtools = async (tab, method, params = {}) => {
   ws.send(JSON.stringify({ id: 1, method, params }));
   const r = await reply; ws.close(); return r;
 };
+/** Headless Chrome refuses a public page's "reach apps on this computer" question by itself: be the user who allows it. */
+const allow = async () => {
+  const run = async expression => (await devtools((await tabs())[0], 'Runtime.evaluate', { expression, returnByValue: true }))?.result?.value;
+  const refused = `[...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Try again')`;
+  let seen = false;
+  for (let i = 0; i < 150 && !seen; i++) { await new Promise(ok => setTimeout(ok, 200)); seen = await run(refused).catch(() => false) === true; }
+  check('a refused browser question shows the notice', seen);
+  // Granted on the page's own connection and used on it at once: the grant ends when that connection closes.
+  const ws = new WebSocket((await tabs())[0].webSocketDebuggerUrl);
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  ws.send(JSON.stringify({ id: 1, method: 'Browser.grantPermissions', params: { origin: new URL(page).origin, permissions: ['localNetworkAccess', 'loopbackNetwork', 'localNetwork'] } }));
+  await new Promise(ok => { ws.onmessage = ok; });
+  await run(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Try again')?.click()`);
+  permission = ws;
+};
+let permission;
 const shot = async name => { const r = await devtools((await tabs()).find(t => t.url.startsWith(page.split('#')[0])), 'Page.captureScreenshot'); writeFileSync(join(out, `${name}.png`), Buffer.from(r.data, 'base64')); };
 
 try {
   const listed = (await client.listTools()).tools;
   check('tools are listed before any browser is open', listed.length > 40, `${listed.length} tools, ${JSON.stringify(listed).length} characters`);
-  let r = await call('vfx_list_components');
+  const firstCall = call('vfx_list_components');
+  if (!['127.0.0.1', 'localhost'].includes(new URL(page).hostname)) await allow();
+  let r = await firstCall;
   check('the first call opens the editor and connects', !r.error && /fireball/.test(r.text), `${r.ms} ms ${r.error ? r.text : ''}`);
   if (r.error) throw new Error('no connection, nothing else can be checked');
   r = await call('vfx_new_document', { component: 'fireball', name: 'Agent fireball' });
@@ -96,6 +115,7 @@ try {
   check('looks again without measuring the effect again', r.images.length === 2, `${r.ms} ms`);
 } catch (e) { check('ran to the end', false, e?.stack ?? String(e)); }
 
+permission?.close();
 const last = await tabs().catch(() => []);
 await client.close();
 await new Promise(ok => setTimeout(ok, 1500));

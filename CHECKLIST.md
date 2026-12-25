@@ -188,4 +188,4 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Claude Code install line in PowerShell 7, Windows PowerShell, cmd and Git Bash · [RAN] claude mcp add + claude mcp list says Connected · 2026-12-24
 - [ ] A real AI (Claude) builds an effect through it · untested (Claude Code login on this PC had expired)
 - [ ] Claude Desktop file, Cursor, VS Code and Codex buttons · untested in those apps (file passes the official validator; Codex accepts the line)
-- [ ] On the live site · not deployed yet
+- [x] On the live site, helper installed from it by npx; browser question refused, then allowed · [RAN] node tools/connect-ai-check.mjs https://demo.xpo.dev/avi/vfx-tool/index.html https://demo.xpo.dev/avi/vfx-tool/mcp.tgz · 2026-12-25
