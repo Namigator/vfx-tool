@@ -173,9 +173,14 @@ The ones that matter most when building effects.
 | `MAX_BUFFERED_BYTES` | 1200000000 | RGBA bytes kept in memory at once (GIF keeps every frame for its shared palette). | src/export/media/layout.ts |
 | `MIN_BEAM_POINTS` | 5 | Paths with fewer points than this are straight rays: no end fade (it would zero every point). | src/export/roblox/beams.ts |
 | `MIN_VISIBLE_OPACITY` | 0.04 | Path alpha x layer opacity (x brightness above 1) below this draws nothing visible on Roblox. | src/export/roblox/beams.ts |
+| `MAX_FLOOR_LIFT` | 8 | A sprite this many studs nearer the camera at most: any more would show through whoever stands in front of the effect. | src/export/roblox/fromPlan.ts |
+| `MAX_GLOW_LIFT` | 20 | The halo of a flash is the editor's bloom, which covers whatever stands before it too. | src/export/roblox/fromPlan.ts |
 | `MAX_MESH_PIECES` | 300 | Roblox export: most Parts one export may animate. | src/export/roblox/meshBake.ts |
 | `MAX_STRIPS` | 10 | Straight strips one bent piece may become; fewer when there are many pieces. | src/export/roblox/meshBake.ts |
 | `MIN_STRIPS` | 3 | Straight strips one bent piece may become; fewer when there are many pieces. | src/export/roblox/meshBake.ts |
+| `MAX_DRESSED_PIECES` | 120 | Each shining or glowing piece costs a second Part or a Beam: only for effects with this many pieces or fewer. | src/export/roblox/meshBake.ts |
+| `MIN_SHINE` | 0.08 | Light of its own below this is not worth a second Part per piece. | src/export/roblox/meshLook.ts |
+| `MAX_SHINE` | 0.3 | Any stronger and the Neon copy washes the facets out in daylight (test room, 2026-12-25). | src/export/roblox/meshLook.ts |
 | `MAX_SEQUENCE_KEYS` | 20 | Roblox export: NumberSequence/ColorSequence keypoint limit. | src/export/roblox/types.ts |
 | `MIN_FADE_POINTS` | 17 | Unity export: beam paths with an end fade and fewer points are resampled to this many (LineRenderer fades only at vertices). | src/export/unity/fromUnreal.ts |
 | `MAX_STEP` | 6 | Longest a moment is held before pieces are left out instead: 10 pictures a second. | src/export/unreal/bodyFrames.ts |

@@ -66,6 +66,8 @@ function colourSequences(layer: Pick<ParticlePreviewLayer, 'color' | 'opacity' |
 const FLAT_CREEP_SPEED = 0.01;
 /** Flat sprites drifting less than this (m over a lifetime) still lie flat; the drift is dropped. */
 const FLAT_MAX_DRIFT_M = 0.3;
+/** Flat sprites launched within this cone (degrees) around their axis lie flat across their motion. */
+const FLAT_MAX_SPREAD = 8;
 const shapeOf = (s: string): Pick<RbxEmitter, 'shape' | 'shapeStyle' | 'shapeInOut'> =>
   s === 'sphere' ? { shape: 'Sphere', shapeStyle: 'Volume', shapeInOut: 'Outward' }
     : s === 'disc' ? { shape: 'Disc', shapeStyle: 'Volume', shapeInOut: 'Outward' }
@@ -150,12 +152,14 @@ export function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescr
   const velocityAligned = layer.alignment === 'velocity';
   // Flat world-facing sprites (ground rings): Roblox VelocityPerpendicular faces a particle along its velocity, so a
   // sprite that barely moves (under FLAT_MAX_DRIFT_M over its life) gets a creep speed along its axis and lies flat,
-  // its slow drift dropped. Moving ones fall back to the camera.
+  // its slow drift dropped. One that rises along its own axis is flat across its velocity already. Others face the camera.
   const drift = speed[1] * life[1];
-  const flat = layer.alignment === 'worldAxis' && drift < FLAT_MAX_DRIFT_M * S && acceleration.every(v => Math.abs(v) < 1e-6) && !inward;
+  const along = layer.worldAxis[0] * direction[0] + layer.worldAxis[1] * direction[1] + layer.worldAxis[2] * direction[2];
+  const rising = layer.alignment === 'worldAxis' && Math.abs(along) > 0.98 && spread < FLAT_MAX_SPREAD && speed[0] > 0 && acceleration.every(v => Math.abs(v) < 1e-6) && !inward;
+  const flat = !rising && layer.alignment === 'worldAxis' && drift < FLAT_MAX_DRIFT_M * S && acceleration.every(v => Math.abs(v) < 1e-6) && !inward;
   if (flat && speed[1] >= 0.05) report.push({ level: 'approximated', item: layer.nodeId, message: `Flat sprites lie flat in Roblox only while still: their slow drift (up to ${r3(drift / S)} m) is dropped.` });
   if (flat) { direction = layer.worldAxis.map(r3) as Vec3; speed = [FLAT_CREEP_SPEED, FLAT_CREEP_SPEED]; spread = 0; drag = 0; }
-  else if (layer.alignment === 'worldAxis') report.push({ level: 'approximated', item: layer.nodeId, message: 'Flat world-facing sprites that move face the camera in Roblox (only still ones lie flat).' });
+  else if (!rising && layer.alignment === 'worldAxis') report.push({ level: 'approximated', item: layer.nodeId, message: 'Flat world-facing sprites that move face the camera in Roblox (only still ones, and ones moving straight along their axis, lie flat).' });
   const squash = velocityAligned && layer.stretchRatio > 1.05 ? (() => {
     const { squash: s, sizeScale } = stretchToSquash(layer.stretchRatio);
     for (const k of size) { k.v = r3(k.v * sizeScale); k.e = r3(k.e * sizeScale); }
@@ -209,7 +213,7 @@ export function emitterFrom(layer: ParticlePreviewLayer, d: ParticleEmitterDescr
     brightness: r3(1 + layer.emission),
     ...flipbookOf(layer, (life[0] + life[1]) / 2, report, grey?.file),
     ...(recolorSheet ? { recolorTexture: { key: flipbookOf(layer, (life[0] + life[1]) / 2, [], recolorSheet.file).textureKey!, hue: hex(recolorSheet.hue) } } : {}),
-    orientation: velocityAligned ? 'VelocityParallel' : flat ? 'VelocityPerpendicular' : 'FacingCamera',
+    orientation: velocityAligned ? 'VelocityParallel' : flat || rising ? 'VelocityPerpendicular' : 'FacingCamera',
     // Velocity-aligned sprites ignore spin in the editor (the direction of travel sets their angle); a roll here
     // turned flame tongues into spiky stars (user 2026-09-30). No spin = upright.
     // VelocityParallel lays the texture's side along the motion; +90 puts its top (flame tip, streak head) there

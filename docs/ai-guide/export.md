@@ -124,7 +124,10 @@ Roblox flipbooks must be 2×2, 4×4 or 8×8; other grids play as a single image.
 | Liquid material on a ribbon | plain translucent Beam |
 | Turbulence, vortex, attraction, ground bounce/collision | left out (particles fly straighter, pass through floors); gravity and drag that change over time are kept |
 | Dissolve | a plain fade that ends at the same moment |
-| Rim glow, ribbon distortion | left out |
+| Glow, reflections and rim light on 3D objects | a lighter colour plus a see-through Neon copy, and a soft Beam around objects bright enough to bloom (effects with up to 120 pieces) |
+| Ribbons and rings | Beams with joined corners: rings on the floor lie flat, other ribbons are turned to the camera by the player (played from a server Script, Roblox turns each piece itself and corners show notches) |
+| Soft sprites that blend into the floor | moved up to 8 studs (glows 20) toward the camera, so the floor does not cut them; they also draw over anything that close in front |
+| Ribbon distortion, surface grain on 3D objects | left out |
 | Screen flash | a full-screen frame on the client |
 | Camera shake | kept, on the client; fades out from 20 to 60 m; `options.cameraShake = 0` turns it off |
 

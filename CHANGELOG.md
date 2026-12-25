@@ -30,6 +30,8 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 ### Export
 - Portable `.vfxpack`; sprite sheets, PNG sequences, GIF, MP4/WebM.
 - Roblox: a model plus the `EffectPlayer` module (`play(model, nil, { source, target, speed, scale })`).
+- Roblox looks much closer to the editor: ice keeps its shape and glow, sprites have the right size, rings fade and join
+  without teeth, ribbons curve smoothly, and the floor no longer cuts mist and glows. Export your effects again to get this.
 - Unreal Engine 5: Niagara through the bundled VfxStudioImporter plugin.
 - Godot 4: a `.tscn` scene with particles, an AnimationPlayer and baked beams.
 - Unity 6: a prefab through the bundled importer (built-in pipeline and URP).

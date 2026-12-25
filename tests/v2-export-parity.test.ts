@@ -194,7 +194,8 @@ test('every engine keeps the editor\'s draw order: the flamethrower\'s white cor
   assert.match(godotSceneFrom(ir).tscn, new RegExp(`render_priority = ${at(ir.emitters, 'corebb')}\\n`));
   const rbx = robloxEffectFrom(docOf('flamethrower')); assert.ok(rbx.ok);
   const z = (part: string) => rbx.value.emitters.find(e => e.name.includes(part))!.zOffset;
-  assert.ok(z('corebb') > z('tongueabb') && Math.max(...rbx.value.emitters.map(e => e.zOffset)) <= 0.5);
+  const zs = rbx.value.emitters.map(e => e.zOffset);
+  assert.ok(z('corebb') > z('tongueabb') && Math.max(...zs) <= 20.5, zs.join(' '));
   assert.deepEqual([[7, 2048, 7, -1024].map(order => ({ order }))].map(l => { rankOrders(l); return l.map(x => x.order); }), [[1, 2, 1, 0]]);
 });
 

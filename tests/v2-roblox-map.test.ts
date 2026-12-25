@@ -134,3 +134,25 @@ test('velocity stretch → Squash keeps the sprite width (Roblox draws (1+s)x ta
   assert.deepEqual(stretchToSquash(1), { squash: 0, sizeScale: 1 });
   assert.equal(stretchToSquash(100).squash, 3); // Roblox caps Squash at 3
 });
+
+test('ice keeps its shape and its light: the mesh carries its own box, a Neon copy and a glow', () => {
+  const crystals = effect('ice-eruption').meshes.filter(m => m.shape === 'Mesh' && m.material === 'Ice');
+  assert.ok(crystals.length > 0);
+  for (const m of crystals) {
+    assert.ok(m.nativeSize && m.nativeSize.every(x => x > 0) && m.nativeSize[1] > m.nativeSize[0], `${m.name} box ${m.nativeSize}`);
+    assert.ok(m.shine && m.shine.transparency >= 0.7 && m.shine.transparency < 1, `${m.name} shine ${JSON.stringify(m.shine)}`);
+  }
+});
+
+test('a ring on the floor is drawn flat, a stream in the air is not', () => {
+  const beams = effect('water-stream').beams;
+  assert.ok(beams.filter(b => b.name.includes('ripple')).every(b => b.flat));
+  assert.ok(beams.filter(b => !b.name.includes('ripple')).every(b => !b.flat));
+});
+
+test('big soft sprites near the floor move toward the camera, small ones stay, later layers stay in front', () => {
+  const z = (id: string, part: string) => effect(id).emitters.find(e => e.name.includes(part))!.zOffset;
+  assert.ok(z('fireball', 'flash_halo') > 5, 'the impact glow clears the floor');
+  assert.ok(z('ice-eruption', 'mote') < 0.5, 'tiny motes stay where they are');
+  assert.ok(z('ice-eruption', 'glint') >= z('ice-eruption', 'vapour'));
+});

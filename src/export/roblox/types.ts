@@ -122,6 +122,8 @@ export type RbxBeamLayer = {
    */
   sameGeometryAs?: string;
   widthRatio?: number;
+  /** A ring or curve lying on the floor: drawn flat with joined corners instead of turned to the camera piece by piece. */
+  flat?: true;
   /** Frames were thinned: between two consecutive full frames of the same shape the player blends points, widths and alpha linearly. */
   interpolate?: boolean;
 };
@@ -190,6 +192,12 @@ export type RbxMeshLayer = {
   /** Mesh = a MeshPart with the uploaded built-in mesh (assets.ts ROBLOX_MESH_IDS, meshId); else a primitive Part. */
   shape: 'Block' | 'Ball' | 'Cylinder' | 'Wedge' | 'Mesh';
   meshId?: string;
+  /** Box of the uploaded mesh itself (MeshPart.InitialSize): Roblox draws a mesh at Size / InitialSize. */
+  nativeSize?: Vec3;
+  /** Light of its own (emission, reflections, rim): a see-through Neon copy over each piece. */
+  shine?: { color: [number, number, number]; transparency: number };
+  /** Bloom stand-in: a soft Beam along each piece, `width` x the piece's width across, `alpha` strong. */
+  glow?: { color: [number, number, number]; width: number; alpha: number };
   material: 'Slate' | 'Ice' | 'Neon' | 'SmoothPlastic' | 'Metal';
   /** Mesh kind or 'imported model' (documentation only). */
   source: string;

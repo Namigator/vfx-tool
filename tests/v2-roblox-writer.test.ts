@@ -274,3 +274,18 @@ test('held sheet cell ("sheet.png#N"): its own image once uploaded, else the she
   assert.equal(layouts(sheetOnly), 1);
   assert.equal(layouts(cell), 0);
 });
+
+test('particle Size is half the width in studs: Roblox draws Size 1 two studs wide', () => {
+  const xml = writeRbxmx(handBuiltEffect(), { playerSource: PLAYER });
+  const sizes = [...xml.matchAll(/<NumberSequence name="Size">([^<]*)<\/NumberSequence>/g)].map(m => m[1].trim().split(/\s+/).map(Number));
+  const spark = sizes.find(s => s.length === 6)!;
+  assert.deepEqual(spark.filter((_, i) => i % 3 === 1), [0.2, 0]);
+});
+
+test('a ring that fades keeps its fade: the beam alphaTrack reaches EffectData', () => {
+  const e = handBuiltEffect();
+  e.beams[0].alphaTrack = [[0, 1], [45, 0]] as never;
+  const data = JSON.parse(dataOf(writeRbxmx(e, { playerSource: PLAYER })));
+  assert.deepEqual(data.beams[0].alphaTrack.map((k: number[]) => k[0]), [0, 45]);
+  assert.equal(data.beams[1].alphaTrack, undefined);
+});

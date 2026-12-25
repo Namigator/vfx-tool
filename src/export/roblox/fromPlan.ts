@@ -40,7 +40,7 @@ function unlitDebris(m: RbxMeshLayer): boolean {
   if (!m.castShadow || m.material !== 'Slate' || m.pieces.length < DEBRIS_MIN_PIECES) return false;
   const sizes = m.pieces.flatMap(p => p.frames.map(f => Math.max(...f.size))).sort((a, b) => a - b);
   if (sizes[sizes.length >> 1] > DEBRIS_MAX_STUDS) return false;
-  // A Neon MeshPart drew nothing in Studio (feature grid mesh-particles, 2026-10-30): mesh rocks stay lit, SmoothPlastic.
+  // Mesh chips are seen up close beside the big stones: Neon would make them look lit from inside in a dark game.
   if (m.shape === 'Mesh') { m.material = 'SmoothPlastic'; return false; }
   m.material = 'Neon';
   m.castShadow = false;
@@ -52,6 +52,25 @@ function unlitDebris(m: RbxMeshLayer): boolean {
 export const ROBLOX_LIGHT_SCALE = 0.1;
 /** Roblox light falls off almost linearly to its range; the editor's (inverse square) pool is about half as wide. */
 export const ROBLOX_LIGHT_RANGE = 0.5;
+
+/** A sprite this many studs nearer the camera at most: any more would show through whoever stands in front of the effect. */
+const MAX_FLOOR_LIFT = 8;
+/** The halo of a flash is the editor's bloom, which covers whatever stands before it too. */
+const MAX_GLOW_LIFT = 20;
+/** Share of a sprite's radius that shows: smoke fades out half way, a glow on a dark floor is seen almost to its edge. */
+const SEEN_SMOKE = 0.5, SEEN_GLOW = 0.8;
+/** The camera angle (radians above the floor) at which a sprite must clear the floor. */
+const FLOOR_VIEW = 0.6;
+/**
+ * The editor blends big soft sprites into the floor; Roblox cuts them there in a straight line (mist of the frost nova,
+ * 2026-12-25). Moved this many studs toward the camera they clear it.
+ */
+function floorLift(e: RbxEmitter): number {
+  if (e.orientation !== 'FacingCamera') return 0;
+  const low = Math.min(...[e.position, ...(e.path ?? []).map(p => p[1]), ...e.bursts.flatMap(b => (b.position ? [b.position] : []))].map(p => p[1]));
+  const radius = Math.max(...e.size.map(k => k.v + k.e)) / 2 * (e.lightEmission > 0.5 ? SEEN_GLOW : SEEN_SMOKE);
+  return Math.min(e.lightEmission > 0.5 ? MAX_GLOW_LIFT : MAX_FLOOR_LIFT, Math.max(0, (radius * Math.cos(FLOOR_VIEW) - Math.max(0, low)) / Math.sin(FLOOR_VIEW)));
+}
 
 function lightFrom(l: PointLightLayer, origin: Vec3, duration: number, report: RbxReportItem[]): RbxLight {
   const rel = (p: readonly number[]): Vec3 => [r3((p[0] - origin[0]) * S), r3((p[1] - origin[1]) * S), r3((p[2] - origin[2]) * S)];
@@ -122,7 +141,15 @@ export function robloxEffectFrom(doc: EffectDocumentV2, file?: ImportedFile): { 
   for (const m of meshes) if (unlitDebris(m)) report.push({ level: 'approximated', item: m.name, message: 'Lit rock debris is Neon at its own colour (no shading): the editor lights it with a studio key light, and in a dark Roblox place it rendered black.' });
   const beams = [...beamsFrom(doc, origin, report), ...bakedBeams];
   rankOrders([...emitters, ...beams]);
-  for (const l of [...emitters, ...beams]) { l.zOffset = r3(Math.min(Z_OFFSET_MAX, (l.order ?? 0) * Z_OFFSET_STEP)); delete l.order; }
+  // A layer drawn later stays in front of the ones before it, so it moves at least as far as they do.
+  let lift = 0;
+  for (const l of [...emitters, ...beams].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) {
+    const onFloor = 'flat' in l ? l.flat : 'orientation' in l && l.orientation === 'VelocityPerpendicular';
+    const own = !onFloor && 'orientation' in l ? floorLift(l) : 0;
+    lift = Math.max(lift, Math.min(MAX_FLOOR_LIFT, own));
+    l.zOffset = r3(Math.min(Z_OFFSET_MAX, (l.order ?? 0) * Z_OFFSET_STEP) + (onFloor ? 0 : Math.max(lift, own)));
+    delete l.order;
+  }
   report.push({ level: 'info', item: 'scale', message: `1 m = ${r3(S)} studs; the effect origin (model pivot) is the floor point under the Source anchor, so the effect starts ${r3(src[1] * S)} studs above it. Without source/target options it plays exactly as authored; with them it re-aims (see targeting).` });
   const textures = [...new Set([...emitters.flatMap(e => [e.textureKey, e.recolorTexture?.key]), ...beams.map(b => b.textureKey), ...trails.map(t => t.textureKey)].filter((x): x is string => !!x))];
   const rel = (p: readonly number[]): Vec3 => [r3((p[0] - origin[0]) * S), r3((p[1] - origin[1]) * S), r3((p[2] - origin[2]) * S)];

@@ -86,6 +86,9 @@ function normalizeTimes<K extends { t: number }>(input: K[], fallback: K): K[] {
 
 export type NumberKind = 'size' | 'transparency' | 'squash';
 
+/** Roblox draws a particle of Size 1 two studs wide (a Size 6 circle beside a 6 stud ruler, Studio 2026-12-25). */
+const SIZE_PER_STUD = 0.5;
+
 /** Clamp a NumberSequence to Roblox's rules for the property it is used on. */
 export function clampNumberSequence(input: RbxNumberKey[], kind: NumberKind): RbxNumberKey[] {
   const fallback: RbxNumberKey = { t: 0, v: kind === 'size' ? 1 : 0, e: 0 };
@@ -248,7 +251,7 @@ function emitterItem(refs: Refs, e: RbxEmitter, name: string, ids?: Record<strin
     P.range('Lifetime', Math.max(0, e.lifetime[0]), Math.max(0, e.lifetime[1])),
     P.vec3('Acceleration', e.acceleration),
     P.float('Drag', Math.max(0, e.drag)),
-    P.numSeq('Size', clampNumberSequence(e.size, 'size')),
+    P.numSeq('Size', clampNumberSequence(e.size.map(k => ({ t: k.t, v: k.v * SIZE_PER_STUD, e: k.e * SIZE_PER_STUD })), 'size')),
     P.numSeq('Transparency', clampNumberSequence(e.transparency, 'transparency')),
     P.colSeq('Color', clampColorSequence(e.color)),
     ...(e.squash ? [P.numSeq('Squash', clampNumberSequence(e.squash, 'squash'))] : []),
@@ -270,6 +273,9 @@ function emitterItem(refs: Refs, e: RbxEmitter, name: string, ids?: Record<strin
   return item('ParticleEmitter', refs.next(), props);
 }
 
+/** Pieces of the curve between two points of a ribbon (the player bends smooth ribbons, EffectPlayer joint). */
+const CURVE_SEGMENTS = 3;
+
 function beamItem(refs: Refs, b: RbxBeamLayer, ids?: Record<string, string>): string {
   const props = [
     P.str('Name', 'Template'),
@@ -284,8 +290,9 @@ function beamItem(refs: Refs, b: RbxBeamLayer, ids?: Record<string, string>): st
     P.float('TextureLength', Math.max(0.001, b.textureLength)),
     P.float('TextureSpeed', b.textureSpeed),
     P.float('ZOffset', b.zOffset),
-    P.bool('FaceCamera', true),
-    P.int('Segments', 1),
+    P.float('LightInfluence', 0),
+    P.bool('FaceCamera', !b.flat),
+    P.int('Segments', CURVE_SEGMENTS),
     P.float('Width0', 1),
     P.float('Width1', 1),
   ];
@@ -326,8 +333,28 @@ function trailItem(refs: Refs, t: RbxTrail, name: string, ids?: Record<string, s
   return partItem(refs, name, [0.2, 0.2, 0.2], t.position, [0, 1, 0], [att(r0, 'A0', half), att(r1, 'A1', -half), trail]);
 }
 
+/** The soft glow along a mesh piece: strongest at its lower middle, gone at both ends. */
+const GLOW_SHAPE: [t: number, strength: number][] = [[0, 0], [0.2, 0.75], [0.42, 1], [0.7, 0.6], [1, 0]];
+
+function glowItems(refs: Refs, g: NonNullable<RbxMeshLayer['glow']>, ids?: Record<string, string>): string[] {
+  const r0 = refs.next(), r1 = refs.next(), att = (ref: string, n: string) => item('Attachment', ref, [P.str('Name', n), coordinateFrame('CFrame', [0, 0, 0])]);
+  return [att(r0, 'Glow0'), att(r1, 'Glow1'), item('Beam', refs.next(), [
+    P.str('Name', 'Glow'), P.ref('Attachment0', r0), P.ref('Attachment1', r1),
+    P.colSeq('Color', [{ t: 0, c: g.color }, { t: 1, c: g.color }]),
+    P.numSeq('Transparency', GLOW_SHAPE.map(([t, s]) => ({ t, v: clamp(1 - g.alpha * s, 0, 1), e: 0 }))),
+    P.float('LightEmission', 1), P.float('LightInfluence', 0), P.bool('FaceCamera', true), P.int('Segments', 8),
+    P.content('Texture', textureUrl(SOFT_BEAM, ids, '')), P.token('TextureMode', ENUM.TextureMode.Stretch),
+  ])];
+}
+const SOFT_BEAM = '@beam-soft-100.png';
+
 /** One template Part per mesh layer (hidden; the player clones it per live piece). Wedges are WedgeParts. */
-function meshTemplateItem(refs: Refs, m: RbxMeshLayer, name: string): string {
+function meshTemplateItem(refs: Refs, m: RbxMeshLayer, name: string, ids?: Record<string, string>): string {
+  const extras = [...(m.shine !== undefined ? [meshPart(refs, { ...m, material: 'Neon', color: m.shine.color, transparency: m.shine.transparency, reflectance: 0, castShadow: false }, 'Shine')] : []), ...(m.glow ? glowItems(refs, m.glow, ids) : [])];
+  return meshPart(refs, m, name, extras);
+}
+
+function meshPart(refs: Refs, m: RbxMeshLayer, name: string, children: string[] = []): string {
   const c = m.color.map(x => Math.round(clamp(x, 0, 1) * 255));
   const props = [
     P.str('Name', name),
@@ -345,8 +372,10 @@ function meshTemplateItem(refs: Refs, m: RbxMeshLayer, name: string): string {
     coordinateFrame('CFrame', [0, 0, 0]),
     ...(m.shape === 'Wedge' || m.shape === 'Mesh' ? [] : [P.token('shape', ENUM.PartType[m.shape])]),
     ...(m.shape === 'Mesh' && m.meshId ? [`<Content name="MeshId"><url>rbxassetid://${m.meshId}</url></Content>`] : []),
+    // Left out, Roblox takes the mesh for a 1 stud cube and scales it twice: crystals came out half as wide (2026-12-25).
+    ...(m.shape === 'Mesh' && m.nativeSize ? [P.vec3('InitialSize', m.nativeSize)] : []),
   ];
-  return item(m.shape === 'Wedge' ? 'WedgePart' : m.shape === 'Mesh' ? 'MeshPart' : 'Part', refs.next(), props);
+  return item(m.shape === 'Wedge' ? 'WedgePart' : m.shape === 'Mesh' ? 'MeshPart' : 'Part', refs.next(), props, children);
 }
 
 // ---------- EffectData (JSON in a StringValue) ----------
@@ -418,7 +447,7 @@ function effectDataSource(effect: RobloxEffect, names: { e: string[]; b: string[
   };
   const pathText = (points: [number, number, number, number][]): string => points.map(q => `${r3(q[0])} ${r3(q[1])} ${r3(q[2])} ${r3(q[3])}`).join(' ');
   const beams = effect.beams.map((b, i) => {
-    const common = { name: names.b[i], transparency: clamp(b.transparency, 0, 1), maxSegments: b.maxSegments };
+    const common = { name: names.b[i], transparency: clamp(b.transparency, 0, 1), maxSegments: b.maxSegments, alphaTrack: b.alphaTrack && byTick(b.alphaTrack), flat: b.flat };
     if (b.sameGeometryAs !== undefined) {
       const { root, ratio } = resolveRoot(b)!;
       return { ...common, src: names.b[root], ratio };
@@ -444,6 +473,8 @@ function effectDataSource(effect: RobloxEffect, names: { e: string[]; b: string[
     shape: m.shape, material: m.material,
     stride: m.colorVaries ? 14 : 10,
     transparency: clamp(m.transparency, 0, 1),
+    shine: m.shine?.transparency,
+    glow: m.glow?.width,
     pieces: m.pieces.map(p => [
       Math.round(p.birthTick), Math.round(p.deathTick),
       p.frames.map(f => [
@@ -506,7 +537,7 @@ export function writeRbxmx(input: RobloxEffect, options: WriteOptions): string {
     item('Folder', refs.next(), [P.str('Name', 'Beams')], beamFolders),
     item('Folder', refs.next(), [P.str('Name', 'Lights')], lightParts),
     item('Folder', refs.next(), [P.str('Name', 'Trails')], (effect.trails ?? []).map((t, i) => trailItem(refs, t, names.t[i], opts.assetIds))),
-    item('Folder', refs.next(), [P.str('Name', 'Meshes')], (effect.meshes ?? []).map((m, i) => meshTemplateItem(refs, m, names.m[i]))),
+    item('Folder', refs.next(), [P.str('Name', 'Meshes')], (effect.meshes ?? []).map((m, i) => meshTemplateItem(refs, m, names.m[i], opts.assetIds))),
     item('StringValue', refs.next(), [P.str('Name', 'EffectData'), P.str('Value', effectDataSource(effect, names, opts.assetIds))]),
     item('ModuleScript', refs.next(), [P.str('Name', 'EffectPlayer'), P.source('Source', opts.playerSource)]),
     item('Script', refs.next(), [P.str('Name', 'Demo'), P.bool('Disabled', true), P.source('Source', DEMO_SOURCE)]),

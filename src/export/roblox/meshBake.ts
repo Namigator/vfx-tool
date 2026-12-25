@@ -14,6 +14,7 @@ import { builtinMeshObj, isBuiltinMesh } from '../meshObj.ts';
 import { bakePieces, pieceAt, thinFrames, type Piece, type PieceFrame } from '../pieces.ts';
 import { ROBLOX_MESH_IDS } from './assets.ts';
 import { squareRoll, stripPose } from './bentStrips.ts';
+import { meshLook } from './meshLook.ts';
 import { STUDS_PER_METER, type RbxMeshFrame, type RbxMeshLayer, type RbxMeshPiece, type RbxReportItem, type Vec3 } from './types.ts';
 
 const S = STUDS_PER_METER;
@@ -87,17 +88,12 @@ function meshBox(kind: string, base: boolean): { ext: Vec3; centre: Vec3 } {
 /** A Roblox Cylinder's length runs along its local X: turn X onto our Y (rotation +90 degrees about Z). */
 const CYLINDER_TURN: Quat = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
 
-const linToSrgb = (l: number) => (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055);
+/** A nearly solid piece is drawn solid: Roblox sorts see-through Parts badly against particles and drops their shadows. */
+const SOLID_FROM = 0.15;
+/** Each shining or glowing piece costs a second Part or a Beam: only for effects with this many pieces or fewer. */
+const MAX_DRESSED_PIECES = 120;
 
-function materialOf(m: MeshLayer): RbxMeshLayer['material'] {
-  const rough = m.roughness, metal = m.metalness ?? 0;
-  if (!m.lit || m.blend === 'additive' || m.emission > 0.5) return 'Neon';
-  if (m.mesh === 'crystal' || m.mesh === 'crystal-b' || m.mesh === 'shard' || (rough !== undefined && rough < 0.3 && metal < 0.5)) return 'Ice';
-  if (metal > 0.6) return 'Metal';
-  if (m.mesh === 'sheet') return 'SmoothPlastic'; // paper is rough, but not stone
-  if (m.mesh.startsWith('rock') || (rough !== undefined && rough >= 0.6)) return 'Slate';
-  return 'SmoothPlastic';
-}
+const linToSrgb = (l: number) => (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055);
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -137,6 +133,7 @@ export function bakeMeshes(
   const strips = Math.min(MAX_STRIPS, Math.max(MIN_STRIPS, Math.floor((MAX_MESH_PIECES - rigidCount) / Math.max(1, bentCount))));
   const total = rigidCount + bentCount * strips, ratio = Math.min(1, MAX_MESH_PIECES / Math.max(1, total));
 
+  const dressed = total <= MAX_DRESSED_PIECES;
   const out: RbxMeshLayer[] = [];
   for (const { layer, pieces: all } of baked) {
     const meshId = !layer.meshAsset && !layer.bend && isBuiltinMesh(layer.mesh) ? ROBLOX_MESH_IDS[layer.mesh]?.mesh : undefined;
@@ -149,14 +146,15 @@ export function bakeMeshes(
     if (layer.sprite) say('approximated', layer.nodeId, "The picture on this 3D object becomes its average colour: Roblox only shows pictures uploaded to your account. Upload it and add a Decal to the template part to show it.");
     if (layer.dissolve) say('approximated', layer.nodeId, DISSOLVE_MESSAGE);
     if (kind.shape === 'Ball' && (layer.scaleY ?? 1) !== 1) say('approximated', layer.nodeId, 'Stretched orbs stay round: a Roblox ball cannot be squashed.');
-    if (layer.surface && (layer.surface.reflection > 0 || layer.surface.detail > 0)) say('dropped', layer.nodeId, 'Mesh surface reflection and grain detail are not exported.');
-    if (layer.rim && layer.rim.strength > 0) say('dropped', layer.nodeId, 'Mesh rim glow is not exported.');
+    const look = meshLook(layer, dressed), shine = look.shine, glow = layer.bend ? undefined : look.glow;
+    if (layer.surface && layer.surface.detail > 0) say('dropped', layer.nodeId, 'Mesh surface grain is not exported.');
+    if (layer.emission > 0 || (layer.surface?.reflection ?? 0) > 0 || (layer.rim?.strength ?? 0) > 0) say('approximated', layer.nodeId, `The object's glow, reflections and rim light become a lighter colour${shine !== undefined ? ' and a see-through Neon copy' : ''}${glow ? ' with a soft glow around it' : ''}.`);
     if (layer.refraction) say('dropped', layer.nodeId, 'Mesh refraction is not exported.');
 
     const stretch = layer.scaleY ?? 1, tint = model?.tint.map(linToSrgb) ?? [1, 1, 1], thin = layer.mesh === 'sheet' && !layer.meshAsset;
     const frame = (f: PieceFrame, centre: Vec3, rot: Quat, size: Vec3): RbxMeshFrame => ({
       tick: f.tick, pos: centre.map((x, i) => r2((x - origin[i]) * S)) as Vec3, rot: (rot[3] < 0 ? rot.map(x => -x) : rot).map(r3) as Quat, size: size.map(x => r2(x * S)) as Vec3,
-      color: f.color.map((x, i) => r3(Math.min(1, Math.max(0, x * tint[i])))) as Vec3, transparency: r2(1 - f.alpha),
+      color: look.shown(f.color.map((x, i) => Math.min(1, Math.max(0, x * tint[i]))) as Vec3), transparency: 1 - f.alpha < SOLID_FROM ? 0 : r2(1 - f.alpha),
     });
     const rigid = (f: PieceFrame, h: number): RbxMeshFrame => {
       const k = f.size, ky = k * stretch, rough = !box && 'irregular' in kind && kind.irregular ? [irregular(h, 3), irregular(h, 11), irregular(h, 19)] : [1, 1, 1];
@@ -184,7 +182,7 @@ export function bakeMeshes(
     const differs = pieces.some(pc => pc.frames.some(f =>
       Math.abs(f.transparency! - first.transparency!) > 0.01 || f.color!.some((x, i) => Math.abs(x - first.color![i]) > 1 / 255)));
     out.push({
-      name: nameOf(layer.nodeId), shape: bend ? 'Block' : kind.shape, ...(meshId ? { meshId } : {}), material: materialOf(layer), source: layer.meshAsset ? 'imported model' : layer.mesh,
+      name: nameOf(layer.nodeId), shape: bend ? 'Block' : kind.shape, ...(meshId ? { meshId } : {}), material: look.material, ...(meshId ? { nativeSize: meshBox(layer.mesh, false).ext.map(r3) as Vec3 } : {}), ...(shine !== undefined ? { shine } : {}), ...(glow ? { glow } : {}), source: layer.meshAsset ? 'imported model' : layer.mesh,
       color: first.color!, transparency: first.transparency!, reflectance: r3(Math.min(1, Math.max(0, layer.metalness ?? 0)) * 0.5),
       castShadow: layer.lit, colorVaries: differs, pieces,
     });

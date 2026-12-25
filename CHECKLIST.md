@@ -54,7 +54,7 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Slash crescent component (anime flying sword cut: white core, blue rim, glow, streaks, belly first, stretches + fades; knobs length, thickness, travel, cut angle, glow, streaks, colour), default vertical cut · [SAW] work/at/slash/strip.png, clip work/at/slash/all.mp4 · owner not yet seen · 2026-12-14
 - [ ] BROKEN-ish Slash crescent at a diagonal/horizontal Cut angle: the half lying along the flight line overlaps itself and blows out white, the other half shows the strand comb · [SAW] work/at/slash/diag/strip.png · 2026-12-14
 - [x] Slash crescent in Godot and Unity exports (was 7 thin lines: the crescent exported black) · [SAW] work/audit/compare/before-after.png · 2026-12-23
-- [ ] Slash crescent in the Roblox export (same fix; not opened in Studio) · untested · 2026-12-23
+- [x] Slash crescent in the Roblox export · [SAW] Studio film beside the editor, paler blue than the editor · 2026-12-25
 - [x] OffsetAnchor Angle / Angle axis (turns the offset; one knob rotates a shape built from offset anchors) · [RAN] tests/v2-to-particles · 2026-12-14
 - [x] render-layer-clips spec "controls" (set knob values) · [SAW] diagonal clip work/at/slash/diag/all.mp4 · 2026-12-14
 - [x] Simulated sprites in the library (sim-fireball, sim-flame, sim-smoke-wispy, sim-explosion…) · [RAN] tests + listed in the Sprite dropdown · 2026-10-21
@@ -212,3 +212,17 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] ChatGPT plugin directory · needs a small public server (or OpenAI's approval for a desktop-only plugin) and the owner's identity check
 - [ ] Posts (drafts: work/launch/posts.md) · owner posts them
 - [ ] MCP registry listing · needs a GitHub release with vfx-studio.mcpb and the owner's sign-in
+
+## Roblox export looks (2026-12-25, reported by the owner: exports look bad at times, icicles most of all)
+Evidence: `node tools/roblox-film/run.mjs <clips.json>` films the export in Studio beside the editor (work/roblox-film/lab1-lab8).
+- [x] Ice keeps its shape (was half as wide), facets, pale colour and glow, in daylight, on grass and in the dark · [SAW] frost nova, ice eruption, ice shards · 2026-12-25
+- [x] Rings fade out and join without teeth · [SAW] frost nova, water ripples · 2026-12-25
+- [x] Sprites are as wide as in the editor (were 2x) · [SAW] frost nova mist, fireball, flamethrower, poison, earth · 2026-12-25
+- [x] Mist and glows are not cut in a straight line at the floor · [SAW] frost nova, fireball, energy bolt · 2026-12-25
+- [x] Ribbons in the air curve without kinks or notches · [SAW] water stream, wind whirl; lightning keeps its kinks · 2026-12-25
+- [x] Water foam lies flat · [SAW] water stream · 2026-12-25
+- [ ] Ribbons played from a server Script keep Roblox's own facing (notches at corners) · untested
+- [ ] The ice glow recolours with `color` / `hueShift` · untested in Studio
+- [ ] BACKLOG Fireball's flame trail breaks into clumps when Roblox runs at a low frame rate · [SAW] 2 of 4 films · 2026-12-25
+- [ ] BACKLOG A looping effect leaves a gap between rounds; `color` skips white parts · found while using exports in a game · 2026-12-25
+- [ ] The other 40 library effects in Studio with the new export · [RAN] all 53 convert; 13 seen, 5 of them (flamethrower, light pulse, poison, earth, shadow vortex) before the last ribbon and floor changes

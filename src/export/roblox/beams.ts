@@ -56,6 +56,7 @@ export function beamsFrom(doc: EffectDocumentV2, origin: Vec3, report: RbxReport
     const track = opacity.get(id) ?? [], peak = Math.max(0, ...track.map(([, v]) => v));
     return track.length > 1 && peak > 0 ? { ...b, transparency: r3(1 - peak), alphaTrack: track.map(([t, v]) => [t, r3(v / peak)] as [number, number]) } : b;
   });
+  for (const b of out) if (liesOnFloor(b)) b.flat = true;
   for (const b of out) simplifyInTime(b);
   // Layers drawing the same paths at a constant width ratio (MergePaths passes) keep one copy of the geometry.
   // Each group points at its first member (never at a layer that itself points elsewhere).
@@ -88,6 +89,28 @@ export function beamsFrom(doc: EffectDocumentV2, origin: Vec3, report: RbxReport
   const total = out.reduce((s, b) => s + b.maxSegments, 0);
   if (total > 1500) report.push({ level: 'info', item: 'beams', message: `Paths need up to ${total} Beam segments at once; heavy for mobile.` });
   return out;
+}
+
+/** Highest a ring may float and still count as lying on the floor, and the most its points may differ in height (studs). */
+const FLOOR_REACH = 2, FLOOR_LEVEL = 0.1;
+/** A curve turning at least this far (radians) on the floor is a ring or an arc; a straight ray keeps facing the camera. */
+const RING_TURN = Math.PI * 0.75;
+/**
+ * A shockwave ring on the floor. Turned to the camera piece by piece its outer edge opened like the teeth of a gear
+ * (Frost nova in Studio, 2026-12-25), so the player lays it flat with joined corners.
+ */
+function liesOnFloor(b: RbxBeamLayer): boolean {
+  const paths = b.frames.flatMap(f => f.paths ?? []).filter(p => p.points.length >= MIN_BEAM_POINTS);
+  return paths.length > 0 && b.frames.every(f => (f.paths ?? []).every(p => p.points.length >= MIN_BEAM_POINTS)) && paths.every(({ points }) => {
+    const ys = points.map(p => p[1]), low = Math.min(...ys), high = Math.max(...ys);
+    if (low < -FLOOR_LEVEL || high > FLOOR_REACH || high - low > FLOOR_LEVEL) return false;
+    let turn = 0;
+    for (let i = 1; i < points.length - 1; i++) {
+      const a = [points[i][0] - points[i - 1][0], points[i][2] - points[i - 1][2]], c = [points[i + 1][0] - points[i][0], points[i + 1][2] - points[i][2]];
+      turn += Math.atan2(a[0] * c[1] - a[1] * c[0], a[0] * c[0] + a[1] * c[1]);
+    }
+    return Math.abs(turn) >= RING_TURN;
+  });
 }
 
 type BeamPoint = [number, number, number, number];

@@ -33,6 +33,12 @@ local RunService = game:GetService("RunService")
 local TICK_RATE = 60
 -- Thinnest beam drawn (studs): ~2 px at 30 studs, like the editor's bloomed hairline ribbons.
 local MIN_BEAM_WIDTH = 0.12
+-- The Neon copy sits this much outside its piece: at the same size the two surfaces flicker through each other.
+local SHINE_SCALE = 1.03
+-- How far the glow reaches each way from a piece's middle, as a share of its length.
+local GLOW_REACH = 0.62
+-- A ribbon that turns less than about 37 degrees at a point (cosine) is a curve; more is a kink of a lightning bolt.
+local SMOOTH_TURN = 0.8
 
 -- Metres from the effect to the camera: the full shake up to the first, none from the second on.
 local SHAKE_FULL, SHAKE_NONE = 20, 60
@@ -416,11 +422,18 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		local template = meshesFolder and meshesFolder:FindFirstChild(d.name)
 		if template and template:IsA("BasePart") then
 			applyRecolor(template, "Color", recolor)
+			for _, extra in { "Glow", "Shine" } do
+				local x = template:FindFirstChild(extra)
+				if x then
+					applyRecolor(x, "Color", recolor)
+				end
+			end
 			table.insert(meshLayers, {
 				d = d,
 				template = template,
 				stride = d.stride,
 				varies = d.stride > 10,
+				dressed = d.shine ~= nil or d.glow ~= nil,
 				baseTransparency = d.transparency or 0,
 				free = {},
 				active = {},
@@ -578,6 +591,32 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		layer.used = 0
 	end
 
+	-- The end of a ribbon piece at point i: its frame, how much wider it must be there and whether the ribbon bends on
+	-- smoothly. Roblox turns every Beam to the camera by itself, which opened a notch at each corner (rings like gears,
+	-- water with kinks), so neighbours get one shared edge here instead. `up` = what the ribbon faces.
+	local function joint(points, n: number, i: number, chord: Vector3, up: Vector3): (CFrame, number, boolean)
+		local at = points[i]
+		local closed = n > 3 and (points[1] - points[n]).Magnitude < 0.05
+		local before = if i > 1 then points[i - 1] elseif closed then points[n - 1] else nil
+		local after = if i < n then points[i + 1] elseif closed then points[2] else nil
+		local dir, smooth = chord, true
+		if before and after then
+			local a, b = at - before, after - at
+			if a.Magnitude > 1e-4 and b.Magnitude > 1e-4 then
+				local turn = a.Unit:Dot(b.Unit)
+				if turn > 0 then
+					dir = (a.Unit + b.Unit).Unit
+				end
+				smooth = turn > SMOOTH_TURN
+			end
+		end
+		local side = dir:Cross(up)
+		if side.Magnitude < 1e-3 then
+			return CFrame.new(at), 1, false
+		end
+		return CFrame.fromMatrix(at, dir, side.Unit), 1 / math.max(0.7, dir:Dot(chord)), smooth
+	end
+
 	local function updateBeams(layer, tick)
 		local frames = layer.frames
 		if #frames == 0 then
@@ -610,9 +649,13 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				end
 			end
 		end
-		if key == layer.key and am == layer.am then
+		-- Only a client has a camera to turn ribbons to; played on the server they keep Roblox's own facing.
+		local camera = if RunService:IsClient() and not layer.d.flat then workspace.CurrentCamera else nil
+		local eye = if camera then camera.CFrame.Position else nil
+		if key == layer.key and am == layer.am and (not eye or layer.used == 0 or (layer.eye and (eye - layer.eye).Magnitude < 0.5)) then
 			return
 		end
+		layer.eye = eye
 		layer.key = key
 		layer.am = am
 		local a = if idx > 0 then layer.fullIdx[idx] else 0
@@ -674,14 +717,31 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				-- Tapered ends (exactly 0) still come to a point.
 				return if v > 0 then math.max(v, MIN_BEAM_WIDTH) else 0
 			end
+			local points = table.create(n)
+			for i = 1, n do
+				points[i] = toWorld(pos((i - 1) * 4))
+			end
 			for i = 1, n - 1 do
 				seg += 1
 				local b = getBeam(layer, seg)
 				local o = (i - 1) * 4
-				b.a0.Position = toWorld(pos(o))
-				b.a1.Position = toWorld(pos(o + 4))
-				b.beam.Width0 = width(o)
-				b.beam.Width1 = width(o + 4)
+				local from, to = points[i], points[i + 1]
+				local w0, w1 = width(o), width(o + 4)
+				local span = to - from
+				if (eye or layer.d.flat) and span.Magnitude > 1e-4 then
+					local up = worldRot.UpVector
+					local frame0, wider0, smooth0 = joint(points, n, i, span.Unit, if eye then (eye - from).Unit else up)
+					local frame1, wider1, smooth1 = joint(points, n, i + 1, span.Unit, if eye then (eye - to).Unit else up)
+					b.a0.CFrame, b.a1.CFrame = frame0, frame1
+					b.beam.CurveSize0 = if smooth0 then span.Magnitude / 3 else 0
+					b.beam.CurveSize1 = if smooth1 then span.Magnitude / 3 else 0
+					b.beam.FaceCamera = false
+					w0, w1 = w0 * wider0, w1 * wider1
+				else
+					b.a0.Position, b.a1.Position = from, to
+				end
+				b.beam.Width0 = w0
+				b.beam.Width1 = w1
 				if b.alpha ~= alpha then
 					b.alpha = alpha
 					b.beam.Transparency = NumberSequence.new(1 - (1 - baseT) * alpha)
@@ -910,6 +970,29 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		return CFrame.new(0, 0, 0, x, y, z, math.sqrt(math.max(0, 1 - x * x - y * y - z * z)))
 	end
 
+	-- What a piece carries besides its surface: a Neon copy (Shine, its own light) and a soft Beam (Glow, the editor's bloom).
+	local extrasOf = {}
+	local function dressMesh(layer, part, shown: number)
+		local extras = extrasOf[part]
+		if not extras then
+			extras = { shine = part:FindFirstChild("Shine"), glow = part:FindFirstChild("Glow"), a0 = part:FindFirstChild("Glow0"), a1 = part:FindFirstChild("Glow1") }
+			extrasOf[part] = extras
+		end
+		local size = part.Size
+		local shine, glow = extras.shine, extras.glow
+		if shine then
+			shine.CFrame, shine.Size = part.CFrame, size * SHINE_SCALE
+			shine.Transparency = 1 - (1 - layer.d.shine) * shown
+		end
+		if glow then
+			local long = if layer.d.shape == "Cylinder" then Vector3.xAxis * size.X else Vector3.yAxis * size.Y
+			extras.a0.Position, extras.a1.Position = long * -GLOW_REACH, long * GLOW_REACH
+			local width = (if layer.d.shape == "Cylinder" then size.Y else math.max(size.X, size.Z)) * layer.d.glow
+			glow.Width0, glow.Width1 = width, width
+			glow.Brightness, glow.Enabled = shown, shown > 0.02
+		end
+	end
+
 	local function placeMesh(layer, piece, a)
 		local part = piece.part
 		local nums = decodeFrames(piece)
@@ -958,6 +1041,9 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			part.Transparency = if tiny then 1 else tr
 		else
 			part.Transparency = if tiny then 1 else layer.baseTransparency
+		end
+		if layer.dressed then
+			dressMesh(layer, part, 1 - part.Transparency)
 		end
 	end
 
