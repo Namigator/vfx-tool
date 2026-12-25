@@ -66,7 +66,7 @@ export function renderPage(page: Page, all: readonly Page[], effects: readonly E
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c0e12">
 <title>${esc(page.title)}</title><meta name="description" content="${esc(page.description)}"><link rel="canonical" href="${url}">
 <link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="VFX Kiln"><meta property="og:title" content="${esc(page.heading)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}og-image.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VFX Kiln"><meta property="og:title" content="${esc(page.heading)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}og-image.png?v=2"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(structured).replace(/</g, '\\u003c')}</script>
 <style>${CSS}</style></head><body>
 <header><a class="home" href="index.html">VFX Kiln</a>${all.map(p => `<a href="${p.slug}.html"${p === page ? ' aria-current="page"' : ''}>${esc(p.link)}</a>`).join('')}</header>
