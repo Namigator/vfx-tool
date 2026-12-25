@@ -5,7 +5,7 @@
 DRAFT (P-09), 2026-11-01. The version number and release date are set when the owner tags the release.
 
 ### Editor
-- Ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light, energy): 52 ready-made components and
+- Ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light, energy): 53 ready-made components and
   ready-made presets, each with a few knobs, colour pickers and keyframes.
 - Node graph underneath for full control: groups, breadcrumbs, keyboard shortcuts, curve and gradient editors, and
   compact cards when zoomed out on big graphs.
@@ -19,6 +19,9 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 - Optional AI assistant using your own provider and key, or a model on your own computer.
 - Connect AI: your own AI app (Claude, Cursor, VS Code, Codex and others) builds in the open tab by MCP while you watch.
 - In-editor Feedback form.
+- The first visit opens an effect that is already playing (Paper spell), and the tour starts from it.
+- Library cards show a moving picture of every effect; `?preset=<id>` links open one directly.
+- Website pages for each engine, for AI apps, and a gallery of all effects.
 - Community library: share an effect with the Share button, and open effects other people shared, with moving previews.
 
 ### Export

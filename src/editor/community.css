@@ -1,4 +1,4 @@
-/* The Community tab of the library and the Share dialog. */
+/* The library's picture cards (Presets, Components, Community) and the Share dialog. */
 .sheet-player { width: 100%; background-color: #0b0d12; background-repeat: no-repeat; border-radius: var(--pv2-radius-sm); animation-iteration-count: infinite; }
 @keyframes sheet-x { from { background-position-x: 0; } to { background-position-x: 100%; } }
 @keyframes sheet-y { from { background-position-y: 0; } to { background-position-y: 100%; } }
@@ -7,12 +7,19 @@
   .sheet-player:hover { animation-play-state: running; }
 }
 
-.lib-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+.lib-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100px, calc(50% - 3px)), 1fr)); gap: 6px; }
 .lib-card { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--pv2-border); border-radius: var(--pv2-radius-sm); padding: 6px; content-visibility: auto; contain-intrinsic-size: auto 190px; min-width: 0; }
 .lib-card strong { overflow-wrap: anywhere; }
 .lib-card strong, .lib-card span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .lib-card span { font-size: 12px; overflow-wrap: anywhere; }
 .lib-card button { margin-top: auto; }
+/* A card that is one big button (Presets, Components). */
+.lib-pick { padding: 0; contain-intrinsic-size: auto 118px; }
+.pv2 .lib-pick button { position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 4px; border: 0; background: none; text-align: left; white-space: normal; justify-content: flex-start; align-items: stretch; }
+.pv2 .lib-pick button:hover, .pv2 .lib-pick button:focus-visible { background: var(--pv2-bg-control); }
+.lib-pick strong { font-size: 13px; line-height: 1.25; }
+.lib-pick .lib-pick-action { position: absolute; top: 8px; right: 8px; padding: 1px 7px; border-radius: 999px; background: var(--pv2-accent); color: #0b1020; font-size: 11px; font-weight: 600; opacity: 0; }
+.lib-pick button:hover .lib-pick-action, .lib-pick button:focus-visible .lib-pick-action { opacity: 1; }
 .lib-share { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .lib-share button { flex: none; white-space: nowrap; }
 

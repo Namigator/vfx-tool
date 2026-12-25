@@ -2,17 +2,18 @@
 // Community: effects other people shared (CommunityTab.tsx).
 // Presets open a ready-made effect as a new effect; Components and My Blocks insert into the open effect (one
 // undoable edit, as one Group node); Assets lists the included sprite library and this effect's imported assets
-// (imported ones can be added with Add to effect). Thumbnails are marked pending until visually accepted (12).
+// (imported ones can be added with Add to effect). Presets and Components show moving pictures (tools/library/previews.ts).
 import { spriteUrl } from '../assets/spriteUrl.ts';
 import { memo, useMemo, useState } from 'react';
 import { BUILTIN_SPRITES } from '../assets/builtinSprites.generated.ts';
 import { assetComponent } from '../graph/assetComponent.ts';
 import { COMPONENT_TEMPLATES, insertComponent, type ComponentTemplate } from '../graph/components.ts';
-import { createBlankDocument } from '../graph/fixtures.ts';
+import { presetDocument } from '../graph/presetDocument.ts';
 import { insertUserComponent } from '../graph/userComponents.ts';
 import type { EffectDocumentV2 } from '../model/types.ts';
 import { CommunityTab } from './CommunityTab.tsx';
 import type { Patch } from './history.ts';
+import { LibraryCard } from './LibraryCard.tsx';
 import { useUserComponents } from './userComponentStore.ts';
 
 type Tab = 'presets' | 'components' | 'community' | 'assets' | 'blocks';
@@ -58,8 +59,7 @@ export const LibraryPanel = memo(function LibraryPanel({ document: doc, graphId,
     } catch (e) { setNote(`Could not add ${t.label}: ${e instanceof Error ? e.message : String(e)}`); }
   };
   const openPreset = (t: ComponentTemplate) => {
-    const r = insertComponent({ ...createBlankDocument(), name: t.label }, t, undefined, { group: true });
-    onOpenNew(JSON.stringify({ ...r.doc, name: t.label, id: `effect-${t.id}-${Date.now().toString(36)}` }, null, 2), `Open preset ${t.label}`);
+    onOpenNew(JSON.stringify(presetDocument(t, `effect-${t.id}-${Date.now().toString(36)}`), null, 2), `Open preset ${t.label}`);
     setNote(`Opened ${t.label} as a new effect (undo history starts fresh; Keep or Save as stores named copies).`);
   };
 
@@ -82,11 +82,17 @@ export const LibraryPanel = memo(function LibraryPanel({ document: doc, graphId,
       <input className="lib-search" type="search" placeholder="Search name, element or type…" aria-label="Search the library" value={query} onChange={e => setQuery(e.currentTarget.value)} />
       {note && <p className="pv2-note" role="status" aria-live="polite">{note}</p>}
       <ul className="lib-list" role="tabpanel" aria-label={TABS.find(t => t.id === tab)!.label}>
-        {tab === 'presets' && components.map(c => row(c.id, c.label, `${c.description} · thumbnail pending review`,
-          <button type="button" onClick={() => openPreset(c)} title="Open as a new effect (your current effect is autosaved)">Open</button>))}
+        {(tab === 'presets' || tab === 'components') && components.length > 0 && (
+          <li>
+            <ul className="lib-cards" aria-label={tab === 'presets' ? 'Ready-made effects' : 'Ready-made parts'}>
+              {components.map(c => tab === 'presets'
+                ? <LibraryCard key={c.id} id={c.id} label={c.label} description={c.description} action="Open" hint="Open as a new effect (your current effect is autosaved)" onUse={() => openPreset(c)} />
+                : <LibraryCard key={c.id} id={c.id} label={c.label} description={c.description} action="Add" hint="Insert into this effect as one Group node, wired to Source/Target (undo removes it)" onUse={() => insert(c)} />)}
+            </ul>
+          </li>
+        )}
+        {(tab === 'presets' || tab === 'components') && components.length === 0 && <li className="pv2-muted">Nothing matches “{query.trim()}”.</li>}
         {tab === 'community' && <CommunityTab query={query.trim()} onOpenNew={onOpenNew} onNote={setNote} onShare={onShare} />}
-        {tab === 'components' && components.map(c => row(c.id, c.label, `${family(c.id)} · ${c.knobs.length} knobs`,
-          <button type="button" onClick={() => insert(c)} title="Insert into this effect as one Group node, wired to Source/Target (undo removes it)">Add</button>))}
         {tab === 'blocks' && (blocks.length === 0
           ? <li className="pv2-muted">No saved blocks yet. Select nodes → Group selection → Save as my component.</li>
           : blocks.filter(b => match(b.name, 'block')).map(b => row(b.id, b.name, `saved ${new Date(b.savedAt).toLocaleDateString()} · ${b.controls.length} knobs`,

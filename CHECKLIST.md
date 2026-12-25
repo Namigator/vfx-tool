@@ -36,12 +36,12 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 ## Gate P: publishing, added 2026-10-30 (after A-G)
 - [x] P-01 License chosen for the tool and its exports (and third-party asset licenses listed: assets/sprites provenance) · owner 2026-11-01: proprietary (LICENSE.md); exports free to use in users' games; assets listed in licenses/README.md
 - [x] P-02 Terms / privacy note for the hosted site · PRIVACY.md 2026-11-01: browser storage only; AI requests + feedback leave the device; no logs kept by us (owner: logs not needed); contact = Feedback form
-- [ ] P-03 Public README: what it is, how to run, engine export guides (Roblox, Unity built-in/URP, Godot, Unreal plugin) · README updated 2026-11-01 (52 components, 4 engine import table, assets, privacy); needs a screenshot/clip (P-05) · owner read
+- [ ] P-03 Public README: what it is, how to run, engine export guides · 2026-12-25: moving pictures on top (Paper spell, library, one effect in Unity/Unreal/Godot), links to the site pages · owner read
 - [x] P-04 First-time-user check of the deployed site: open, build from Blank, export to each engine, import it · 2026-11-01 live site (5444ebf): New + Flame jet + 4 exports download [RAN] tools/first-user-check.mjs; downloads import: Godot [SAW] work/godot/Untitled_effect.png, Unreal [SAW] work/unreal/Untitled_effect.png, Roblox roblox-check pass [RAN]; Unity skipped (owner: editor licence expired)
 - [ ] P-05 Landing / store page with a demo clip and screenshots per engine (promo pipeline: F:/Dev2/Promotions)
 - [x] P-06 Pricing / distribution decision · owner 2026-11-01: free for now; money later. Google search: metadata + sitemap added, Search Console verification = owner
 - [x] Discoverability pack: flipbook logo, share card (og-image), llms.txt, JSON-LD (app + FAQ), crawlable fallback text · [SAW] share card + logo render · [RAN] live: llms.txt, og-image, icons, JSON-LD served; editor still loads [SAW] · 2026-11-02
-- [x] First-visit intro: black cover, tool-made sling-ring Portal (tools/build-intro-portal.mjs, density 0.5), editor shows through the ring, then the tutorial opens on a blank effect; click/key skips; once only · [SAW] GPU frames + tutorial, [RAN] ~34 fps with GPU (was 9) · [RAN] live: ~37 fps, tutorial opens · deployed 2026-11-02
+- [x] First-visit intro: black cover, tool-made sling-ring Portal (tools/build-intro-portal.mjs, density 0.5), editor shows through the ring, then the tutorial opens on the Paper spell, already playing (was a blank effect until 2026-12-25); click/key skips; once only · [SAW] GPU frames + tutorial, [RAN] ~34 fps with GPU (was 9) · [RAN] live: ~37 fps, tutorial opens · deployed 2026-11-02
   - Sling-ring look (2026-11-02): sparkler head, close flare + ignition, vortex-swirled spark band with trails, flung embers, outer counter band, sparks shed on the widening edge, tight bloom · [SAW] headless GPU live frames work/intro-portal/after-live.png + before-after.png · owner not yet seen
 - [x] P-07 Support contact · owner 2026-11-01: the in-editor Feedback form (Web3Forms -> owner inbox) is the support channel; linked from README and PRIVACY.md
 - [ ] P-08 Roblox store items · 2026-11-01 [RAN] toolbox API: Arcane Bloom, Inferno and both Free packs all visible (appeals cleared); Storm/Frost/Shadow never listed ("Seller does not meet marketplace publishing requirements") · owner: Creator Dashboard
@@ -189,3 +189,15 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [ ] A real AI (Claude) builds an effect through it · untested (Claude Code login on this PC had expired)
 - [ ] Claude Desktop file, Cursor, VS Code and Codex buttons · untested in those apps (file passes the official validator; Codex accepts the line)
 - [x] On the live site, helper installed from it by npx; browser question refused, then allowed · [RAN] node tools/connect-ai-check.mjs https://demo.xpo.dev/avi/vfx-tool/index.html https://demo.xpo.dev/avi/vfx-tool/mcp.tgz · 2026-12-25
+
+## Getting found (2026-12-25)
+- [x] First visit opens the Paper spell already playing, tour card beside it, desktop and phone · [SAW] headless Chrome, production build · 2026-12-25
+- [x] Library cards show moving pictures of all 53 effects · [SAW] contact sheet and editor · 2026-12-25
+- [x] Pressing a picture, or a `?preset=<id>` link, opens the effect and it keeps playing · [RAN] headless Chrome (sound not heard) · 2026-12-25
+- [x] Site pages: all effects, Roblox, Unity, Godot, Unreal, AI apps; every link and picture loads, fits a phone · [SAW] three pages, [RAN] all six · 2026-12-25
+- [x] Share picture (og-image.png) shows the Paper spell · [SAW] · 2026-12-25
+- [x] Search box on the all-effects page · [RAN] headless Chrome: fire, two words, nonsense, cleared · 2026-12-25
+- [ ] Site pages live, listed by Google and Bing · not deployed; after the push run `npm run announce -- --send` (needs owner's OK)
+- [ ] GitHub description and topics corrected · needs owner's OK
+- [ ] Posts (drafts: work/launch/posts.md) · owner posts them
+- [ ] MCP registry listing · needs a GitHub release with vfx-studio.mcpb and the owner's sign-in

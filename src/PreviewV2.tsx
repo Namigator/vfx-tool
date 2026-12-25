@@ -15,7 +15,9 @@ import { convertLegacyRecipe, formatMigrationReport } from './model/migrate.ts';
 import { createRecipe, parseRecipe, validateRecipe } from './core/recipe.ts';
 import { FAMILIES, type Recipe } from './core/types.ts';
 import { compilePathPreview } from './graph/toPaths.ts';
+import { COMPONENT_TEMPLATES } from './graph/components.ts';
 import { createBlankDocument, createF01Document, createForcesDemoDocument } from './graph/fixtures.ts';
+import { presetDocument } from './graph/presetDocument.ts';
 import { TexturePanel } from './editor/TexturePanel.tsx';
 import { LibraryPanel } from './editor/LibraryPanel.tsx';
 import { ExportMediaDialog } from './editor/ExportMediaDialog.tsx';
@@ -51,6 +53,7 @@ import GraphCanvas from './editor/GraphCanvas.tsx';
 import NodeInspector from './editor/NodeInspector.tsx';
 import AiPanel from './editor/AiPanel.tsx';
 import portalText from './intro/portal.vfx.json?raw';
+import firstEffectText from './intro/first-effect.vfx.json?raw';
 import { useSoundPlayback } from './editor/useSoundPlayback.ts';
 import { exportPack, stagePack, storePackFiles, type StagedPack } from './editor/packFiles.ts';
 import './preview-v2.css';
@@ -109,6 +112,9 @@ function isTextTarget(t: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
+/** Where the first visit's effect starts, so the pages are already flying when the editor appears. */
+const FIRST_EFFECT_TICK = 150;
+
 export default function PreviewV2() {
   const hostRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -121,6 +127,8 @@ export default function PreviewV2() {
   /** First visit (with or without the intro): the tutorial opens once the editor is showing. */
   const tourFirstRef = useRef(false);
   const portalRef = useRef<EffectDocumentV2 | null>(null);
+  /** `?preset=<id>` (the website's effect pages): that Library effect opens, already playing. */
+  const linkedPresetRef = useRef(false);
   if (historyRef.current === null) {
     const q = new URLSearchParams(window.location.search), demo = q.get('demo');
     // Demo/doc URLs win; otherwise the last local draft (if it still validates), else the F01 fixture.
@@ -131,16 +139,19 @@ export default function PreviewV2() {
       if (r?.recoveredFrom) recoveredFromRef.current = r.recoveredFrom;
       return r?.value ?? null;
     };
-    const saved = demo ? null : draft();
+    const linked = COMPONENT_TEMPLATES.find(t => t.id === q.get('preset'));
+    linkedPresetRef.current = linked !== undefined;
+    const saved = demo || linked ? null : draft();
     const first = !openedByAgent() && shouldShowIntro(typeof localStorage === 'undefined' ? undefined : localStorage, window.location.search, saved !== null);
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const portal = () => { try { const v = validateDocument(JSON.parse(portalText), { registry: createRegistry() }); return v.ok ? v.value : null; } catch { return null; } };
+    const included = (text: string) => { try { const v = validateDocument(JSON.parse(text), { registry: createRegistry() }); return v.ok ? v.value : null; } catch { return null; } };
+    const portal = () => included(portalText), firstEffect = () => included(firstEffectText);
     portalRef.current = first && !reduced ? portal() : null;
     introRef.current = portalRef.current !== null;
     tourFirstRef.current = first;
-    // First run: a blank effect behind the Portal intro (none with reduced motion), then the tutorial; otherwise the
-    // draft, else a blank effect and the Library offers the presets.
-    historyRef.current = new DocumentHistory(demo === 'lightning' ? createLightningAudioDemoDocument() : demo === 'forces' ? createForcesDemoDocument() : first ? createBlankDocument() : saved ?? createBlankDocument());
+    // First run: an effect that is already playing behind the Portal intro (no intro with reduced motion), then the
+    // tutorial; otherwise the draft, else a blank effect and the Library offers the presets.
+    historyRef.current = new DocumentHistory(linked ? presetDocument(linked, `effect-${linked.id}-${Date.now().toString(36)}`) : demo === 'lightning' ? createLightningAudioDemoDocument() : demo === 'forces' ? createForcesDemoDocument() : (first ? firstEffect() : saved) ?? createBlankDocument());
   }
   const [doc, setDoc] = useState<EffectDocumentV2>(() => historyRef.current!.snapshot());
   const [text, setText] = useState(() => toText(doc));
@@ -171,6 +182,15 @@ export default function PreviewV2() {
   const seedOffsetRef = useRef(0);
   const [timeline, setTimeline] = useState<TimelineInfo>({ markers: [], windows: new Map() });
   const onLoopRef = useRef<() => void>(() => {});
+  const startSoundRef = useRef<(tick: number) => void>(() => {});
+  const playOnLoop = useCallback(() => {
+    const v = viewportRef.current;
+    if (!v) return;
+    v.setLoop(true);
+    setLooping(true);
+    v.play();
+    startSoundRef.current(v.currentTick);
+  }, []);
   const [lightBg, setLightBg] = useState(false);
   const [grid, setGrid] = useState(true);
   /** 06 Solo: preview-only mask of soloed nodes (never saved in the effect). */
@@ -269,7 +289,15 @@ export default function PreviewV2() {
     // compiles again when they arrive.
     const needSounds = hasRootAudio(d) ? soundsUsed(d).filter(id => !samplesRef.current.has(id)) : [];
     if (needSounds.length) {
-      void loadSounds(needSounds).then(m => { for (const [k, v] of m) samplesRef.current.set(k, v); if (lastAuthoredRef.current === authored) compileRef.current?.(authored); })
+      void loadSounds(needSounds)
+        .then(m => {
+          for (const [k, v] of m) samplesRef.current.set(k, v);
+          if (lastAuthoredRef.current !== authored) return;
+          // Compiling leaves the effect paused at the start; one that was already playing starts again, now with its sound.
+          const playing = viewportRef.current?.isPlaying === true;
+          compileRef.current?.(authored);
+          if (playing) { viewportRef.current?.play(); startSoundRef.current(0); }
+        })
         .catch(e => setDiagnostics(prev => [...prev, { code: 'MISSING_REFERENCE', severity: 'warning', message: `Sound library could not load: ${e instanceof Error ? e.message : String(e)}` }]));
       visualOptions.audioHandled = true;
     } else if (hasRootAudio(d)) {
@@ -351,7 +379,9 @@ export default function PreviewV2() {
       if (newSeed) { seedOffsetRef.current++; compile(historyRef.current!.snapshot()); viewportRef.current?.play(); }
       if (syncSound && audioRef.current) void playSound(0);
     };
-  }, [syncSound, playSound, newSeed, compile]);
+    // Browsers refuse sound until the visitor has pressed something on the page.
+    startSoundRef.current = tick => { if (syncSound && audioRef.current && speed === 1 && navigator.userActivation?.hasBeenActive) void playSound(tick); };
+  }, [syncSound, speed, playSound, newSeed, compile]);
 
   // Autosave: mirror every committed document to local storage (debounced); status is announced politely.
   const [saveStatus, setSaveStatus] = useState('');
@@ -616,7 +646,7 @@ export default function PreviewV2() {
     keep: d => { const r = saveToShelf(projectsRef.current, d); if (r.ok) setShelf(r.entries); return r; },
     changed: () => {
       clearTimeout(agentPlayRef.current);
-      agentPlayRef.current = window.setTimeout(() => { const v = viewportRef.current; if (!v || !lastGoodRef.current) return; v.setLoop(true); setLooping(true); v.play(); }, 600);
+      agentPlayRef.current = window.setTimeout(() => { if (lastGoodRef.current) playOnLoop(); }, 600);
     },
   });
   introFinishRef.current = () => {
@@ -651,6 +681,15 @@ export default function PreviewV2() {
     }
     // Diagnostics are still produced without WebGL; the graph canvas stays usable.
     compile(historyRef.current!.snapshot());
+    if (linkedPresetRef.current) {
+      playOnLoop();
+      // Reloading then keeps the visitor's own changes instead of opening the untouched effect again.
+      history.replaceState(null, '', location.pathname);
+    }
+    if (tourFirstRef.current && vp) {
+      vp.seek(FIRST_EFFECT_TICK);
+      if (!reducedEffects) playOnLoop();
+    }
     const initialTick = Number(new URLSearchParams(window.location.search).get('tick'));
     if (Number.isInteger(initialTick) && initialTick > 0) vp?.seek(initialTick);
     return () => {
@@ -804,7 +843,7 @@ export default function PreviewV2() {
         // Bundle assets of a served document sit beside it (e.g. work/mcp/assets/ for MCP documents).
         try { const d = JSON.parse(t) as { assets?: { sha256: string; source: { kind: string; path?: string } }[] }; const base = new URL(url, location.href); for (const x of d.assets ?? []) if (x.source.kind === 'bundle' && x.source.path && !hasAssetUrl(x.sha256)) registerAssetUrl(x.sha256, new URL(x.source.path, base).href); } catch { /* replace() reports invalid JSON */ }
         // ?autoplay=1 (review links): start playing on loop as soon as the document is in.
-        if (replace(t, `Load ${url}`) && new URLSearchParams(window.location.search).get('autoplay') === '1') setTimeout(() => { const v = viewportRef.current; if (!v) return; v.setLoop(true); setLooping(true); v.play(); }, 0);
+        if (replace(t, `Load ${url}`) && new URLSearchParams(window.location.search).get('autoplay') === '1') setTimeout(playOnLoop, 0);
       })
       .catch(e => { setJsonErrors([{ code: 'MISSING_REFERENCE', severity: 'error', message: `Could not load ${url}: ${e instanceof Error ? e.message : String(e)}` }]); });
   }, [replace]);
@@ -854,7 +893,7 @@ export default function PreviewV2() {
     ? timeline.markers.map((m, i) => <span key={i} className={`pv2-mark pv2-mark-${m.kind}`} style={{ left: `${(100 * m.tick) / frame.durationTicks}%` }} />)
     : null, [timeline.markers, frame.durationTicks]);
   const libraryOpenNewRef = useRef<(t: string, label: string) => void>(() => {});
-  libraryOpenNewRef.current = (t, label) => { setShelfPick(''); replace(t, label); if (phone) setMtab('preview'); };
+  libraryOpenNewRef.current = (t, label) => { setShelfPick(''); if (replace(t, label)) playOnLoop(); if (phone) setMtab('preview'); };
   const libraryCloseRef = useRef<() => void>(() => {});
   libraryCloseRef.current = () => (phone ? setMtab('preview') : setLibraryOpen(false));
   const onLibraryOpenNew = useCallback((t: string, label: string) => libraryOpenNewRef.current(t, label), []);
@@ -1010,9 +1049,9 @@ export default function PreviewV2() {
         replace(t, `Open ${f.name}`);
       }); }} />
       {tutorialOpen && <Tutorial onClose={() => setTutorialOpen(false)} steps={[
-        { title: 'Welcome to VFX Studio', body: 'You build effects (fire, lightning, spells) by stacking ready-made parts and turning their knobs. Underneath, every part is a node graph you can open and change. This tour shows where everything is. Use Next (or →), Back (←), and Esc to leave at any time.',
+        { title: 'Welcome to VFX Studio', target: '.pv2-host', body: 'This spell is yours to change. You build effects like it by stacking ready-made parts and turning their knobs, then export them to your game. Next (→) shows you around; Close (Esc) lets you play right away.',
           prepare: () => { setLayout('split'); setLibraryOpen(true); setRightOpen(true); setGraphOpen(true); } },
-        { title: 'The Library', target: '.lib-root', body: 'Presets open a complete effect. Components add one ready-made part (a lightning strike, a flame jet, an impact) to the effect you have open: press "Add to effect". Search by name or element. Try adding "Lightning strike" after the tour.',
+        { title: 'The Library', target: '.lib-root', body: 'Presets open a complete effect. Components add one ready-made part (a lightning strike, a flame jet, an impact) to the effect you have open. Press a picture to use it. Search by name or element.',
           prepare: () => { setLayout('split'); setLibraryOpen(true); } },
         { title: 'The 3D view', target: '.pv2-host', body: 'Drag to orbit, right-drag to pan, scroll to zoom. The green marker is the Source (where the effect starts, e.g. the caster) and the orange one is the Target (where it goes). Change their X/Y/Z positions under Controls → Source & Target.' },
         { title: 'View options', target: '.pv2-view-overlay', body: 'View ▾ switches glow, the grid, a light arena and preview quality. None of these change the effect itself. The ⤢ button fills the screen with the 3D view.' },
@@ -1025,7 +1064,7 @@ export default function PreviewV2() {
         { title: 'Adding nodes', target: '.gc-add', body: 'Pick a node type here, grouped by role. Hover an entry, or pick it, to read what it does, then press Add and connect it. Right-click a node for duplicate, delete, group and more.' },
         { title: 'Focus on what you are doing', target: '.pv2-segmented', body: 'Split shows everything. Graph gives the graph the whole centre (with a small floating preview) while the inspector stays for editing nodes. Preview gives the 3D view the whole centre. Ctrl+Space does the same for the panel under the mouse. Drag the borders between panels to resize them; drag a border all the way to hide a panel.' },
         { title: 'Save and export', target: '.pv2-topbar-menus', body: 'Keep stores the effect in this browser (Projects), Save .json downloads it, Open loads one. Export makes a sprite sheet, GIF or video, a Roblox model, or an Unreal package.' },
-        { title: 'That is the tour', body: 'Quick start: Library → Components → add "Lightning strike", press Space, then change Target under Controls → Source & Target and turn the Branches and Jaggedness knobs. Press Tutorial in the top bar any time to see this again.' },
+        { title: 'That is the tour', body: 'Start here: under Controls, change Magic colour and Paper bend and watch the spell follow. Then press a picture in the Library to open another effect. Press Tutorial in the top bar any time to see this again.' },
       ]} />}
       <main className="pv2-main">
         <SplitPane

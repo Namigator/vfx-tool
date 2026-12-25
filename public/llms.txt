@@ -8,12 +8,23 @@
 
 ## What it does
 
-- 52 ready-made components across ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light, energy). Each has a few friendly knobs, colour pickers and keyframes.
+- 53 ready-made components across ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light, energy). Each has a few friendly knobs, colour pickers and keyframes.
 - A node graph underneath for full control, a deterministic 60 Hz particle and path simulation, and a Three.js preview with glow.
 - One effect, four engines: Roblox (a model plus an EffectPlayer module with an aiming API), Unreal Engine 5 (Niagara system via the bundled importer plugin), Unity 6 (a prefab via the bundled importer) and Godot 4 (a .tscn scene). Each engine package includes a report.md listing what it approximates.
 - Media export: sprite sheets, PNG sequences, GIF and MP4. Portable .vfxpack files.
 - Layered sound in the editor (208 CC0 samples).
 - A built-in AI assistant panel that can edit the effect for you.
+
+## Pages
+
+- [All effects](https://demo.xpo.dev/avi/vfx-tool/effects.html): every ready-made effect with a moving picture; each opens in the editor
+- [Roblox VFX maker](https://demo.xpo.dev/avi/vfx-tool/roblox-vfx-maker.html): from an effect to Roblox Studio, with the play script
+- [Unity VFX maker](https://demo.xpo.dev/avi/vfx-tool/unity-vfx-maker.html): import as a prefab with Particle Systems
+- [Godot VFX maker](https://demo.xpo.dev/avi/vfx-tool/godot-vfx-maker.html): export a .tscn scene for Godot 4
+- [Unreal Niagara effect maker](https://demo.xpo.dev/avi/vfx-tool/unreal-niagara-vfx-maker.html): import as a Niagara System
+- [Make effects with an AI (MCP)](https://demo.xpo.dev/avi/vfx-tool/ai-vfx-mcp.html): connect Claude, Cursor, VS Code or Codex
+
+Open one effect directly: https://demo.xpo.dev/avi/vfx-tool/index.html?preset=fire-jet (the effect ids are in the components reference below).
 
 ## For AI agents (MCP)
 

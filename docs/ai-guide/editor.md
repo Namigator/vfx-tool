@@ -56,9 +56,10 @@ offered as a download, never discarded. If another tab changed the same effect, 
 
 ## Library (left, resizable/collapsible)
 
-Sections: **Presets** (whole effects: *Open* as a new effect), **Components** (ready layers: *Add* inserts one
+Sections: **Presets** (whole effects: press one to open it as a new effect, playing), **Components** (ready layers: press one to add it as a
 Group wired to Source/Target), **Assets** (the sprite library and imports) and **My Blocks** (groups you saved).
-The search box matches name, element or type ("fire", "impact", "beam").
+Every card shows a small moving picture of its effect. The search box matches name, element or type ("fire", "impact", "beam").
+A link ending in `?preset=<component id>` opens that effect straight away, for example `index.html?preset=fire-jet`.
 [`vfx_list_components`, `vfx_add_component`, `vfx_new_document { component }`]
 
 ## 3D preview and transport

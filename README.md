@@ -1,19 +1,46 @@
-# VFX Studio
+# VFX Studio: make game effects in your browser
 
-A browser tool for building game visual effects (spells, elements, impacts) as editable node graphs, and exporting
-them to game engines.
+[![Pages of paper spiralling up in golden light, made in VFX Studio](docs/pictures/paper-spell.webp)](https://demo.xpo.dev/avi/vfx-tool/)
 
-**Try it:** https://demo.xpo.dev/avi/vfx-tool/
+### [▶ Open the editor](https://demo.xpo.dev/avi/vfx-tool/) (free, no account, nothing to install)
+
+Start from one of 53 ready-made effects, change its colour, size and speed with a few knobs, and export it to **Roblox**,
+**Unity**, **Unreal Engine** or **Godot**. You can also let your own AI app build it for you.
+
+[![Eight of the ready-made effects: fire, lightning, ice, light, tornado, charge-up, poison and a helix beam](docs/pictures/library.webp)](https://demo.xpo.dev/avi/vfx-tool/effects.html)
+
+[See all 53 effects moving](https://demo.xpo.dev/avi/vfx-tool/effects.html). Each one opens in the editor, already playing.
+
+## One effect, three engines
+
+![One sheet of paper bending as it flies, recorded in Unity, Unreal Engine and Godot side by side](docs/pictures/same-effect-three-engines.webp)
+
+Recorded inside each engine from one VFX Studio effect. How to get yours there:
+[Roblox](https://demo.xpo.dev/avi/vfx-tool/roblox-vfx-maker.html) · [Unity](https://demo.xpo.dev/avi/vfx-tool/unity-vfx-maker.html) ·
+[Unreal](https://demo.xpo.dev/avi/vfx-tool/unreal-niagara-vfx-maker.html) · [Godot](https://demo.xpo.dev/avi/vfx-tool/godot-vfx-maker.html)
+
+## What is in it
 
 - 53 ready-made components across ten elements (fire, lightning, water, ice, earth, wind, poison, shadow, light,
   energy), each with a few friendly knobs, colour pickers and keyframes.
 - A node graph underneath for full control, a deterministic 60 Hz simulation and a Three.js preview with glow.
+- Paper, cloth and your own 3D models can fly along paths, bend and wear pictures.
 - Exports: portable `.vfxpack`, sprite sheets / PNG sequences / GIF / MP4, and engine packages for Roblox (models
   with an aiming API), Unreal Engine 5 (Niagara, via the bundled importer plugin), Godot 4 (a scene) and Unity 6
   (a prefab, via the bundled importer). Each engine package has a `report.md` listing what it approximates or leaves out.
 - Sounds: effects can carry layered sound in the editor (208 CC0 samples included); engine exports and video do not
   include sound yet.
 - An MCP server so AI agents can do everything the editor can, with a written guide for them.
+
+## Let your AI make the effect
+
+In Claude Code, run this once and then ask for "a blue fireball in VFX Studio":
+
+```bash
+claude mcp add -s user vfx-studio npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz
+```
+
+For Claude Desktop, Cursor, VS Code or Codex, press **Connect AI** in the editor. [How it works](https://demo.xpo.dev/avi/vfx-tool/ai-vfx-mcp.html).
 
 ## Run it locally
 
