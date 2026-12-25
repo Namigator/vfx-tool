@@ -198,9 +198,10 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Share picture (og-image.png) shows the Paper spell · [SAW] · 2026-12-25
 - [x] Search box on the all-effects page · [RAN] headless Chrome: fire, two words, nonsense, cleared · 2026-12-25
 - [x] Live: opening effect, `?preset=` link, effects page with search, six pages, GitHub page with pictures · [SAW] demo.xpo.dev and github.com · 2026-12-25
-- [ ] New pages listed by Google and Bing · Bing not told yet: `npm run announce -- --send` (needs owner's OK)
-- [x] Support button (Ko-fi): editor top bar, File menu on phones, site pages, GitHub page · [SAW] headless Chrome · 2026-12-25
+- [ ] New pages listed by Google and Bing · Bing told 2026-12-25 ([RAN] IndexNow answered 202, received); not seen in results yet, look again 2027-01-08
+- [x] Support button (Ko-fi): editor top bar, File menu on phones, site pages, GitHub page · [SAW] headless Chrome · live, pressed on demo.xpo.dev [RAN] · 2026-12-25
+- [x] GitHub's own Sponsor button, links to Ko-fi · [SAW] github.com, signed out · 2026-12-25
 - [ ] The Ko-fi page can take a tip · [SAW] tip form with one time and monthly, $5 · 2026-12-25 · no payment made yet
-- [ ] GitHub description and topics corrected · needs owner's OK
+- [x] GitHub description and topics corrected · [RAN] read back from GitHub · 2026-12-25
 - [ ] Posts (drafts: work/launch/posts.md) · owner posts them
 - [ ] MCP registry listing · needs a GitHub release with vfx-studio.mcpb and the owner's sign-in
