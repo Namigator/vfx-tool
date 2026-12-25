@@ -1,4 +1,4 @@
-// VFX Studio -> Unity export data (effect.unity.json), read with JsonUtility.
+// VFX Kiln -> Unity export data (effect.unity.json), read with JsonUtility.
 // Mirrors src/export/unity/types.ts in the VFX-Tool repo: metres, seconds, 60 ticks per second, Unity axes
 // (Z already mirrored by the exporter), sparse step tracks as parallel tick/value arrays, vectors as float[3].
 using System;
@@ -151,7 +151,7 @@ namespace VfxStudio
         public static VfxEffectData Parse(string json)
         {
             var d = JsonUtility.FromJson<VfxEffectData>(json);
-            if (d == null || d.format != "vfx-studio-unity") throw new Exception("Not a VFX Studio Unity export (format must be vfx-studio-unity).");
+            if (d == null || d.format != "vfx-studio-unity") throw new Exception("Not a VFX Kiln Unity export (format must be vfx-studio-unity).");
             if (d.version > 1) Debug.LogWarning($"[VfxStudio] effect version {d.version} is newer than this importer (1); some features may be missing.");
             d.shakes ??= new VfxShakeData[0]; d.flashes ??= new VfxFlashData[0]; d.emitters ??= new VfxEmitterData[0]; d.lights ??= new VfxLightData[0]; d.ribbons ??= new VfxRibbonData[0]; d.bodies ??= new VfxBodyData[0];
             if (d.ticksPerSecond <= 0) d.ticksPerSecond = 60;

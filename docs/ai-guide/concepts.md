@@ -1,4 +1,4 @@
-# Concepts: how VFX Studio thinks
+# Concepts: how VFX Kiln thinks
 
 Read this first. Everything else in the guide assumes these ideas. Exact node and parameter details live in
 [reference/nodes.md](reference/nodes.md); this chapter explains how the pieces fit.

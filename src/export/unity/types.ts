@@ -3,7 +3,7 @@
 // Shaped for Unity's JsonUtility (the importer needs no JSON package): plain objects, no tuples or unions, fixed-size
 // vectors as float arrays, per-key data as parallel arrays, booleans as flags. Missing fields read as 0/""/false.
 //
-// Units and axes: metres, seconds. VFX Studio is right-handed +Y up; Unity is LEFT-handed +Y up (+Z forward). The
+// Units and axes: metres, seconds. VFX Kiln is right-handed +Y up; Unity is LEFT-handed +Y up (+Z forward). The
 // export mirrors Z: unity = (x, y, -z), the same flip glTF importers use. Positions, directions and accelerations are
 // converted; a signed swirl (vortex) keeps its numeric sign, so a mirrored spin may need flipping by hand (reported).
 // Ticks are 60 per second, like the editor. The prefab origin is the Source anchor (same as the Godot export), so

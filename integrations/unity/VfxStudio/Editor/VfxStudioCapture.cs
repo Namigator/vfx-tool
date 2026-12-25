@@ -1,4 +1,4 @@
-// Headless check/capture for VFX Studio prefabs: imports a package, plays it on a fixed 60 Hz clock (particles
+// Headless check/capture for VFX Kiln prefabs: imports a package, plays it on a fixed 60 Hz clock (particles
 // simulated tick by tick through VfxStudioEffect.Advance) and renders chosen ticks to PNG with an auto-framed camera.
 // Unity -batchmode -quit -projectPath <p> -executeMethod VfxStudio.EditorTools.VfxStudioCapture.ImportAndCaptureCli
 //   -vfxPackage <dir> -vfxOut <dir> [-vfxTicks 30,60,90] [-vfxSize 960x540] [-vfxYaw 0] [-vfxPitch 15] [-vfxZoom 1]
@@ -118,12 +118,12 @@ namespace VfxStudio.EditorTools
             cam.fieldOfView = 40f; cam.nearClipPlane = 0.05f; cam.farClipPlane = 500f; cam.allowHDR = true;
             float radius = Mathf.Max(0.5f, b.extents.magnitude);
             float dist = radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 0.9f / Mathf.Max(0.1f, zoom);
-            // VFX Studio's default view looks from +Z; Unity's Z is mirrored, so the same view is from -Z.
+            // VFX Kiln's default view looks from +Z; Unity's Z is mirrored, so the same view is from -Z.
             var look = Quaternion.Euler(pitch, yaw, 0f);
             cam.transform.position = b.center + look * new Vector3(0f, 0f, -dist);
             cam.transform.rotation = look;
             // Optional fixed camera "px,py,pz,tx,ty,tz,fov" in Unity world metres (floor at y=0, Source anchor above the
-            // origin) to match a VFX Studio view: tool point (x,y,z) -> (x - sourceX, y, -(z - sourceZ)); fov vertical.
+            // origin) to match a VFX Kiln view: tool point (x,y,z) -> (x - sourceX, y, -(z - sourceZ)); fov vertical.
             if (camArg != null)
             {
                 var c = camArg.Split(',').Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();

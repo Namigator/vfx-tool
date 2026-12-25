@@ -128,7 +128,7 @@ test('saved names stay inside the folder and are never programs', () => {
   assert.equal(existsSync(join(dir, 'ok.png')), false, 'nothing is written when one name is refused');
   assert.throws(() => readFile(join(dir, 'x.env')), /Only these files/);
   assert.equal(defaultFolder(dir, homedir()).startsWith(join(homedir(), 'AppData')), false);
-  assert.equal(defaultFolder(homedir(), homedir()), join(homedir(), 'Downloads', 'vfx-studio'));
+  assert.equal(defaultFolder(homedir(), homedir()), join(homedir(), 'Downloads', 'vfx-kiln'));
 });
 
 test('only the editor\'s site with this run\'s key gets through', async t => {
@@ -189,8 +189,8 @@ test('install instructions: typed lines survive every shell; links and settings 
   const ways = installWays(), by = (id: string) => ways.find(w => w.id === id)!;
   // PowerShell drops "--" and Git Bash rewrites "/c": both broke the first version of these lines.
   for (const id of ['claude-code', 'codex']) assert.doesNotMatch(by(id).copy!, / -- | \/c | -y |["'$&|]/, id);
-  assert.match(by('claude-code').copy!, /^claude mcp add -s user vfx-studio npx https:\/\/\S+\/mcp\.tgz$/);
-  const server = JSON.parse(by('other').copy!).mcpServers['vfx-studio'];
+  assert.match(by('claude-code').copy!, /^claude mcp add -s user vfx-kiln npx https:\/\/\S+\/mcp\.tgz$/);
+  const server = JSON.parse(by('other').copy!).mcpServers['vfx-kiln'];
   assert.deepEqual(JSON.parse(atob(new URL(by('cursor').link!.href).searchParams.get('config')!)), server);
-  assert.deepEqual(JSON.parse(decodeURIComponent(by('vscode').link!.href.split('?')[1])), { name: 'vfx-studio', ...server });
+  assert.deepEqual(JSON.parse(decodeURIComponent(by('vscode').link!.href.split('?')[1])), { name: 'vfx-kiln', ...server });
 });

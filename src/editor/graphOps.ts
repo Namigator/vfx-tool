@@ -58,10 +58,10 @@ export function copySelection(doc: EffectDocumentV2, graphId: string, ids: reado
 /** Parses clipboard text; anything that is not a selection payload is refused with a reason. */
 export function parseClipboard(text: string): { ok: true; value: ClipboardSelection } | { ok: false; message: string } {
   let v: unknown;
-  try { v = JSON.parse(text); } catch { return { ok: false, message: 'The clipboard does not hold VFX Studio nodes.' }; }
+  try { v = JSON.parse(text); } catch { return { ok: false, message: 'The clipboard does not hold VFX Kiln nodes.' }; }
   const s = v as Partial<ClipboardSelection>;
   if (!s || s.format !== CLIPBOARD_FORMAT || s.version !== 1 || !Array.isArray(s.nodes) || !Array.isArray(s.edges) || !Array.isArray(s.groups) || !Array.isArray(s.assets) || typeof s.layout !== 'object')
-    return { ok: false, message: 'The clipboard does not hold VFX Studio nodes (or holds them in an unknown version).' };
+    return { ok: false, message: 'The clipboard does not hold VFX Kiln nodes (or holds them in an unknown version).' };
   return { ok: true, value: s as ClipboardSelection };
 }
 

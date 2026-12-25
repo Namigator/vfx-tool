@@ -1,4 +1,4 @@
-// Headless Unity check of a VFX Studio Unity export package: node tools/unity-check.mjs <package-dir> [ticks=30,60,90] [yaw=0] [pitch=15] [zoom=1]
+// Headless Unity check of a VFX Kiln Unity export package: node tools/unity-check.mjs <package-dir> [ticks=30,60,90] [yaw=0] [pitch=15] [zoom=1]
 // Syncs integrations/unity/VfxStudio into the test project's Assets/VfxStudio, runs Unity in batch mode (with the GPU:
 // no -nographics) to import the package into a prefab and render the chosen ticks to PNG, and prints the frame paths.
 // Env: VFX_UNITY_EXE (default F:/tools/Unity/6000.6.4f1/Editor/Unity.exe), VFX_UNITY_PROJECT (default F:/Dev2/UnityVFXLab,

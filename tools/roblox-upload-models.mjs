@@ -40,7 +40,7 @@ for (const f of files) {
   const form = new FormData();
   const request = existing
     ? { assetId: String(existing) }
-    : { assetType: 'Model', displayName: (nameOpt ?? nameOf(f)).slice(0, 50), description: descOpt ?? 'VFX effect made with VFX Studio. Insert it, enable the Demo script and press Play.', creationContext: { creator } };
+    : { assetType: 'Model', displayName: (nameOpt ?? nameOf(f)).slice(0, 50), description: descOpt ?? 'VFX effect made with VFX Kiln. Insert it, enable the Demo script and press Play.', creationContext: { creator } };
   form.append('request', JSON.stringify(request));
   form.append('fileContent', new Blob([readFileSync(f)], { type: 'model/x-rbxm' }), b);
   const url = existing ? `https://apis.roblox.com/assets/v1/assets/${existing}` : 'https://apis.roblox.com/assets/v1/assets';

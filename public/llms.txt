@@ -1,4 +1,4 @@
-# VFX Studio
+# VFX Kiln
 
 > Free browser tool for making game visual effects (spells, fire, lightning, water, ice, magic, impacts) and exporting them to Roblox, Unreal Engine 5 (Niagara), Unity 6 and Godot 4. It ships an MCP server with 60 tools, so AI agents such as Claude, ChatGPT/Codex, Gemini or Cursor can build, render, look at and export effects themselves.
 
@@ -23,6 +23,7 @@
 - [Godot VFX maker](https://demo.xpo.dev/avi/vfx-tool/godot-vfx-maker.html): export a .tscn scene for Godot 4
 - [Unreal Niagara effect maker](https://demo.xpo.dev/avi/vfx-tool/unreal-niagara-vfx-maker.html): import as a Niagara System
 - [Make effects with an AI (MCP)](https://demo.xpo.dev/avi/vfx-tool/ai-vfx-mcp.html): connect Claude, Cursor, VS Code or Codex
+- [VFX Kiln, EmberGen or Blender?](https://demo.xpo.dev/avi/vfx-tool/vfx-tools-compared.html): what each is best at, price and exports
 
 Open one effect directly: https://demo.xpo.dev/avi/vfx-tool/index.html?preset=fire-jet (the effect ids are in the components reference below).
 
@@ -30,7 +31,7 @@ Open one effect directly: https://demo.xpo.dev/avi/vfx-tool/index.html?preset=fi
 
 The `vfx` MCP server exposes every editor action as a `vfx_*` tool: documents, nodes, knobs, components, keyframes, imports, compile, and export to all four engines. `vfx_render_frames` and `vfx_contact_sheet` render frames headlessly so the agent can see what it built, and `vfx_compare_images` checks it against a reference. `vfx_guide` serves a written guide on making effects look good.
 
-Quickest setup (needs Node.js, no account): `claude mcp add -s user vfx-studio npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz`, or the same `npx` command in any MCP client. The first tool call opens the editor in the user's browser and the tools work on the effect open there. Details: [Connect your own AI](https://github.com/Namigator/vfx-tool/blob/main/docs/connect-ai.md).
+Quickest setup (needs Node.js, no account): `claude mcp add -s user vfx-kiln npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz`, or the same `npx` command in any MCP client. The first tool call opens the editor in the user's browser and the tools work on the effect open there. Details: [Connect your own AI](https://github.com/Namigator/vfx-tool/blob/main/docs/connect-ai.md).
 
 For work without a browser window: clone the repository, run `pnpm install`, and the repository's `.mcp.json` registers the server (`mcp/vfx-mcp-reload.mjs`) for Claude Code and other MCP clients.
 

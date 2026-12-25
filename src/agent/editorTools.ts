@@ -137,7 +137,7 @@ export function createEditorTools(host: EditorHost): { list: ToolInfo[]; call(na
     list: [...entries.values()].map(({ name, description, inputSchema, reads, saves }) => ({ name, description, inputSchema, ...(reads ? { reads } : {}), ...(saves ? { saves } : {}) })),
     async call(name, args, file) {
       const t = entries.get(name);
-      if (!t) return bad(`This version of VFX Studio has no tool "${name}".`);
+      if (!t) return bad(`This version of VFX Kiln has no tool "${name}".`);
       const parsed = t.schema.safeParse(args ?? {});
       if (!parsed.success) return bad(`Wrong arguments for ${name}:\n${z.prettifyError(parsed.error)}`);
       try { return await t.run(parsed.data as never, file); } catch (e) { return bad(e instanceof Error ? e.message : String(e)); }

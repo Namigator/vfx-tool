@@ -73,7 +73,7 @@ flame tongue, leans left; tip up (+V); play over life
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: hot palette baked in; darken/redden with colour over life.
 - Playback: A 16-frame animation: BillboardRenderer flipbookMode "overLife" plays it once across each particle's life (last frame at death), "fps" loops it, "first" holds frame 0. Set randomFrameStart on InitialProperties to desynchronise particles.
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### flame-tongue-b
 
@@ -83,7 +83,7 @@ flame tongue, leans right, different silhouette
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: hot palette baked in.
 - Playback: A 16-frame animation: BillboardRenderer flipbookMode "overLife" plays it once across each particle's life (last frame at death), "fps" loops it, "first" holds frame 0. Set randomFrameStart on InitialProperties to desynchronise particles.
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### fire-puff
 
@@ -93,7 +93,7 @@ billowing fire blob that cools and tears apart over life: flame body, fire decay
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: hot palette baked in.
 - Playback: A 16-frame animation: BillboardRenderer flipbookMode "overLife" plays it once across each particle's life (last frame at death), "fps" loops it, "first" holds frame 0. Set randomFrameStart on InitialProperties to desynchronise particles.
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### smoke-puff
 
@@ -103,7 +103,7 @@ smoke/dust puff evolving over 16 frames; tint grey/brown with colour over life
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: A 16-frame animation: BillboardRenderer flipbookMode "overLife" plays it once across each particle's life (last frame at death), "fps" loops it, "first" holds frame 0. Set randomFrameStart on InitialProperties to desynchronise particles.
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### foam
 
@@ -113,7 +113,7 @@ foam/splash surface; ground-oriented cards or billboards
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: A 16-frame animation: BillboardRenderer flipbookMode "overLife" plays it once across each particle's life (last frame at death), "fps" loops it, "first" holds frame 0. Set randomFrameStart on InitialProperties to desynchronise particles.
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### soft-glow
 
@@ -123,7 +123,7 @@ radial core/halo masks: tight, medium, wide, core+ring
 - Recommended blend: additive (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### spark-streak
 
@@ -133,7 +133,7 @@ spark streak, head at top (-V); use velocity alignment + stretch
 - Recommended blend: additive (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### electric-arc
 
@@ -143,7 +143,7 @@ electric arc strip, endpoints at left/right edge centres
 - Recommended blend: additive (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### droplet
 
@@ -153,7 +153,7 @@ water droplet with fresnel rim, glint and caustic; stretch along velocity for mo
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### bubble
 
@@ -163,7 +163,7 @@ bubble with thin rim, clear middle and glints (gas, poison, underwater); tint wi
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### ripple-ring
 
@@ -173,7 +173,7 @@ thin broken ripple ring mask for ground/water rings
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### dissolve-noise
 
@@ -183,7 +183,7 @@ tileable noise for dissolve/erosion and UV distortion
 - Recommended blend: n/a.
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: A single tileable texture cell (used for dissolve/erosion and UV distortion, not drawn as a particle).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### lightning-charge
 
@@ -193,7 +193,7 @@ lightning charge accents: filaments gathering into a core over 16 frames (overLi
 - Recommended blend: additive (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: A 16-frame animation: BillboardRenderer flipbookMode "overLife" plays it once across each particle's life (last frame at death), "fps" loops it, "first" holds frame 0. Set randomFrameStart on InitialProperties to desynchronise particles.
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### wisp
 
@@ -203,7 +203,7 @@ static wisp masks (0–1 thin, 2–3 broad) for smoke threads, wind, spirits
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### dark-wisp
 
@@ -213,7 +213,7 @@ dark smoke tendril curling and dissipating over 16 frames (DarkVolumeSprite)
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: A 16-frame animation: BillboardRenderer flipbookMode "overLife" plays it once across each particle's life (last frame at death), "fps" loops it, "first" holds frame 0. Set randomFrameStart on InitialProperties to desynchronise particles.
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### star-ray
 
@@ -223,7 +223,7 @@ star (0), ray burst (1), thin ring (2) and cross flare (3) masks for glints, hol
 - Recommended blend: additive (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### gradient
 
@@ -233,7 +233,7 @@ neutral gradient utilities: linear (0), radial (1), band (2), diagonal (3); tint
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### paper-cloth
 
@@ -243,7 +243,7 @@ pictures for 3D sheets: written page (0), talisman (1), woven cloth to tint (2),
 - Recommended blend: normal (set on the Material as `blend`).
 - Baked colour: neutral white/grey mask: colour it with the Material tint.
 - Playback: 4 independent still variants: each particle picks one cell at random and keeps it for its whole life (SpriteRenderer/BillboardRenderer variant setting can fix one).
-- License: VFX Studio included asset (procedural, no third-party rights).
+- License: VFX Kiln included asset (procedural, no third-party rights).
 
 ### sim-fireball
 

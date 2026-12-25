@@ -186,11 +186,11 @@ export function unityReadme(name: string): string {
     'Unity 6 (6000.x), built-in render pipeline or URP.', '',
     '1. Copy `integrations/unity/VfxStudio` (from the VFX-Tool repo) into your project as `Assets/VfxStudio/` (once per project).',
     `2. Copy this folder into the project, e.g. \`Assets/VfxStudioEffects/${name}/\`.`,
-    `3. In Unity: Tools > VFX Studio > Import Effect..., pick \`effect.unity.json\` in that folder. It builds \`${name}.prefab\` next to it`,
+    `3. In Unity: Tools > VFX Kiln > Import Effect..., pick \`effect.unity.json\` in that folder. It builds \`${name}.prefab\` next to it`,
     '   (one Particle System per emitter, Lights, a VfxStudioEffect player for timing, bursts, moving sources and beams).',
-    '4. Drag the prefab into a scene where the effect should start (its origin is the caster / nozzle; in VFX Studio it stood',
+    '4. Drag the prefab into a scene where the effect should start (its origin is the caster / nozzle; in VFX Kiln it stood',
     '   sourceHeight metres above the floor, see effect.unity.json). It plays on enable;',
     '   call `GetComponent<VfxStudio.VfxStudioEffect>().Play()` to fire it again.', '',
     'Command line: `Unity.exe -batchmode -quit -projectPath <project> -executeMethod VfxStudio.EditorTools.VfxStudioImporter.ImportCli -vfxPackage <this folder>`', '',
-    'See report.md for what changed versus the VFX Studio preview.', ''].join('\n');
+    'See report.md for what changed versus the VFX Kiln preview.', ''].join('\n');
 }

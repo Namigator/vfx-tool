@@ -1,8 +1,8 @@
-# Export: getting an effect out of VFX Studio
+# Export: getting an effect out of VFX Kiln
 
 | Format | For | Status |
 |---|---|---|
-| `.vfx.json` | The effect recipe (graph, knobs, anchors). Re-open in VFX Studio. | available |
+| `.vfx.json` | The effect recipe (graph, knobs, anchors). Re-open in VFX Kiln. | available |
 | `.vfxpack` | Portable: recipe + imported textures/models + checksums. Share with another person or machine. | available |
 | Roblox `.rbxmx` | A Roblox model with native emitters, beams, trails, lights and a player script. | available |
 | Sprite sheet / PNG sequence / GIF / MP4 / WebM | Rendered frames for any engine (flipbook textures) or for showing the effect. | available |
@@ -108,7 +108,7 @@ Roblox flipbooks must be 2×2, 4×4 or 8×8; other grids play as a single image.
 
 ### What changes in Roblox (the report lists it per effect)
 
-| VFX Studio | In Roblox |
+| VFX Kiln | In Roblox |
 |---|---|
 | Velocity stretch | Squash on velocity-parallel particles |
 | Trails behind many particles | stretched velocity-aligned particles |
@@ -150,11 +150,11 @@ checks trails and mesh parts. It needs Studio installed.
 - `effect.json`: the engine-neutral IR — emitters (rate/bursts/shape/forces/curves), ribbons (path layers), lights.
 - `Textures/*.png`: the sprite sheets the effect uses.
 - `README.md`: import steps (below).
-- `report.md`: every approximation or drop versus the VFX Studio preview.
+- `report.md`: every approximation or drop versus the VFX Kiln preview.
 
 ### Units and axes
 
-VFX Studio authors in **metres**, right-handed, **+Y up**. Unreal uses **centimetres**, left-handed, **+Z up**. The
+VFX Kiln authors in **metres**, right-handed, **+Y up**. Unreal uses **centimetres**, left-handed, **+Z up**. The
 exporter applies the same axis swap Unreal's own FBX/glTF importers use for a right-handed Y-up source:
 
 ```
@@ -194,7 +194,7 @@ The plugin lives in the VFX-Tool repo at `integrations/unreal/VfxStudioImporter/
 
 What the importer actually builds today (seen in UE 5.8 on the flamethrower, lightning strike and charge-up):
 
-| VFX Studio | In Unreal (Niagara) today |
+| VFX Kiln | In Unreal (Niagara) today |
 |---|---|
 | Spawn rate over time | **exact**: a rate that changes or pauses is a stepped curve on Spawn Rate, inside the emitting window (Emitter State: once, delayed to the start, lasting the window) |
 | Bursts (up to 32, at the emitter's position) | one Spawn Burst Instantaneous each, timed exactly |
@@ -240,13 +240,13 @@ writes `<name>.tscn`, `Textures/*.png`, `README.md` and `report.md`, plus `ribbo
 - Copy the folder into your project as `res://vfx_studio/<name>/` (the scene's texture paths point there) and instance
   the scene where the effect starts: its origin is the **Source** anchor. It plays once on load; call
   `$AnimationPlayer.play("play")` to play it again.
-- Godot uses metres and +Y up like VFX Studio, so positions and directions carry over unchanged.
+- Godot uses metres and +Y up like VFX Kiln, so positions and directions carry over unchanged.
 - Each emitter is a `GPUParticles3D` with a `ParticleProcessMaterial`: spawn shape, direction/spread, speed, gravity,
   lifetime, spin, flipbook animation. **Size, colour and opacity over life are exact** (Godot curves and colour ramps).
   An `AnimationPlayer` ("play", autoplay) switches emitters on and off, scales the rate over time (`amount_ratio`),
   fires bursts (one-shot, explosive), moves moving sources (projectiles) and animates light intensity (`OmniLight3D`).
 
-| VFX Studio | In Godot 4 |
+| VFX Kiln | In Godot 4 |
 |---|---|
 | Size / colour / opacity over life | exact |
 | Rate over time, bursts (one node each, up to 16), moving source, light intensity | exact timing (animation tracks) |
@@ -275,7 +275,7 @@ the package and renders frames with Godot's movie writer to `work/godot/<name>.p
 writes `effect.unity.json` (compact), `Textures/*.png`, `README.md` and `report.md`.
 
 - Import: copy `integrations/unity/VfxStudio` into the project as `Assets/VfxStudio/` (once), copy the exported folder
-  into `Assets/` too, then **Tools > VFX Studio > Import Effect...** and pick `effect.unity.json`, or run the batch
+  into `Assets/` too, then **Tools > VFX Kiln > Import Effect...** and pick `effect.unity.json`, or run the batch
   method `VfxStudio.EditorTools.VfxStudioImporter.ImportCli -vfxPackage <folder>`. It builds `<name>.prefab`: one
   Particle System per emitter, Lights, and a `VfxStudioEffect` player (timing, bursts, moving sources, beams drawn by
   LineRenderers). The prefab origin is the **Source** anchor; it plays on enable, `Play()` fires it again.

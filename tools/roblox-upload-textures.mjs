@@ -38,7 +38,7 @@ for (const f of todo) {
   const bytes = textureBytes(root, f);
   if (!bytes) { console.error(`  ${f}: not found in assets/sprites`); continue; }
   const form = new FormData();
-  form.append('request', JSON.stringify({ assetType: 'Image', displayName: `VFX ${f.replace(/\.png/gi, '').replace('#', ' cell ').replace('@', '')}`.slice(0, 50), description: 'VFX Studio sprite sheet (procedurally generated)', creationContext: { creator } }));
+  form.append('request', JSON.stringify({ assetType: 'Image', displayName: `VFX ${f.replace(/\.png/gi, '').replace('#', ' cell ').replace('@', '')}`.slice(0, 50), description: 'VFX Kiln sprite sheet (procedurally generated)', creationContext: { creator } }));
   form.append('fileContent', new Blob([bytes], { type: 'image/png' }), f.replace(/[#@]/g, '_'));
   const res = await fetch('https://apis.roblox.com/assets/v1/assets', { method: 'POST', headers: { 'x-api-key': key }, body: form });
   const body = await res.json().catch(() => ({}));

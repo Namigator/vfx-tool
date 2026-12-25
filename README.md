@@ -1,6 +1,6 @@
-# VFX Studio: make game effects in your browser
+# VFX Kiln: make game effects in your browser
 
-[![Pages of paper spiralling up in golden light, made in VFX Studio](docs/pictures/paper-spell.webp)](https://demo.xpo.dev/avi/vfx-tool/)
+[![Pages of paper spiralling up in golden light, made in VFX Kiln](docs/pictures/paper-spell.webp)](https://demo.xpo.dev/avi/vfx-tool/)
 
 ### [▶ Open the editor](https://demo.xpo.dev/avi/vfx-tool/) (free, no account, nothing to install)
 
@@ -15,7 +15,7 @@ Start from one of 53 ready-made effects, change its colour, size and speed with 
 
 ![One sheet of paper bending as it flies, recorded in Unity, Unreal Engine and Godot side by side](docs/pictures/same-effect-three-engines.webp)
 
-Recorded inside each engine from one VFX Studio effect. How to get yours there:
+Recorded inside each engine from one VFX Kiln effect. How to get yours there:
 [Roblox](https://demo.xpo.dev/avi/vfx-tool/roblox-vfx-maker.html) · [Unity](https://demo.xpo.dev/avi/vfx-tool/unity-vfx-maker.html) ·
 [Unreal](https://demo.xpo.dev/avi/vfx-tool/unreal-niagara-vfx-maker.html) · [Godot](https://demo.xpo.dev/avi/vfx-tool/godot-vfx-maker.html)
 
@@ -34,10 +34,10 @@ Recorded inside each engine from one VFX Studio effect. How to get yours there:
 
 ## Let your AI make the effect
 
-In Claude Code, run this once and then ask for "a blue fireball in VFX Studio":
+In Claude Code, run this once and then ask for "a blue fireball in VFX Kiln":
 
 ```bash
-claude mcp add -s user vfx-studio npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz
+claude mcp add -s user vfx-kiln npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz
 ```
 
 For Claude Desktop, Cursor, VS Code or Codex, press **Connect AI** in the editor. [How it works](https://demo.xpo.dev/avi/vfx-tool/ai-vfx-mcp.html).
@@ -84,7 +84,7 @@ Step-by-step import guides for every target are in [docs/ai-guide/export.md](doc
 | Roblox | a model + `EffectPlayer` module | insert the model; `EffectPlayer.play(model, nil, { source, target, speed, scale })` |
 | Unreal Engine 5 | `effect.json` + textures | install `integrations/unreal` (VfxStudioImporter plugin), then import the folder |
 | Godot 4 | `.tscn` scene + textures | copy to `res://vfx_studio/<name>/` and instance the scene |
-| Unity 6 | `effect.unity.json` + textures | copy `integrations/unity/VfxStudio` into Assets once, then **Tools > VFX Studio > Import Effect...** |
+| Unity 6 | `effect.unity.json` + textures | copy `integrations/unity/VfxStudio` into Assets once, then **Tools > VFX Kiln > Import Effect...** |
 
 Unity: the built-in pipeline has no bloom, so add Bloom (URP Volume or Post Processing) for the editor's glow.
 
@@ -111,5 +111,5 @@ Unity: the built-in pipeline has no bloom, so add Bloom (URP Volume or Post Proc
 - Privacy: [PRIVACY.md](PRIVACY.md). Everything stays in your browser except AI-assistant requests, feedback you send and effects you share.
 - Licence: proprietary, all rights reserved ([LICENSE.md](LICENSE.md)). Effects you make and export are yours to use in your games.
 - Feedback and bug reports: the **Feedback** button in the editor.
-- VFX Studio is free. If it saved you time, you can [support it on Ko-fi](https://ko-fi.com/avinadav).
+- VFX Kiln is free. If it saved you time, you can [support it on Ko-fi](https://ko-fi.com/avinadav).
 - Shared effects: the **Share** button and the Library's Community tab ([docs/community.md](docs/community.md)).

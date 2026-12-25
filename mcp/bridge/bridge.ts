@@ -25,7 +25,7 @@ const RELOAD_MS = 8_000;
 /** While the user is still answering the browser's question, a retry must not open yet another tab. */
 const REOPEN_MS = 120_000;
 
-const INSTRUCTIONS = `VFX Studio makes game effects (fire, lightning, spells, impacts) and exports them to Roblox, Godot, Unity and Unreal. You work on the effect the user sees live in their browser tab; the tab opens by itself on the first call.
+const INSTRUCTIONS = `VFX Kiln makes game effects (fire, lightning, spells, impacts) and exports them to Roblox, Godot, Unity and Unreal. You work on the effect the user sees live in their browser tab; the tab opens by itself on the first call.
 Start from a ready-made part: vfx_list_components, then vfx_new_document { component }, then change its knobs (vfx_list_controls, vfx_set_control). Read vfx_guide topics "workflow" and "look" before building from nodes.
 After changes run vfx_compile, then LOOK with vfx_contact_sheet before saying how it looks. The guide also mentions docId and project paths: ignore those here, there is one open effect.`;
 
@@ -33,7 +33,7 @@ const say = (text: string, isError = false): CallResult => ({ content: [{ type: 
 
 export function createBridge(o: BridgeOptions): { server: Server; link: PageLink; close(): void } {
   let tools = o.tools, openedAt = -Infinity, droppedOnce = false;
-  const server = new Server({ name: 'vfx-studio', version: o.version }, { capabilities: { tools: { listChanged: true } }, instructions: INSTRUCTIONS });
+  const server = new Server({ name: 'vfx-kiln', version: o.version }, { capabilities: { tools: { listChanged: true } }, instructions: INSTRUCTIONS });
   const link = new PageLink({
     page: o.page,
     app: () => { const c = server.getClientVersion(); return c?.title ?? c?.name ?? 'Your AI app'; },
@@ -51,7 +51,7 @@ export function createBridge(o: BridgeOptions): { server: Server; link: PageLink
     const url = await link.url();
     if (force || Date.now() - openedAt > REOPEN_MS) { openedAt = Date.now(); o.open(url); }
     if (await link.waitForPage(o.waitMs ?? 45_000)) return '';
-    return `VFX Studio is not connected yet. Tell the user:
+    return `VFX Kiln is not connected yet. Tell the user:
 1. Look at the browser tab that opened. If none did, open this link in Chrome, Edge or Firefox (Safari cannot connect): ${url}
 2. If the browser asks to reach apps or devices on this computer or local network, press Allow.
 Then try again.`;
@@ -59,10 +59,10 @@ Then try again.`;
 
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: [
-      { name: OPEN_TOOL, description: 'Open VFX Studio in the user\'s browser and connect to it. Every other tool does this by itself; use this one when the user asks to see the editor or closed the tab.', inputSchema: { type: 'object' as const, properties: {} } },
+      { name: OPEN_TOOL, description: 'Open VFX Kiln in the user\'s browser and connect to it. Every other tool does this by itself; use this one when the user asks to see the editor or closed the tab.', inputSchema: { type: 'object' as const, properties: {} } },
       ...tools.map(({ name, description, inputSchema, saves }) => ({
         name, description,
-        inputSchema: (saves ? { ...inputSchema, properties: { ...(inputSchema.properties as object), folder: { type: 'string', description: `Absolute folder to save into, e.g. inside the user's game project. Default: vfx-studio/${saves} in the current project, else in Downloads.` } } } : inputSchema) as { type: 'object' },
+        inputSchema: (saves ? { ...inputSchema, properties: { ...(inputSchema.properties as object), folder: { type: 'string', description: `Absolute folder to save into, e.g. inside the user's game project. Default: vfx-kiln/${saves} in the current project, else in Downloads.` } } } : inputSchema) as { type: 'object' },
       })),
     ],
   }));
@@ -72,7 +72,7 @@ Then try again.`;
       const { folder, ...args } = { ...params.arguments } as Record<string, unknown>;
       const problem = await ready(params.name === OPEN_TOOL && !link.connected);
       if (problem) return say(problem, true);
-      if (params.name === OPEN_TOOL) return say('VFX Studio is open in the browser and connected.');
+      if (params.name === OPEN_TOOL) return say('VFX Kiln is open in the browser and connected.');
       const tool = tools.find(t => t.name === params.name);
       if (!tool) return say(`Unknown tool "${params.name}".`, true);
       const path = tool.reads ? args[tool.reads] : undefined;

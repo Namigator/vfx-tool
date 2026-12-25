@@ -1,4 +1,4 @@
-// VfxNiagaraImporter: reads a VFX Studio Unreal export package (effect.json + Textures/*.png) and builds a
+// VfxNiagaraImporter: reads a VFX Kiln Unreal export package (effect.json + Textures/*.png) and builds a
 // NiagaraSystem. The module/input names used below are NOT guessed: they were confirmed on 2026-10-01 against the
 // real UE 5.8 stock templates via FNiagaraStackGraphUtilities::GetStackFunctionInputs (an exported, non-legacy
 // overload -- the module-name substring technique from the earlier spike (VfxNiagaraBuilder.cpp) is reused to find

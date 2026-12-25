@@ -8,7 +8,7 @@ const mockFetch = (status: number, body: unknown, seen: { body?: Record<string, 
 test('sendFeedback posts the ticket with the access key and optional reply address', async () => {
   const seen: { body?: Record<string, unknown> } = {};
   await sendFeedback({ kind: 'Bug', message: '  smoke flickers  ', replyTo: 'a@b.co', source: 'test' }, mockFetch(200, { success: true }, seen));
-  assert.equal(seen.body!.subject, 'VFX Studio ticket: Bug');
+  assert.equal(seen.body!.subject, 'VFX Kiln ticket: Bug');
   assert.equal(seen.body!.message, 'smoke flickers');
   assert.equal(seen.body!.email, 'a@b.co');
   assert.equal(seen.body!.botcheck, false);

@@ -1,4 +1,4 @@
-// VFX Studio MCP server (19-WORK-PACKAGES "Agent tooling", WP-MCP1 headless core). Tools wrap the same
+// VFX Kiln MCP server (19-WORK-PACKAGES "Agent tooling", WP-MCP1 headless core). Tools wrap the same
 // pure modules the editor uses — registry, document validation, particle/path/audio compilers and the
 // particle runtime — so there is no MCP-only behaviour. Documents live in memory and are mirrored to
 // work/mcp/<id>.json after every successful change, which the editor opens via ?workspace=v2&doc=...
@@ -95,7 +95,7 @@ export function createVfxServer(options: VfxServerOptions = {}): McpServer {
   const editorUrl = options.editorUrl ?? 'http://127.0.0.1:5174/';
   const registry = createRegistry();
   const docs = new Map<string, EffectDocumentV2>();
-  const server = new McpServer({ name: 'vfx-studio', version: '0.1.0' });
+  const server = new McpServer({ name: 'vfx-kiln', version: '0.1.0' });
 
   /** Resolves a tool's path argument; anything outside the project folder is refused. */
   const safeProjectPath = (p: string) => {
@@ -158,7 +158,7 @@ export function createVfxServer(options: VfxServerOptions = {}): McpServer {
     },
   });
 
-  tool('vfx_submit_feedback', 'Send a ticket (suggestion, bug, question) to the VFX Studio developer, like the editor Feedback button. Use when the user wants something the tool cannot do, hits a bug, or has an idea: OFFER it ("Should I submit a ticket for that?"), show the exact text, and only call this after the user says yes. Write the message in plain words: what they tried, what happened, what they wanted. replyTo = the user email ONLY if they give it and want a reply.', {
+  tool('vfx_submit_feedback', 'Send a ticket (suggestion, bug, question) to the VFX Kiln developer, like the editor Feedback button. Use when the user wants something the tool cannot do, hits a bug, or has an idea: OFFER it ("Should I submit a ticket for that?"), show the exact text, and only call this after the user says yes. Write the message in plain words: what they tried, what happened, what they wanted. replyTo = the user email ONLY if they give it and want a reply.', {
     kind: z.enum(FEEDBACK_KINDS), message: z.string().min(3).max(5000), replyTo: z.string().email().optional(),
   }, async ({ kind, message, replyTo }) => {
     try {
@@ -167,7 +167,7 @@ export function createVfxServer(options: VfxServerOptions = {}): McpServer {
     } catch (e) {
       // The free delivery plan only accepts tickets sent from a web page, so hand back a pre-filled form link.
       return ok(`Could not send directly (${e instanceof Error ? e.message : String(e)}).
-Give the user this link: it opens the VFX Studio Feedback form already filled in, they only press Send:
+Give the user this link: it opens the VFX Kiln Feedback form already filled in, they only press Send:
 ${feedbackLink(kind, message)}`);
     }
   });
@@ -361,7 +361,7 @@ ${md}`);
     return ok(`Wrote ${outDir}/ (${g.name}.tscn, README.md, report.md, ${g.textures.length - missing.length} texture(s)). ${r.value.emitters.length} emitters, ${r.value.lights.length} lights; ${counts('approximated')} approximations, ${counts('dropped')} left out.${missing.length ? ` Missing textures: ${missing.join(', ')}.` : ''}`);
   });
 
-  tool('vfx_export_unity', 'Export the effect for Unity 6: a folder (default work/unity/<docId>/) with effect.unity.json, Textures/*.png, README.md and report.md. Import with integrations/unity/VfxStudio (copy to Assets/VfxStudio, then Tools > VFX Studio > Import Effect... or the ImportCli batch method); it builds a prefab of Particle Systems + Lights + a VfxStudioEffect player (timing, bursts, moving sources, beams via LineRenderers). Metres, +Y up, Z mirrored (Unity is left-handed); light intensity = preview x 0.15. See report.md for what is approximated or left out.', {
+  tool('vfx_export_unity', 'Export the effect for Unity 6: a folder (default work/unity/<docId>/) with effect.unity.json, Textures/*.png, README.md and report.md. Import with integrations/unity/VfxStudio (copy to Assets/VfxStudio, then Tools > VFX Kiln > Import Effect... or the ImportCli batch method); it builds a prefab of Particle Systems + Lights + a VfxStudioEffect player (timing, bursts, moving sources, beams via LineRenderers). Metres, +Y up, Z mirrored (Unity is left-handed); light intensity = preview x 0.15. See report.md for what is approximated or left out.', {
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);
@@ -383,7 +383,7 @@ ${md}`);
     return ok(`Wrote ${outDir}/ (effect.unity.json, README.md, report.md, ${effect.textures.length - missing.length} texture(s)). ${effect.emitters.length} emitters, ${effect.lights.length} lights, ${effect.ribbons.length} ribbons; ${counts('approximated')} approximations, ${counts('dropped')} left out.${missing.length ? ` Missing textures: ${missing.join(', ')}.` : ''}`);
   });
 
-  tool('vfx_export_unreal', 'Export the effect for Unreal Engine (Niagara): a folder package (default work/unreal/<docId>/) with effect.json (engine-neutral IR: emitters, ribbons, lights, curves — units cm, +Z up; see effect.json report.scale for the axis mapping), Textures/*.png (library sheets used), README.md (import steps) and report.md (every approximation or drop versus the VFX Studio preview). The importer builds emitters (bursts, forces, collision, curves over life), ribbons and beams (baked meshes), mesh particles, lights and screen flashes; report.md lists what is approximated or left out. Import with the VfxStudioImporter plugin in integrations/unreal/VfxStudioImporter (copy into <Project>/Plugins, then run the VfxStudioImport commandlet or the Python import_package call — see README.md). See the guide chapter export.', {
+  tool('vfx_export_unreal', 'Export the effect for Unreal Engine (Niagara): a folder package (default work/unreal/<docId>/) with effect.json (engine-neutral IR: emitters, ribbons, lights, curves — units cm, +Z up; see effect.json report.scale for the axis mapping), Textures/*.png (library sheets used), README.md (import steps) and report.md (every approximation or drop versus the VFX Kiln preview). The importer builds emitters (bursts, forces, collision, curves over life), ribbons and beams (baked meshes), mesh particles, lights and screen flashes; report.md lists what is approximated or left out. Import with the VfxStudioImporter plugin in integrations/unreal/VfxStudioImporter (copy into <Project>/Plugins, then run the VfxStudioImport commandlet or the Python import_package call — see README.md). See the guide chapter export.', {
     docId: z.string(), path: z.string().optional(),
   }, ({ docId, path }) => {
     const d = getDoc(docId);

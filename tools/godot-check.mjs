@@ -27,7 +27,7 @@ cpSync(resolve(pkg), join(proj, 'vfx_studio', name), { recursive: true });
 writeFileSync(join(proj, 'project.godot'), `config_version=5
 
 [application]
-config/name="VFX Studio export check"
+config/name="VFX Kiln export check"
 run/main_scene="res://main.tscn"
 
 [display]

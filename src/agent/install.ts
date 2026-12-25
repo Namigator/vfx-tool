@@ -1,14 +1,14 @@
-// How to add the VFX Studio helper to each AI app: the one command, button or file the Connect AI window shows.
+// How to add the VFX Kiln helper to each AI app: the one command, button or file the Connect AI window shows.
 import { SITE_URL } from '../feedback.ts';
 
 /** Built by tools/build-bridge.mjs beside the site's pages. */
 export const HELPER_PACKAGE = new URL('mcp.tgz', SITE_URL).href;
-export const HELPER_EXTENSION = new URL('vfx-studio.mcpb', SITE_URL).href;
+export const HELPER_EXTENSION = new URL('vfx-kiln.mcpb', SITE_URL).href;
 
 export type InstallWay = { id: string; app: string; how: string; copy?: string; link?: { label: string; href: string; download?: boolean } };
 
 /** Not "vfx": that is the server inside this project's own folder. */
-const NAME = 'vfx-studio';
+const NAME = 'vfx-kiln';
 
 export function installWays(): InstallWay[] {
   // The typed line has no "--", "-y" or "cmd /c": PowerShell drops the first, which breaks the second, and Git Bash turns

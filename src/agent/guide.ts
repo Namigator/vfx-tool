@@ -168,7 +168,7 @@ export type GuideFiles = { read(rel: string): string | undefined; recipes(): str
 export function createGuide({ read: readGuide, recipes: recipeNames }: GuideFiles): (arg?: string | GuideQuery) => string {
   function indexText(): string {
     const rec = recipeNames();
-    const lines = ['VFX Studio guide. Call vfx_guide with { topic } for a chapter, { topic, section } for one section, { node } or { component } for one reference entry.', '', 'Chapters (docs/ai-guide):'];
+    const lines = ['VFX Kiln guide. Call vfx_guide with { topic } for a chapter, { topic, section } for one section, { node } or { component } for one reference entry.', '', 'Chapters (docs/ai-guide):'];
     for (const [n, sum] of CHAPTERS) lines.push(`- ${n}: ${sum}`);
     lines.push('', 'Recipes per family (topic "recipes/<family>"):');
     if (rec.length) for (const r of rec) { const t = readGuide(`recipes/${r}.md`); lines.push(`- recipes/${r}${t ? `: ${firstLine(t)}` : ''}`); }

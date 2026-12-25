@@ -22,6 +22,7 @@ p,ul,ol{max-width:68ch}li{margin:6px 0}.intro{font-size:20px}.open{display:inlin
 .move{background-color:#0b0d12;background-repeat:no-repeat;animation-iteration-count:infinite}@keyframes x{from{background-position-x:0}to{background-position-x:100%}}@keyframes y{from{background-position-y:0}to{background-position-y:100%}}
 @media(prefers-reduced-motion:reduce){.move{animation-play-state:paused}.effects a:hover .move{animation-play-state:running}}
 .find{display:block;width:100%;max-width:420px;margin:24px 0 0;padding:12px 14px;font:inherit;color:#fff;background:#12151d;border:1px solid #3a4458;border-radius:8px}.find:focus{outline:2px solid #7fb4ff;outline-offset:1px}[hidden]{display:none!important}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px;font-size:16px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid #232a38}th{color:#fff}tbody th{white-space:nowrap}td:nth-child(2){background:#12151d;color:#fff}.note{font-size:14px;color:#a4adbd}
 footer{border-top:1px solid #232a38;margin-top:64px;padding-top:20px;padding-bottom:40px;font-size:15px}`;
 
 /** Library descriptions are written for the editor and AI agents: drops their node names and reference numbers. */
@@ -42,6 +43,11 @@ function moving(c: EffectCard): string {
 
 const card = (c: EffectCard) => `<li><a href="index.html?preset=${c.id}">${moving(c)}<strong>${esc(c.label)}</strong><span>${esc(c.description)}</span></a></li>`;
 
+function table(t: NonNullable<Page['table']>): string {
+  const row = ([label, ...cells]: string[]) => `<tr><th scope="row">${esc(label)}</th>${cells.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`;
+  return `<h2>${esc(t.heading)}</h2><div class="table" tabindex="0" role="region" aria-label="${esc(t.heading)}"><table><thead><tr>${t.columns.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(row).join('')}</tbody></table></div><p class="note">${esc(t.note)}</p>`;
+}
+
 /** Every word typed has to be in the effect's name or description. */
 const SEARCH = `<input class="find" type="search" placeholder="Search: fire, ice, beam, smoke..." aria-label="Search effects"><p class="none" hidden>No effect matches that. Try a shorter word, like fire or water.</p>
 <script>addEventListener('DOMContentLoaded',()=>{const box=document.querySelector('.find'),none=document.querySelector('.none'),cards=[...document.querySelectorAll('.effects li')].map(li=>[li,li.textContent.toLowerCase()]);
@@ -52,7 +58,7 @@ export function renderPage(page: Page, all: readonly Page[], effects: readonly E
   const structured = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebPage', url, name: page.heading, description: page.description, isPartOf: { '@type': 'WebSite', name: 'VFX Studio', url: SITE } },
+      { '@type': 'WebPage', url, name: page.heading, description: page.description, isPartOf: { '@type': 'WebSite', name: 'VFX Kiln', url: SITE } },
       { '@type': 'FAQPage', mainEntity: page.questions.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     ],
   };
@@ -60,19 +66,20 @@ export function renderPage(page: Page, all: readonly Page[], effects: readonly E
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c0e12">
 <title>${esc(page.title)}</title><meta name="description" content="${esc(page.description)}"><link rel="canonical" href="${url}">
 <link rel="icon" type="image/svg+xml" href="logo.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="VFX Studio"><meta property="og:title" content="${esc(page.heading)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}og-image.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VFX Kiln"><meta property="og:title" content="${esc(page.heading)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}og-image.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(structured).replace(/</g, '\\u003c')}</script>
 <style>${CSS}</style></head><body>
-<header><a class="home" href="index.html">VFX Studio</a>${all.map(p => `<a href="${p.slug}.html"${p === page ? ' aria-current="page"' : ''}>${esc(p.link)}</a>`).join('')}</header>
+<header><a class="home" href="index.html">VFX Kiln</a>${all.map(p => `<a href="${p.slug}.html"${p === page ? ' aria-current="page"' : ''}>${esc(p.link)}</a>`).join('')}</header>
 <main><h1>${esc(page.heading)}</h1><p class="intro">${esc(page.intro)}</p><a class="open" href="index.html">Open the editor</a>
 ${page.picture ? `<img class="wide" src="pictures/${page.picture.file}" width="${page.picture.width}" height="${page.picture.height}" alt="${esc(page.picture.alt)}">` : ''}
 ${page.steps ? `<h2>${esc(page.steps.heading)}</h2>${list(page.steps.items, 'ol')}` : ''}
 ${page.code ? `<h2>${esc(page.code.heading)}</h2><pre><code>${esc(page.code.text)}</code></pre>` : ''}
+${page.table ? table(page.table) : ''}
 ${page.effects === 'all' ? SEARCH : '<h2>Start from one of these</h2>'}<ul class="effects">${effects.map(card).join('')}</ul>${page.effects === 'all' ? '' : '<p><a href="effects.html">See all effects</a></p>'}
 ${page.sections.map(s => `<h2>${esc(s.heading)}</h2>${(s.paragraphs ?? []).map(p => `<p>${esc(p)}</p>`).join('')}${s.items ? list(s.items, 'ul') : ''}`).join('\n')}
 <h2>Questions</h2>${page.questions.map(({ q, a }) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}
 <a class="open" href="index.html">Open the editor</a></main>
-<footer><p>VFX Studio is free. If it saved you time, you can <a href="${SUPPORT_URL}">support it on Ko-fi</a>.</p><a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/docs/ai-guide/export.md">Export guide</a> · <a href="${REPO}/blob/main/PRIVACY.md">Privacy</a></footer>
+<footer><p>VFX Kiln is free. If it saved you time, you can <a href="${SUPPORT_URL}">support it on Ko-fi</a>.</p><a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/docs/ai-guide/export.md">Export guide</a> · <a href="${REPO}/blob/main/PRIVACY.md">Privacy</a></footer>
 </body></html>
 `;
 }

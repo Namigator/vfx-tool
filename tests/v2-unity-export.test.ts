@@ -232,7 +232,7 @@ test('mesh particles: the IR carries them, Unity and Godot draw the built-in mes
   const um = u.effect.emitters.find(e => e.mesh);
   assert.equal(um?.mesh?.file, 'rock-a.obj');
   assert.deepEqual(u.effect.meshes, ['rock-a.obj']);
-  assert.match(u.files[0].text, /^# VFX Studio built-in mesh "rock-a"[\s\S]*\nv [\s\S]*\nvn [\s\S]*\nf 1\/\/1 2\/\/2 3\/\/3/);
+  assert.match(u.files[0].text, /^# VFX Kiln built-in mesh "rock-a"[\s\S]*\nv [\s\S]*\nvn [\s\S]*\nf 1\/\/1 2\/\/2 3\/\/3/);
   assert.ok(!u.report.some(x => x.item === 'meshes' && x.level === 'dropped'));
   const g = godotSceneFrom(r.value);
   assert.ok(g.files.some(f => f.path === 'Meshes/rock-a.obj'));

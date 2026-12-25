@@ -23,7 +23,7 @@ export function defaultFolder(cwd = process.cwd(), home = homedir()): string {
   const inside = (dir: string) => { const r = relative(dir, cwd); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
   let usable = resolve(cwd) !== resolve(home) && resolve(cwd) !== parse(resolve(cwd)).root && !system.some(inside);
   if (usable) try { accessSync(cwd, constants.W_OK); } catch { usable = false; }
-  return join(usable ? cwd : join(home, 'Downloads'), 'vfx-studio');
+  return join(usable ? cwd : join(home, 'Downloads'), 'vfx-kiln');
 }
 
 /** Saves what a tool returned and gives the full paths. All names are checked before anything is written. */

@@ -1,4 +1,4 @@
-# In-editor capture of an imported VFX Studio NiagaraSystem (run by tools/unreal-check.mjs):
+# In-editor capture of an imported VFX Kiln NiagaraSystem (run by tools/unreal-check.mjs):
 #   UnrealEditor.exe <project> -RenderOffscreen -unattended -nosplash -ExecutePythonScript=<this file>
 # with env VFX_NS (asset path of the NiagaraSystem), VFX_OUT (output folder), VFX_SECONDS (simulated time, default 1.0).
 # A -game launch screenshots its very first frame (black: nothing compiled or simulated yet). Here the editor keeps
@@ -46,7 +46,7 @@ if os.environ.get("VFX_SHOW_MESH"):
         dbg.static_mesh_component.set_material(0, unreal.EditorAssetLibrary.load_asset(os.environ["VFX_SHOW_MESH_MAT"]))
     print("VFXCAP debug mesh", m, m.get_bounds() if m else None)
 
-# Camera: look at the effect from the side (Unreal: X forward, Y right, Z up; VFX Studio Source->Target runs along +X).
+# Camera: look at the effect from the side (Unreal: X forward, Y right, Z up; VFX Kiln Source->Target runs along +X).
 # VFX_CAM_X (look-at X, default 220) and VFX_CAM_DIST (default 620) frame long effects (a 15 m bolt: 700 / 1600).
 CAM_X = float(os.environ.get("VFX_CAM_X", "220"))
 CAM_DIST = float(os.environ.get("VFX_CAM_DIST", "620"))

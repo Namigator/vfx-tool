@@ -2,7 +2,7 @@
 
 Last updated 2026-12-24.
 
-VFX Studio runs in your browser. It has no accounts, sign-in, analytics or advertising, and it sets no cookies. What
+VFX Kiln runs in your browser. It has no accounts, sign-in, analytics or advertising, and it sets no cookies. What
 you build stays on your device unless you send it somewhere yourself.
 
 ## What is stored, and where

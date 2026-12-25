@@ -1,4 +1,4 @@
-// Plays a VFX Studio effect built by the importer: drives each Particle System's emission rate, bursts and moving
+// Plays a VFX Kiln effect built by the importer: drives each Particle System's emission rate, bursts and moving
 // source tick by tick (60 per second, like the editor), light intensity/position, baked beam geometry through
 // pooled LineRenderers, and baked 3D objects (VfxBodies). The Particle Systems keep their own modules (shape, speed, forces, curves over life), so they
 // stay editable in the Inspector.

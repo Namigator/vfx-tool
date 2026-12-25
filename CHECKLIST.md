@@ -1,4 +1,4 @@
-# VFX Studio: feature checklist
+# VFX Kiln: feature checklist
 
 One line per user-visible feature. Ticked by the owner's word, or a `[SAW]`/`[RAN]` result. Started 2026-10-21 (older
 features are tracked in STATE.md / docs/v2-plan/evidence/TRACEABILITY.md, not yet copied here).
@@ -198,10 +198,14 @@ Order agreed with the owner: finish A-G (sound included), then Gate P. Open line
 - [x] Share picture (og-image.png) shows the Paper spell · [SAW] · 2026-12-25
 - [x] Search box on the all-effects page · [RAN] headless Chrome: fire, two words, nonsense, cleared · 2026-12-25
 - [x] Live: opening effect, `?preset=` link, effects page with search, six pages, GitHub page with pictures · [SAW] demo.xpo.dev and github.com · 2026-12-25
-- [ ] New pages listed by Google and Bing · Bing told 2026-12-25 ([RAN] IndexNow answered 202, received); not seen in results yet, look again 2027-01-08
+- [ ] New pages listed by Google and Bing · Bing told 2026-12-25 ([RAN] IndexNow answered 202, received); Google Search Console took the sitemap, 7 pages discovered (user, 2026-12-25); not seen in results yet, look again 2027-01-08
 - [x] Support button (Ko-fi): editor top bar, File menu on phones, site pages, GitHub page · [SAW] headless Chrome · live, pressed on demo.xpo.dev [RAN] · 2026-12-25
 - [x] GitHub's own Sponsor button, links to Ko-fi · [SAW] github.com, signed out · 2026-12-25
 - [ ] The Ko-fi page can take a tip · [SAW] tip form with one time and monthly, $5 · 2026-12-25 · no payment made yet
 - [x] GitHub description and topics corrected · [RAN] read back from GitHub · 2026-12-25
+- [x] New name VFX Kiln: editor, tour, site pages, share picture, GitHub page, AI helper · [SAW] production build, [RAN] tools/connect-ai-check.mjs all passed · 2026-12-25 · not live yet
+- [ ] Unity menu now says Tools > VFX Kiln, Unreal plugin shows VFX Kiln Importer · not opened in Unity or Unreal
+- [x] Comparison page (EmberGen, Blender), desktop and phone · [SAW] headless Chrome · 2026-12-25 · not live yet
+- [ ] ChatGPT plugin directory · needs a small public server (or OpenAI's approval for a desktop-only plugin) and the owner's identity check
 - [ ] Posts (drafts: work/launch/posts.md) · owner posts them
 - [ ] MCP registry listing · needs a GitHub release with vfx-studio.mcpb and the owner's sign-in

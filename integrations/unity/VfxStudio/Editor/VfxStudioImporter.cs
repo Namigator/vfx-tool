@@ -1,6 +1,6 @@
-// Builds a prefab from a VFX Studio export package (effect.unity.json + Textures/): one Particle System per emitter
+// Builds a prefab from a VFX Kiln export package (effect.unity.json + Textures/): one Particle System per emitter
 // (shape, speed, lifetime, size/colour/opacity over life, forces, flipbook, renderer), Lights, materials per
-// texture/blend, and a VfxStudioEffect that plays the timeline. Menu: Tools > VFX Studio > Import Effect...
+// texture/blend, and a VfxStudioEffect that plays the timeline. Menu: Tools > VFX Kiln > Import Effect...
 // Command line: Unity -batchmode -quit -projectPath <p> -executeMethod VfxStudio.EditorTools.VfxStudioImporter.ImportCli -vfxPackage <dir>
 using System;
 using System.Collections.Generic;
@@ -16,10 +16,10 @@ namespace VfxStudio.EditorTools
     {
         const string Log = "[VfxStudio] ";
 
-        [MenuItem("Tools/VFX Studio/Import Effect...")]
+        [MenuItem("Tools/VFX Kiln/Import Effect...")]
         static void ImportMenu()
         {
-            var file = EditorUtility.OpenFilePanel("Import VFX Studio effect", Application.dataPath, "json");
+            var file = EditorUtility.OpenFilePanel("Import VFX Kiln effect", Application.dataPath, "json");
             if (string.IsNullOrEmpty(file)) return;
             try
             {
@@ -27,7 +27,7 @@ namespace VfxStudio.EditorTools
                 EditorGUIUtility.PingObject(prefab);
                 Selection.activeObject = prefab;
             }
-            catch (Exception ex) { EditorUtility.DisplayDialog("VFX Studio import failed", ex.Message, "OK"); Debug.LogException(ex); }
+            catch (Exception ex) { EditorUtility.DisplayDialog("VFX Kiln import failed", ex.Message, "OK"); Debug.LogException(ex); }
         }
 
         /// <summary>-vfxPackage &lt;folder&gt;: a package folder (inside or outside the project; outside ones are copied to Assets/VfxStudioEffects/&lt;name&gt;).</summary>

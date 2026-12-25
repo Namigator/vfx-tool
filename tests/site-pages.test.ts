@@ -29,6 +29,10 @@ test('site pages: effect descriptions carry no node names or internal reference 
   for (const t of COMPONENT_TEMPLATES) assert.doesNotMatch(plainDescription(t.description), /Source|Target|→|\d\d-[A-Z]|[a-z]Path\b|EventDelay|No-sprite/, t.id);
 });
 
+test('site pages: every row of a table has a cell for every column', () => {
+  for (const p of PAGES) for (const r of p.table?.rows ?? []) assert.equal(r.length, p.table!.columns.length, `${p.slug}: ${r[0]}`);
+});
+
 test('site pages: only the page with all effects has a search box', () => {
   for (const p of PAGES) assert.equal(renderPage(p, PAGES, [card('fire-jet')]).includes('type="search"'), p.effects === 'all', p.slug);
 });

@@ -1,4 +1,4 @@
-# Offline capture of an imported VFX Studio NiagaraSystem through Movie Render Queue (run by tools/unreal-check.mjs
+# Offline capture of an imported VFX Kiln NiagaraSystem through Movie Render Queue (run by tools/unreal-check.mjs
 # and tools/feature-grid/render-unreal.mjs). Same env and output as tools/unreal-capture.py: VFX_NS, VFX_OUT, VFX_SECONDS, VFX_CAM_*,
 # VFX_FOV, VFX_ACTOR_Z; writes <VFX_OUT>/unreal_capture (PNG) and quits the editor.
 # VFX_JOBS=<json file> renders many systems in one editor start instead: [{system, seconds, frames: <folder for the PNG
@@ -60,7 +60,7 @@ def stage(job, i):
     suffix = str(i) if i else ""
     map_path, frames = CAP_ROOT + "/Map_cap" + suffix, max(1, int(round(job["seconds"] * FPS)))
     unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
-    # VFX_LOOK=editor: the VFX Studio editor's stage, for side-by-sides (as tools/build-godot-compare.mjs does for Godot):
+    # VFX_LOOK=editor: the VFX Kiln editor's stage, for side-by-sides (as tools/build-godot-compare.mjs does for Godot):
     # its dark 16 x 10 m ground at VFX_FLOOR_Z under the camera's look-at, no reference cube, and its post (below).
     EDITOR_LOOK = os.environ.get("VFX_LOOK") == "editor"
     sun = el.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 500), unreal.Rotator(-40, -30, 0))

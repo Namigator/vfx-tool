@@ -5,7 +5,7 @@
 // stretched along the path, UV scroll, the soft transverse edge of untextured strips, smooth end fades by arc length
 // and emission. Kept as a TS string so the exporter and the editor can both write it without file access.
 export const VFX_RIBBONS_GD = `extends Node3D
-## VFX Studio export: draws the effect's beams/ribbons (lightning, streams, rings) from baked per-tick geometry,
+## VFX Kiln export: draws the effect's beams/ribbons (lightning, streams, rings) from baked per-tick geometry,
 ## in sync with the sibling AnimationPlayer's "play" animation. Data: a JSON file next to this script.
 
 @export_file("*.json") var data_path: String

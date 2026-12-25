@@ -1,6 +1,6 @@
 /** Camera shake of an effect: the editor's per-tick offsets on the active camera, in step with the "play" animation. */
 export const VFX_SHAKE_GD = `extends Node
-## VFX Studio export: camera shake, in step with the "play" animation.
+## VFX Kiln export: camera shake, in step with the "play" animation.
 ## Uses the camera's h_offset / v_offset, so your own camera code keeps full control of its position.
 @export var strength := 1.0 ## 0 turns the shake off.
 @export var full_within := 20.0 ## Metres from the effect with the full shake...

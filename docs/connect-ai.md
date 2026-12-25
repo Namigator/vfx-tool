@@ -1,17 +1,17 @@
 # Connect your own AI (MCP in the browser)
 
-Your AI app (Claude, Cursor, VS Code, Codex...) builds effects in the VFX Studio tab while you watch. No account, key or code.
+Your AI app (Claude, Cursor, VS Code, Codex...) builds effects in the VFX Kiln tab while you watch. No account, key or code.
 
-1. Press **Connect AI** in the editor's top bar and add VFX Studio to your AI app, once. For Claude Code that is one line:
+1. Press **Connect AI** in the editor's top bar and add VFX Kiln to your AI app, once. For Claude Code that is one line:
 
    ```
-   claude mcp add -s user vfx-studio npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz
+   claude mcp add -s user vfx-kiln npx https://demo.xpo.dev/avi/vfx-tool/mcp.tgz
    ```
-2. Ask for an effect: "Make a blue fireball in VFX Studio".
+2. Ask for an effect: "Make a blue fireball in VFX Kiln".
 3. The editor opens by itself. If the browser asks whether the site may reach apps on this computer, press **Allow**.
 
 Every change the AI makes is one undo step, and an effect that was open is kept in Projects before another one replaces it.
-Exports are saved in a `vfx-studio` folder in the project the AI works in, else in Downloads. Rendering is faster while the tab
+Exports are saved in a `vfx-kiln` folder in the project the AI works in, else in Downloads. Rendering is faster while the tab
 is visible. Needs Node.js 20 or newer (not for Claude Desktop) and Chrome, Edge or Firefox; Safari does not let a site reach a
 program on the same computer.
 
@@ -39,7 +39,7 @@ AI app  <- MCP over stdio ->  helper (mcp.tgz, started by npx)  <- http on 127.0
 | The tab's side of the link | `src/agent/link.ts`, `useAgentLink.ts` |
 | Connect AI window and install lines | `src/editor/ConnectAiDialog.tsx`, `src/agent/install.ts` |
 | Helper | `mcp/bridge/` |
-| Packages (`mcp.tgz`, `vfx-studio.mcpb`) | `tools/build-bridge.mjs`, part of `npm run build` |
+| Packages (`mcp.tgz`, `vfx-kiln.mcpb`) | `tools/build-bridge.mjs`, part of `npm run build` |
 
 ## Checking a change
 
