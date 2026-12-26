@@ -1,9 +1,10 @@
 # Roblox film, stage 2: plays a place in Studio and saves its window as JPEGs named by capture time (UTC ms), also while
-# other windows cover it. It takes the keyboard focus for a moment to press F5, then gives it back.
+# other windows cover it. A small plugin (StartPlay.lua, there only while Studio opens) presses Play; the keyboard is
+# the fallback, for which it takes the focus for a moment.
 #   powershell -File tools/roblox-film/film.ps1 -Place <x.rbxl> -Out <dir> [-Seconds 90]
-# Stops at the place's "[FILM] DONE" line. Prints its [FILM] lines and script errors.
+# -LogOnly takes no pictures. Stops at the place's "[FILM] DONE" line. Prints its [FILM] lines and script errors.
 # Shares studio-drive.lock with the other Studio tools on this PC and only ever closes the Studio it started.
-param([Parameter(Mandatory)][string]$Place, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 90)
+param([Parameter(Mandatory)][string]$Place, [Parameter(Mandatory)][string]$Out, [int]$Seconds = 90, [switch]$LogOnly)
 $ErrorActionPreference = 'Stop'
 $Place = (Resolve-Path $Place).Path
 $name = Split-Path -Leaf $Place
@@ -47,7 +48,7 @@ public static class Film {
 }
 '@
 $lock = $null
-$deadline = (Get-Date).AddMinutes(8)
+$deadline = (Get-Date).AddMinutes(25)
 while (-not $lock) {
   try { $lock = [IO.File]::Open("$env:LOCALAPPDATA\Temp\studio-drive.lock", 'OpenOrCreate', 'ReadWrite', 'Read') }
   catch { if ((Get-Date) -gt $deadline) { throw 'another Studio tool holds studio-drive.lock' }; Start-Sleep 2 }
@@ -57,9 +58,11 @@ function Read-Log($path) {
   try { (New-Object IO.StreamReader($stream)).ReadToEnd() } finally { $stream.Dispose() }
 }
 $own = $null; $log = $null
+$plugin = "$env:LOCALAPPDATA\Roblox\Plugins\VfxFilmStart.lua"
 $before = [Film]::GetForegroundWindow()
 try {
   $began = Get-Date
+  Copy-Item (Join-Path $PSScriptRoot 'StartPlay.lua') $plugin
   $exe = Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions\*\RobloxStudioBeta.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
   Start-Process -FilePath $exe.FullName -ArgumentList "`"$Place`""
   for ($i = 0; $i -lt 60 -and -not $log; $i++) {
@@ -69,6 +72,8 @@ try {
   }
   if (-not $own -or -not $log) { throw 'Studio did not start' }
   $playing = $false
+  for ($i = 0; $i -lt 50 -and -not $playing; $i++) { Start-Sleep 1; $playing = (Read-Log $log.FullName) -match '\[FILM\]' }
+  Remove-Item $plugin -ErrorAction SilentlyContinue
   for ($try = 1; $try -le 4 -and -not $playing; $try++) {
     Start-Sleep 9
     $said = & powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.claude\tools\drive.ps1" key $name '{F5}' 2>&1
@@ -77,14 +82,15 @@ try {
   }
   if (-not $playing) { throw 'Play never started' }
   [void][Film]::SetForegroundWindow($before)
-  [Film]::Start([uint32]$own, $Out)
+  if (-not $LogOnly) { [Film]::Start([uint32]$own, $Out) }
   $end = (Get-Date).AddSeconds($Seconds)
   while ((Get-Date) -lt $end -and -not ((Read-Log $log.FullName) -match '\[FILM\] DONE')) { Start-Sleep 1 }
   [Film]::Stop = $true
   Start-Sleep 1
   "$([Film]::Count) pictures in $Out"
 } finally {
-  if ($log) { (Read-Log $log.FullName) -split "`n" | Where-Object { $_ -match '\[FILM\] (ERROR|DONE)|EffectPlayer|Stage:|Lab:|Failed to load|is not a valid member|attempt to' } | Select-Object -First 60 | ForEach-Object { $_.Trim().Substring(0, [Math]::Min(260, $_.Trim().Length)) } }
+  Remove-Item $plugin -ErrorAction SilentlyContinue
+  if ($log) { (Read-Log $log.FullName) -split "`n" | Where-Object { $_ -match '\[FILM\] (ERROR|DONE)|EffectPlayer|Stage:|Lab:|Failed to load|is not a valid member|attempt to' } | Select-Object -First 200 | ForEach-Object { $_.Trim().Substring(0, [Math]::Min(260, $_.Trim().Length)) } }
   if ($own) {
     $p = Get-CimInstance Win32_Process -Filter "ProcessId=$own"
     if ($p -and $p.CommandLine -like "*$Place*") { Stop-Process -Id $own -Force }
