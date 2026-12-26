@@ -104,6 +104,8 @@ export type RbxBeamLayer = {
   textureLength: number;
   /** Beam.TextureSpeed (scroll). */
   textureSpeed: number;
+  /** A picture repeated along the ribbon that does not fill its cell draws a row of dashes: studs per picture, pictures per second they travel back by, width along one (1 = full). The player does it: a Beam restarts its texture on every piece. */
+  dash?: { tile: number; scroll: number; widths: number[] };
   /** Studs toward the camera: later layers of the editor's draw order sit slightly in front. */
   zOffset: number;
   /** Place in the draw order while converting (src/export/drawOrder.ts); it ends up in zOffset. */
@@ -198,6 +200,8 @@ export type RbxMeshLayer = {
   shine?: { color: [number, number, number]; transparency: number };
   /** Bloom stand-in: a soft Beam along each piece, `width` x the piece's width across, `alpha` strong. */
   glow?: { color: [number, number, number]; width: number; alpha: number };
+  /** Burns away: the Neon copy and the glow stand for its lit edge, so they are strongest half way through the fade. */
+  burns?: true;
   material: 'Slate' | 'Ice' | 'Neon' | 'SmoothPlastic' | 'Metal';
   /** Mesh kind or 'imported model' (documentation only). */
   source: string;

@@ -47,10 +47,10 @@ export type MediaResult = {
 
 export class ExportCancelled extends Error { constructor() { super('Export cancelled.'); } }
 
-/** The dark arena colour (0x0b0d12) and light arena colour (0xb9bec8) in sRGB. */
-const ARENA: Record<'dark' | 'light', number> = { dark: 0x0b0d12, light: 0xb9bec8 };
+/** The dark arena colour (0x0b0d12) and light arena colour (0xb9bec8) in sRGB; dusk shows as #333333 after the tone curve. */
+const ARENA: Record<'dark' | 'light' | 'dusk', number> = { dark: 0x0b0d12, light: 0xb9bec8, dusk: 0x404040 };
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const arenaLinear = (k: 'dark' | 'light'): [number, number, number] => [(ARENA[k] >> 16) & 255, (ARENA[k] >> 8) & 255, ARENA[k] & 255].map(v => srgbToLinear(v / 255)) as [number, number, number];
+const arenaLinear = (k: keyof typeof ARENA): [number, number, number] => [(ARENA[k] >> 16) & 255, (ARENA[k] >> 8) & 255, ARENA[k] & 255].map(v => srgbToLinear(v / 255)) as [number, number, number];
 const BLACK: [number, number, number] = [0, 0, 0], WHITE: [number, number, number] = [1, 1, 1];
 const tick = () => pause(0);
 const FIT_SAMPLES = 48, PREVIEW_COUNT = 8, REFINE_SAMPLES = 48;

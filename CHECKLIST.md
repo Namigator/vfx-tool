@@ -221,8 +221,18 @@ Evidence: `node tools/roblox-film/run.mjs <clips.json>` films the export in Stud
 - [x] Mist and glows are not cut in a straight line at the floor · [SAW] frost nova, fireball, energy bolt · 2026-12-25
 - [x] Ribbons in the air curve without kinks or notches · [SAW] water stream, wind whirl; lightning keeps its kinks · 2026-12-25
 - [x] Water foam lies flat · [SAW] water stream · 2026-12-25
-- [ ] Ribbons played from a server Script keep Roblox's own facing (notches at corners) · untested
-- [ ] The ice glow recolours with `color` / `hueShift` · untested in Studio
+- [x] Ribbons played from a server Script look like the client's · [SAW] 12 ribbon effects, hunt.mjs --server · 2026-12-26
+- [x] Icicles have the editor's blue (the glow over them had turned them turquoise) · [SAW] ice eruption, cluster, fan, shards, ice spikes · 2026-12-26
+- [x] Slashes keep a thin blue tail (ended in a white block) · [SAW] slash crescent · 2026-12-26
+- [x] Straight beams and light rays end in points · [SAW] helix beam, light blessing · 2026-12-26
+- [x] Big rings are round and stay on their spot · [SAW] arcane nova · 2026-12-26
+- [x] A charge's halo grows with its core; dark crystals keep their facets · [SAW] arcane charge, fire charge, shadow spikes · 2026-12-26
+- [x] Sparks, smoke, clouds and tornadoes move and shine about as in the editor (Roblox scatters them its own way) · [SAW] library and packs · 2026-12-26
+- [x] 3D objects without a halo of their own, burning edges glow · [SAW] prop mesh, mesh dissolve · 2026-12-26
+- [x] Every play option (again, scaled, moved, turned, recoloured, aimed, looped, low frame rate, stopped, cloned) · [RAN] fuzz.mjs on 181 effects, 0 faults · 2026-12-26
+- [x] All 53 library, 50 pack and 78 feature effects filmed beside the editor · [RAN] hunt.mjs, no script errors; most flags are Roblox's own random scatter · 2026-12-26
+- [x] Looping has no gap; `color` tints an all-white effect · [RAN] fuzz.mjs · 2026-12-26
+- [ ] The ice glow recolours with `color` / `hueShift` · [RAN] hue checked by fuzz.mjs, not seen
 - [ ] BACKLOG Fireball's flame trail breaks into clumps when Roblox runs at a low frame rate · [SAW] 2 of 4 films · 2026-12-25
-- [ ] BACKLOG A looping effect leaves a gap between rounds; `color` skips white parts · found while using exports in a game · 2026-12-25
-- [ ] The other 40 library effects in Studio with the new export · [RAN] all 53 convert; 13 seen, 5 of them (flamethrower, light pulse, poison, earth, shadow vortex) before the last ribbon and floor changes
+- [ ] BACKLOG Pictures not uploaded to Roblox yet use a stand-in: fireball explosion, simulated flame, ring cell, cloth weave · needs the owner's OK to upload
+- [ ] BACKLOG Imported 3D models show as a plain box until the user uploads the mesh; particles pass through the ground instead of bouncing · [SAW] · 2026-12-26

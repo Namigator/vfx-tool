@@ -15,6 +15,7 @@ import { bakePieces, pieceAt, thinFrames, type Piece, type PieceFrame } from '..
 import { ROBLOX_MESH_IDS } from './assets.ts';
 import { squareRoll, stripPose } from './bentStrips.ts';
 import { meshLook } from './meshLook.ts';
+import { linToSrgb } from './convert.ts';
 import { STUDS_PER_METER, type RbxMeshFrame, type RbxMeshLayer, type RbxMeshPiece, type RbxReportItem, type Vec3 } from './types.ts';
 
 const S = STUDS_PER_METER;
@@ -93,7 +94,6 @@ const SOLID_FROM = 0.15;
 /** Each shining or glowing piece costs a second Part or a Beam: only for effects with this many pieces or fewer. */
 const MAX_DRESSED_PIECES = 120;
 
-const linToSrgb = (l: number) => (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055);
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -182,7 +182,7 @@ export function bakeMeshes(
     const differs = pieces.some(pc => pc.frames.some(f =>
       Math.abs(f.transparency! - first.transparency!) > 0.01 || f.color!.some((x, i) => Math.abs(x - first.color![i]) > 1 / 255)));
     out.push({
-      name: nameOf(layer.nodeId), shape: bend ? 'Block' : kind.shape, ...(meshId ? { meshId } : {}), material: look.material, ...(meshId ? { nativeSize: meshBox(layer.mesh, false).ext.map(r3) as Vec3 } : {}), ...(shine !== undefined ? { shine } : {}), ...(glow ? { glow } : {}), source: layer.meshAsset ? 'imported model' : layer.mesh,
+      name: nameOf(layer.nodeId), shape: bend ? 'Block' : kind.shape, ...(meshId ? { meshId } : {}), material: look.material, ...(meshId ? { nativeSize: meshBox(layer.mesh, false).ext.map(r3) as Vec3 } : {}), ...(shine !== undefined ? { shine } : {}), ...(glow ? { glow } : {}), ...(look.burns ? { burns: true as const } : {}), source: layer.meshAsset ? 'imported model' : layer.mesh,
       color: first.color!, transparency: first.transparency!, reflectance: r3(Math.min(1, Math.max(0, layer.metalness ?? 0)) * 0.5),
       castShadow: layer.lit, colorVaries: differs, pieces,
     });

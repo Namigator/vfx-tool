@@ -2,8 +2,18 @@
 import type { RbxBeamLayer, RbxColorKey, RbxEmitter, RbxLight, RbxMeshLayer, RbxNumberKey, RbxTrail, RobloxEffect, Vec3 } from './types.ts';
 import { MAX_SEQUENCE_KEYS } from './types.ts';
 import { ROBLOX_TEXTURE_IDS } from './assets.ts';
+import { hex, isPlain, linToSrgb } from './convert.ts';
+import { PICTURE_OPACITY } from './pictureOpacity.generated.ts';
+import { BUILTIN_SPRITES } from '../../assets/builtinSprites.generated.ts';
 
 export const DEFAULT_TEXTURE = 'rbxasset://textures/particles/sparkles_main.dds';
+/**
+ * A layer without a picture: the editor draws a disc that fades from 60 % of its radius outward. Roblox ships a hard one
+ * with every client; this much of the size covers the same area. (Sparkles stood in before and drew almost nothing:
+ * smoke at a tenth of its light, sparks at a hundredth, 2026-12-25.)
+ */
+export const PLAIN_TEXTURE = 'rbxasset://textures/whiteCircle.png';
+const PLAIN_SIZE = 0.82;
 
 // Roblox enum numeric values (Enum.X.Y.Value); tools/roblox-check.mjs compares them against a real engine.
 export const ENUM = {
@@ -191,10 +201,34 @@ function partItem(refs: Refs, name: string, size: Vec3, pos: Vec3, dir: Vec3, ch
  * rbxasset:// textures), and their flipbook is switched off: slicing a single soft image into a 4×4 grid is what made
  * un-uploaded flames render as hard-edged squares (user 2026-09-30 "fire looks like shit").
  */
+/**
+ * Pictures of ours that are not uploaded, and the uploaded one that looks most like each: `tint` turns the one's average
+ * colour into the other's. Roblox's own fire picture is one sheet of wisps, which filled the sprite's whole square.
+ */
+const STAND_INS: Record<string, { key: string; tint: [number, number, number]; layout?: 'Grid4x4'; burnsOut?: true }> = {
+  'sim-flame.png': { key: 'flame-tongue-a.png', tint: [0.8, 0.74, 0.63] }, 'sim-flame-small.png': { key: 'flame-tongue-b.png', tint: [0.84, 0.78, 0.71] },
+  'sim-fireball-b.png': { key: 'sim-fireball.png', tint: [1, 1, 0.65] }, 'sim-explosion.png': { key: 'sim-fireball.png', tint: [1, 0.85, 0.75], burnsOut: true },
+  'sim-smoke-wispy.png': { key: 'smoke-puff.png', tint: [0.42, 0.42, 0.43] }, 'wisp.png': { key: 'smoke-puff.png', tint: [1, 1, 1], layout: 'Grid4x4' },
+  'fire-puff.png': { key: 'fire-puff.grey.png', tint: [1, 0.63, 0.28] }, 'dark-wisp.png': { key: 'dark-wisp.grey.png', tint: [0.77, 0.65, 1] }, 'lightning-charge.png': { key: 'lightning-charge.grey.png', tint: [0.73, 0.85, 1] },
+};
+/** The explosion sheet turns from fire to dark smoke; the fireball standing in for it burns on, so its colour goes down: by this much, at this share of its life. */
+const BURNT = 0.8, BURNT_BY = 0.7;
+function standIn(e: RbxEmitter): RbxEmitter {
+  const s = STAND_INS[e.textureKey ?? ''];
+  if (!s) return e;
+  const turned = (keys: RbxEmitter['color']) => keys.map(k => ({ ...k, c: k.c.map((v, i) => Math.round(v * s.tint[i] * (s.burnsOut ? 1 - BURNT * Math.min(1, k.t / BURNT_BY) : 1) * 1000) / 1000) as [number, number, number] }));
+  return { ...e, textureKey: s.key, color: turned(e.color), ...(e.colorFrames ? { colorFrames: e.colorFrames.map(f => ({ ...f, color: turned(f.color) })) } : {}), ...(e.flipbook && s.layout ? { flipbook: { ...e.flipbook, layout: s.layout } } : {}) };
+}
+/** A trail whose picture is not uploaded: a band in the picture's average colour, with a hard edge if the picture fills its square. */
+function plainBand(t: RbxTrail): RbxTrail {
+  const file = t.textureKey!.split('#')[0], levels = PICTURE_OPACITY[t.textureKey!] ?? PICTURE_OPACITY[file] ?? [0], mean = BUILTIN_SPRITES.find(s => s.file === file)?.meanColor;
+  const filled = levels.reduce((n, v) => n + v, 0) / levels.length > 0.8, over = mean ? hex({ srgb: mean, alpha: 1 }).map(linToSrgb) : [1, 1, 1];
+  return { ...t, textureKey: filled ? '@beam-soft-25.png' : '@beam-soft-100.png', color: t.color.map((v, i) => Math.round(v * over[i] * 1000) / 1000) as [number, number, number] };
+}
 export function builtinFallback(key: string): string {
   const k = key.toLowerCase();
-  if (/flame|fire|ember/.test(k)) return 'rbxasset://textures/particles/fire_main.dds';
-  if (/smoke|dust|cloud|puff|wisp|vapou?r|fog/.test(k)) return 'rbxasset://textures/particles/smoke_main.dds';
+  if (/flame|fire|ember|explo|blast/.test(k)) return 'rbxasset://textures/particles/fire_main.dds';
+  if (/smoke|dust|cloud|puff|wisp|vapou?r|fog|mist|steam/.test(k)) return 'rbxasset://textures/particles/smoke_main.dds';
   return DEFAULT_TEXTURE;
 }
 function withFallbacks(effect: RobloxEffect, localIds: Record<string, string> = {}, bundled = true): { effect: RobloxEffect; ids: Record<string, string> } {
@@ -211,10 +245,13 @@ function withFallbacks(effect: RobloxEffect, localIds: Record<string, string> = 
   const missing = (key?: string) => key !== undefined && !uploaded(key);
   // A recolour grey variant counts only when that grey sheet itself is uploaded (else the copy keeps the original).
   const greyId = (key: string) => ids[key] ?? ids[key.replace(/#\w+$/, '')];
-  for (const key of effect.textures) if (!ids[key]) all[key] = uploaded(key) ?? (key.startsWith('@') ? '' : builtinFallback(key));
+  effect = { ...effect, emitters: effect.emitters.map(e => { const s = missing(e.textureKey) ? standIn(e) : e; return missing(s.textureKey) ? e : s; }) };
+  const used = new Set([...effect.textures, ...effect.emitters.flatMap(e => (e.textureKey ? [e.textureKey] : [])), '@beam-soft-100.png', '@beam-soft-25.png']);
+  for (const key of used) if (!ids[key]) all[key] = uploaded(key) ?? (key.startsWith('@') ? '' : builtinFallback(key));
   return {
     ids: all,
-    effect: { ...effect, emitters: effect.emitters.map(e => {
+    // A Trail has no flipbook: without its own upload a cell would show the whole sheet, a soft band is closer.
+    effect: { ...effect, trails: effect.trails?.map(t => (/#\d+$/.test(t.textureKey ?? '') && !ids[t.textureKey!] ? plainBand(t) : t)), emitters: effect.emitters.map(e => {
       // A held sheet cell ("sheet.png#N", fromPlan.ts flipbookOf) is a single image once uploaded; until then the sheet
       // keeps its held flipbook (cell 0) instead of drawing every cell at once.
       const cellKey = /#\d+$/.test(e.textureKey ?? '');
@@ -237,7 +274,7 @@ function textureUrl(key: string | undefined, ids?: Record<string, string>, none 
 }
 
 function emitterItem(refs: Refs, e: RbxEmitter, name: string, ids?: Record<string, string>, recoloured = false): string {
-  const fb = e.flipbook;
+  const fb = e.flipbook, width = SIZE_PER_STUD * (e.textureKey === undefined ? PLAIN_SIZE : 1);
   const props = [
     P.str('Name', name),
     P.bool('Enabled', true),
@@ -251,7 +288,7 @@ function emitterItem(refs: Refs, e: RbxEmitter, name: string, ids?: Record<strin
     P.range('Lifetime', Math.max(0, e.lifetime[0]), Math.max(0, e.lifetime[1])),
     P.vec3('Acceleration', e.acceleration),
     P.float('Drag', Math.max(0, e.drag)),
-    P.numSeq('Size', clampNumberSequence(e.size.map(k => ({ t: k.t, v: k.v * SIZE_PER_STUD, e: k.e * SIZE_PER_STUD })), 'size')),
+    P.numSeq('Size', clampNumberSequence(e.size.map(k => ({ t: k.t, v: k.v * width, e: k.e * width })), 'size')),
     P.numSeq('Transparency', clampNumberSequence(e.transparency, 'transparency')),
     P.colSeq('Color', clampColorSequence(e.color)),
     ...(e.squash ? [P.numSeq('Squash', clampNumberSequence(e.squash, 'squash'))] : []),
@@ -259,7 +296,7 @@ function emitterItem(refs: Refs, e: RbxEmitter, name: string, ids?: Record<strin
     P.float('LightInfluence', clamp(e.lightInfluence, 0, 1)),
     P.float('Brightness', Math.max(0, e.brightness)),
     // A recoloured copy holds the grey sheet it plays with, so the game's usual preload (or Studio) downloads it.
-    P.content('Texture', textureUrl(recoloured && e.recolorTexture ? e.recolorTexture.key : e.textureKey, ids)),
+    P.content('Texture', textureUrl(recoloured && e.recolorTexture ? e.recolorTexture.key : e.textureKey, ids, e.textureKey === undefined ? PLAIN_TEXTURE : undefined)),
     P.token('FlipbookLayout', ENUM.FlipbookLayout[fb ? fb.layout : 'None']),
     P.token('FlipbookMode', ENUM.FlipbookMode[fb ? fb.mode : 'Loop']),
     P.range('FlipbookFramerate', fb ? fb.framerate[0] : 1, fb ? fb.framerate[1] : 1),
@@ -273,8 +310,9 @@ function emitterItem(refs: Refs, e: RbxEmitter, name: string, ids?: Record<strin
   return item('ParticleEmitter', refs.next(), props);
 }
 
-/** Pieces of the curve between two points of a ribbon (the player bends smooth ribbons, EffectPlayer joint). */
-const CURVE_SEGMENTS = 3;
+/** Straight steps along each bent piece of a ribbon (the player bends smooth ribbons, EffectPlayer bend). Few long pieces
+ *  need more: a big ring of 11 showed as a polygon with 3 (arcane nova, 2026-12-26); jagged bolts have hundreds of short ones. */
+const LONG_PIECE_STEPS = 10, SHORT_PIECE_STEPS = 3, FEW_PIECES = 60;
 
 function beamItem(refs: Refs, b: RbxBeamLayer, ids?: Record<string, string>): string {
   const props = [
@@ -292,7 +330,7 @@ function beamItem(refs: Refs, b: RbxBeamLayer, ids?: Record<string, string>): st
     P.float('ZOffset', b.zOffset),
     P.float('LightInfluence', 0),
     P.bool('FaceCamera', !b.flat),
-    P.int('Segments', CURVE_SEGMENTS),
+    P.int('Segments', b.maxSegments <= FEW_PIECES ? LONG_PIECE_STEPS : SHORT_PIECE_STEPS),
     P.float('Width0', 1),
     P.float('Width1', 1),
   ];
@@ -447,7 +485,7 @@ function effectDataSource(effect: RobloxEffect, names: { e: string[]; b: string[
   };
   const pathText = (points: [number, number, number, number][]): string => points.map(q => `${r3(q[0])} ${r3(q[1])} ${r3(q[2])} ${r3(q[3])}`).join(' ');
   const beams = effect.beams.map((b, i) => {
-    const common = { name: names.b[i], transparency: clamp(b.transparency, 0, 1), maxSegments: b.maxSegments, alphaTrack: b.alphaTrack && byTick(b.alphaTrack), flat: b.flat };
+    const common = { name: names.b[i], transparency: clamp(b.transparency, 0, 1), maxSegments: b.maxSegments, alphaTrack: b.alphaTrack && byTick(b.alphaTrack), flat: b.flat, dash: b.dash };
     if (b.sameGeometryAs !== undefined) {
       const { root, ratio } = resolveRoot(b)!;
       return { ...common, src: names.b[root], ratio };
@@ -475,6 +513,7 @@ function effectDataSource(effect: RobloxEffect, names: { e: string[]; b: string[
     transparency: clamp(m.transparency, 0, 1),
     shine: m.shine?.transparency,
     glow: m.glow?.width,
+    burns: m.burns,
     pieces: m.pieces.map(p => [
       Math.round(p.birthTick), Math.round(p.deathTick),
       p.frames.map(f => [
@@ -490,6 +529,7 @@ function effectDataSource(effect: RobloxEffect, names: { e: string[]; b: string[
     studsPerMeter: effect.studsPerMeter,
     anchors: { source: effect.anchors.source, target: effect.anchors.target } as unknown as LuaValue,
     travel: effect.travel ? ({ startTick: effect.travel.startTick, travelTicks: effect.travel.travelTicks } as unknown as LuaValue) : undefined,
+    plain: isPlain(effect) ? true : undefined,
     emitters: emitters as unknown as LuaValue,
     beams: beams as unknown as LuaValue,
     lights: lights as unknown as LuaValue,

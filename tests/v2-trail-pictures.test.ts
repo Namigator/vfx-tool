@@ -86,7 +86,8 @@ test('Roblox stretches the picture along a native Trail, or over the streaks of 
   const r = robloxEffectFrom(headTrail({ ...CLOTH, variant: 3 })), s = robloxEffectFrom(swarmTrail(CLOTH));
   assert.ok(r.ok && s.ok);
   assert.equal(r.value.trails[0].textureKey, 'paper-cloth.png#3');
-  assert.equal(s.value.emitters[0].textureKey, 'paper-cloth.png#0');
+  const [streak] = s.value.emitters;
+  assert.deepEqual([streak.textureKey, streak.flipbook?.framerate, streak.flipbook?.startRandom], ['paper-cloth.png', [0, 0], true], 'one cell each, picked at random');
   assert.ok(r.value.textures.includes('paper-cloth.png#3'));
 });
 

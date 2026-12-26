@@ -4,7 +4,8 @@
 export const TICKS_PER_SECOND = 60;
 
 export type MediaFormat = 'spritesheet' | 'png-sequence' | 'gif' | 'mp4' | 'webm';
-export type MediaBackground = 'transparent' | 'dark' | 'light';
+/** `dusk`: a mid-dark grey, for comparing with a game engine (tools/roblox-film); no one picks it by hand. */
+export type MediaBackground = 'transparent' | 'dark' | 'light' | 'dusk';
 export const MEDIA_FORMATS: readonly MediaFormat[] = ['spritesheet', 'png-sequence', 'gif', 'mp4', 'webm'];
 
 /** Longest side of an exported sprite sheet in pixels (above this common engines cannot use it as a texture). */

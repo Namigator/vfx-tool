@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { clampColorSequence, clampNumberSequence, DEFAULT_TEXTURE, ENUM, writeRbxmx } from '../src/export/roblox/rbxmx.ts';
+import { clampColorSequence, clampNumberSequence, DEFAULT_TEXTURE, ENUM, PLAIN_TEXTURE, writeRbxmx } from '../src/export/roblox/rbxmx.ts';
 import { effectPlayerSource } from '../src/export/roblox/playerSource.node.ts';
 import type { RobloxEffect } from '../src/export/roblox/types.ts';
 
@@ -135,7 +135,8 @@ test('texture: assetIds map or the default fallback', () => {
   const withId = writeRbxmx(handBuiltEffect(), { assetIds: { 'flame.png': '12345' }, playerSource: PLAYER });
   assert.ok(withId.includes('<url>rbxassetid://12345</url>'));
   const without = writeRbxmx(handBuiltEffect(), { playerSource: PLAYER });
-  assert.ok(without.includes(`<url>${DEFAULT_TEXTURE}</url>`));
+  assert.ok(without.includes('<url>rbxasset://textures/particles/fire_main.dds</url>'), 'a picture that is not uploaded: a built-in one of its kind');
+  assert.ok(without.includes(`<url>${PLAIN_TEXTURE}</url>`), 'a layer without a picture is a round disc');
   assert.ok(!without.includes('rbxassetid://12345'));
 });
 
@@ -276,7 +277,9 @@ test('held sheet cell ("sheet.png#N"): its own image once uploaded, else the she
 });
 
 test('particle Size is half the width in studs: Roblox draws Size 1 two studs wide', () => {
-  const xml = writeRbxmx(handBuiltEffect(), { playerSource: PLAYER });
+  const fx = handBuiltEffect();
+  for (const e of fx.emitters) e.textureKey ??= 'soft-glow.png';
+  const xml = writeRbxmx(fx, { playerSource: PLAYER });
   const sizes = [...xml.matchAll(/<NumberSequence name="Size">([^<]*)<\/NumberSequence>/g)].map(m => m[1].trim().split(/\s+/).map(Number));
   const spark = sizes.find(s => s.length === 6)!;
   assert.deepEqual(spark.filter((_, i) => i % 3 === 1), [0.2, 0]);

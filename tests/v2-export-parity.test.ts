@@ -172,7 +172,8 @@ test('colour over window exports the colour it shows plus its fade (Slash cresce
   const ir = irOf('slash-crescent'), lit = ir.trails!.filter(t => Math.max(...t.colorOverTrail.flatMap(k => [k.r, k.g, k.b])) > 0.2);
   assert.equal(lit.length, ir.trails!.length);
   const rbx = robloxEffectFrom(docOf('slash-crescent')); assert.ok(rbx.ok);
-  assert.ok(rbx.value.trails.length && rbx.value.trails.every(t => Math.max(...t.color) > 0.2 && t.gain?.at(-1)?.[1] === 0));
+  const tails = rbx.value.beams.filter(b => /halo|rim|core/.test(b.name)), alphas = (b: typeof tails[number]) => b.frames.flatMap(f => f.paths ?? []).map(p => p.alpha);
+  assert.ok(tails.length && tails.every(b => Math.max(...b.color) > 0.2 && Math.max(...alphas(b)) > 0.9 && alphas(b).at(-1)! < 0.1), 'in Roblox these short tails are Beams');
 });
 
 test('particles that inherit speed from their parent launch that way in every export', () => {

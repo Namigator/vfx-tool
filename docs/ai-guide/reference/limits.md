@@ -171,9 +171,10 @@ The ones that matter most when building effects.
 | `MAX_FRAME_SIDE` | 4096 | Largest frame width or height in pixels for exported media. | src/export/media/layout.ts |
 | `MAX_FRAMES` | 1200 | Most frames one media export may contain (lower the fps or the tick range to fit). | src/export/media/layout.ts |
 | `MAX_BUFFERED_BYTES` | 1200000000 | RGBA bytes kept in memory at once (GIF keeps every frame for its shared palette). | src/export/media/layout.ts |
-| `MIN_BEAM_POINTS` | 5 | Paths with fewer points than this are straight rays: no end fade (it would zero every point). | src/export/roblox/beams.ts |
+| `MIN_BEAM_POINTS` | 5 | Paths with fewer points than this are straight rays: an end fade would zero every point of them. | src/export/roblox/beams.ts |
 | `MIN_VISIBLE_OPACITY` | 0.04 | Path alpha x layer opacity (x brightness above 1) below this draws nothing visible on Roblox. | src/export/roblox/beams.ts |
 | `MAX_FLOOR_LIFT` | 8 | A sprite this many studs nearer the camera at most: any more would show through whoever stands in front of the effect. | src/export/roblox/fromPlan.ts |
+| `MAX_BEAM_LIFT` | 0.5 | The same for a ribbon: it is drawn from its new place, so more shows it in the wrong one. | src/export/roblox/fromPlan.ts |
 | `MAX_GLOW_LIFT` | 20 | The halo of a flash is the editor's bloom, which covers whatever stands before it too. | src/export/roblox/fromPlan.ts |
 | `MAX_MESH_PIECES` | 300 | Roblox export: most Parts one export may animate. | src/export/roblox/meshBake.ts |
 | `MAX_STRIPS` | 10 | Straight strips one bent piece may become; fewer when there are many pieces. | src/export/roblox/meshBake.ts |

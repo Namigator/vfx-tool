@@ -82,7 +82,7 @@ local p = EffectPlayer.play(model, nil, {
     target = mouseHit,                           -- Vector3
     speed = 60,          -- projectile studs/s   (or travelTime = 0.5 seconds; neither = authored speed)
     scale = 0.5,         -- resize for your game: sizes, speeds, widths, light range (reach still follows target)
-    color = Color3.fromRGB(80, 200, 255),  -- recolour: every coloured part takes this hue (whites stay white)
+    color = Color3.fromRGB(80, 200, 255),  -- recolour: every coloured part takes this hue (whites stay white, unless the whole effect is white)
     -- hueShift = 120,  -- or turn every hue by degrees (multicoloured effects keep their variety)
     loop = false,
 })
@@ -94,6 +94,11 @@ p.stop()
 Everything after the arrival (impact, sparks, lights) moves with the retimed flight. Sizes, widths and heights are
 not stretched by aiming; only positions along the aim line are. `EffectPlayer.create(...)` returns the same handle
 plus `update(dt)` / `isDone()` for hosts that drive time themselves.
+
+Without `origin` and `target` the effect belongs to its model: move the model while it plays (an aura on a walking
+character) and the effect goes along, resize it with Studio's Scale tool or `Model:ScaleTo` and the effect is that much
+bigger. With `loop = true` the next round starts the moment one ends, while the last particles still fade. One model
+plays one effect at a time (a second `play` ends the first); clone the model for several at once.
 
 `color` / `hueShift` recolour emitters, beams, lights and mesh pieces from their authored colours each play (a later
 play without them restores the original), so one model serves every colourway.
@@ -111,21 +116,34 @@ Roblox flipbooks must be 2×2, 4×4 or 8×8; other grids play as a single image.
 | VFX Oven | In Roblox |
 |---|---|
 | Velocity stretch | Squash on velocity-parallel particles |
-| Trails behind many particles | stretched velocity-aligned particles |
-| Picture on a trail | stretched along the Trail (one cell of its sheet); it does not flow |
+| Trails behind many particles | each particle becomes a comet, as long as its trail; a big particle keeps its picture and the trails are particles of their own |
+| Picture on a trail | stretched along the Trail (one cell of its sheet); it does not flow. Not uploaded: a band in the picture's average colour |
+| Our own pictures that are not on Roblox yet (simulated flames and explosions) | the uploaded picture that looks most like it; your own `assetIds` win |
 | Swarm on a path (PathFlow) | small groups of particles, each on an emitter that rides the path |
 | Over-life curves | NumberSequence / ColorSequence, max 20 keys |
 | Keyframed knobs | the first key's value (not animated) |
 | Forces that change over time | full strength |
-| Disc emission | Disc shape emitting along its normal |
+| Disc emission | a flat Sphere shape, a quarter wider: outward in its plane, but Roblox crowds particles toward its middle |
+| Particles without a picture | Roblox's own white round picture |
+| Colour, opacity and glow of sprites, ribbons and trails | recalculated: Roblox mixes colours as they are shown, the editor mixes light, so the same numbers show darker or whiter there |
+| A glow drawn over dark smoke (two materials on one particle system) | one emitter whose colour already holds the glow |
+| One picture of a set, picked at random | a lone particle keeps the picture the editor shows; crowds pick at random |
+| Bloom around bright cores and big spark bursts | one soft glow sprite, which flies with the sparks |
+| A trail that lives under 0.13 seconds (a fast slash) | Beams that follow its head: a Roblox Trail has no room to thin out in that few frames |
+| Bloom around a bright trail | a wide faint second Trail |
+| Many glowing sprites over one another (additive) | each a little fainter, or their sum would be flat white |
 | Emission along a path | up to 12 small emitters spaced along it |
 | Flat ground-facing sprites (rings) | camera-facing |
 | Light flicker | kept (sampled 30 times a second); range capped at 60 studs |
 | Liquid material on a ribbon | plain translucent Beam |
-| Turbulence, vortex, attraction, ground bounce/collision | left out (particles fly straighter, pass through floors); gravity and drag that change over time are kept |
-| Dissolve | a plain fade that ends at the same moment |
+| Turbulence, vortex, attraction | the emitter's direction, spread, speed, acceleration and drag are fitted so particles travel about as far and as wide as in the editor, along straighter lines |
+| Ground bounce and slide | left out (particles pass through floors); particles the floor removes end after about the same time |
+| Dissolve | a plain fade that ends at the same moment; a 3D object with a burning edge glows in its colour half way through |
+| 3D objects without lighting, or adding light | Neon, in the darker colour that shows as the editor's |
 | Glow, reflections and rim light on 3D objects | a lighter colour plus a see-through Neon copy, and a soft Beam around objects bright enough to bloom (effects with up to 120 pieces) |
-| Ribbons and rings | Beams with joined corners: rings on the floor lie flat, other ribbons are turned to the camera by the player (played from a server Script, Roblox turns each piece itself and corners show notches) |
+| Ribbons and rings | Beams with joined corners: rings on the floor lie flat, other ribbons are turned to the camera by the player (played from a server Script, Roblox turns each piece itself). Smooth curves use few bent Beams, hairlines are at least 2.5 pixels wide and fainter |
+| Repeated puffs along a ribbon (`uvMode: tile`) | dashes that travel along it |
+| Sprites with ground fade | drawn as the part above the floor, smaller and higher |
 | Soft sprites that blend into the floor | moved up to 8 studs (glows 20) toward the camera, so the floor does not cut them; they also draw over anything that close in front |
 | Ribbon distortion, surface grain on 3D objects | left out |
 | Screen flash | a full-screen frame on the client |

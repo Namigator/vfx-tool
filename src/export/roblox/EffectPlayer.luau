@@ -18,7 +18,8 @@
 -- light range, offsets across the aim line); the Source->Target reach still follows source/target.
 --
 -- Recolouring: options.color (Color3) turns every coloured part of the effect to that hue, keeping each part's own
--- saturation and brightness (white-hot cores stay white); options.hueShift (degrees) instead turns every hue by the
+-- saturation and brightness (white-hot cores stay white; an effect that is all white or grey is tinted as a whole; a
+-- white or grey color takes the colour out); options.hueShift (degrees) instead turns every hue by the
 -- same amount, so multicoloured effects keep their variety. Both work on any clone and can change between plays.
 -- Without them the model's own settings apply (Studio Properties, no code): the VfxColor Color3Value (white = the
 -- authored colours) and the VfxHueShift NumberValue (degrees).
@@ -31,8 +32,11 @@
 local RunService = game:GetService("RunService")
 
 local TICK_RATE = 60
--- Thinnest beam drawn (studs): ~2 px at 30 studs, like the editor's bloomed hairline ribbons.
-local MIN_BEAM_WIDTH = 0.12
+-- Roblox drops what is thinner than a pixel. A hairline is drawn this many pixels wide where it is seen (this many studs
+-- on the server, which has no camera), and as much fainter as it got wider, down to a share that still shows.
+local HAIRLINE_PIXELS, HAIRLINE_STUDS, HAIRLINE_LEAST = 2.5, 0.12, 0.4
+local BEAMS_AHEAD = 12
+local DASH_GAP = 0.2
 -- The Neon copy sits this much outside its piece: at the same size the two surfaces flicker through each other.
 local SHINE_SCALE = 1.03
 -- How far the glow reaches each way from a piece's middle, as a share of its length.
@@ -45,6 +49,19 @@ local SHAKE_FULL, SHAKE_NONE = 20, 60
 
 local EffectPlayer = {}
 local shakeCount = 0
+-- model -> its running player. Two plays on one model would move and restore the same Parts against each other.
+local playing = setmetatable({}, { __mode = "k" })
+
+-- The rotation a Part was exported with, relative to the pivot. Kept on the Part: after an aimed play it stands turned,
+-- and the next play would have added its own turn to that.
+local function restRotation(part: BasePart, pivot: CFrame): CFrame
+	local kept = part:GetAttribute("VfxRestRotation")
+	if typeof(kept) ~= "CFrame" then
+		kept = pivot:ToObjectSpace(part.CFrame).Rotation
+		part:SetAttribute("VfxRestRotation", kept)
+	end
+	return kept
+end
 
 local function evalKeys(keys, t)
 	-- keys: { {tick, value}, ... } ascending; linear between keys, held outside.
@@ -68,6 +85,14 @@ local function evalKeys(keys, t)
 	return a[2] + (b[2] - a[2]) * ((t - a[1]) / (b[1] - a[1]))
 end
 
+-- Hundreds of ribbon pieces are set every frame, and setting a property costs far more than looking up what it was.
+local function set(b, prop: string, value)
+	if b[prop] ~= value then
+		b[prop] = value
+		b.beam[prop] = value
+	end
+end
+
 local function scaleSequence(seq, s)
 	local out = {}
 	for i, k in ipairs(seq.Keypoints) do
@@ -86,7 +111,8 @@ local function buildColor(flat, recolor)
 end
 
 -- options.color / options.hueShift -> a Color3 mapper (nil = keep the authored colours).
-local function makeRecolor(opts)
+-- `plain` = the whole effect is white or grey: then the colour tints it, as nothing else would show the choice.
+local function makeRecolor(opts, plain: boolean?)
 	local target, shift = opts.color, opts.hueShift
 	if not target and not (shift and shift ~= 0) then
 		return nil
@@ -95,7 +121,11 @@ local function makeRecolor(opts)
 	return function(c: Color3): Color3
 		local h, s, v = c:ToHSV()
 		if s < 0.08 then
-			return c -- white / grey parts keep their look
+			-- white / grey parts of a coloured effect (hot cores, smoke) keep their look
+			return if plain and target then Color3.new(c.R * target.R, c.G * target.G, c.B * target.B) else c
+		end
+		if target and select(2, target:ToHSV()) < 0.08 then
+			return Color3.fromHSV(h, 0, v) -- white and grey have no hue of their own; taken as one it came out red
 		end
 		h = if th then th else (h + shift / 360) % 1
 		return Color3.fromHSV(h, s, v)
@@ -178,6 +208,22 @@ end
 
 function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 	local opts = options or {}
+	if playing[model] then
+		playing[model].stop()
+	end
+	-- A model cloned in the middle of a play brings that play's ribbons and pieces along, frozen.
+	for _, name in { "_BeamRig", "_MeshRig" } do
+		local stale = model:FindFirstChild(name)
+		if stale then
+			stale:Destroy()
+		end
+	end
+	local leftovers = model:FindFirstChild("Emitters")
+	for _, part in if leftovers then leftovers:GetChildren() else {} do
+		if (part:GetAttribute("VfxUntil") or math.huge) < os.clock() then
+			part:Destroy()
+		end
+	end
 	-- EffectData: JSON in a StringValue (older exports: a ModuleScript returning the same table).
 	local dataInst = model:FindFirstChild("EffectData")
 	local data = if dataInst and dataInst:IsA("StringValue")
@@ -201,13 +247,15 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			tint.hueShift = (hv :: any).Value
 		end
 	end
-	local recolor = makeRecolor(tint)
+	local recolor = makeRecolor(tint, data.plain)
 
 	-- Space: authored origin-relative studs -> world. Default = the origin CFrame; with a target, the Source->Target
 	-- line is stretched onto the runtime source->target and the effect is rotated to face it.
 	local k = if opts.scale and opts.scale > 0 then opts.scale else 1
+	-- Model:ScaleTo (Studio's Scale tool) resizes the instances but not EffectData: what is read from data takes both.
+	local K = k * model:GetScale()
 	local toWorld: (Vector3) -> Vector3 = function(p)
-		return originCF * (p * k)
+		return originCF * (p * K)
 	end
 	local worldRot: CFrame = originCF.Rotation
 	local stretch = 1
@@ -231,7 +279,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		stretch = runDir.Magnitude / D.Magnitude
 		toWorld = function(p)
 			local d = p - Sa
-			return s + v * (d:Dot(ua) * stretch) + (upr * d:Dot(upa) + wr * d:Dot(wa)) * k
+			return s + v * (d:Dot(ua) * stretch) + (upr * d:Dot(upa) + wr * d:Dot(wa)) * K
 		end
 		worldRot = CFrame.fromMatrix(Vector3.zero, v, upr, wr) * CFrame.fromMatrix(Vector3.zero, ua, upa, wa):Inverse()
 	end
@@ -298,14 +346,14 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				end
 			end
 			applyRecolor(em, "Color", emRecolor)
-			local rel = pivot:ToObjectSpace(part.CFrame)
+			local rest = restRotation(part, pivot)
 			local s = {
 				d = d,
 				part = part,
 				em = em,
 				recolor = emRecolor,
-				rot = rel - rel.Position,
-				homeRot = rel - rel.Position,
+				rot = rest,
+				homeRot = rest,
 				home = Vector3.new(d.pos[1], d.pos[2], d.pos[3]),
 				baseSpeed = if k ~= 1 then NumberRange.new(em.Speed.Min * k, em.Speed.Max * k) else em.Speed,
 				baseLife = em.Lifetime,
@@ -314,6 +362,9 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				baseDrag = em.Drag,
 				baseColor = em.Color,
 				baseTransparency = em.Transparency,
+				own = { Speed = em.Speed, Size = em.Size, Lifetime = em.Lifetime, Acceleration = em.Acceleration, Drag = em.Drag, Transparency = em.Transparency, Color = em.Color },
+				ownPartSize = part.Size,
+				copies = {},
 			}
 			local lifeScale = 1
 			if d.tracks and d.tracks.LifetimeScale then
@@ -378,7 +429,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		local light = part and part:FindFirstChildOfClass("PointLight")
 		if part and light then
 			applyRecolor(light, "Color", recolor)
-			local rel = pivot:ToObjectSpace(part.CFrame)
+			local range = light.Range
 			if k ~= 1 then
 				light.Range = math.min(60, light.Range * k)
 			end
@@ -386,7 +437,8 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				d = d,
 				part = part,
 				light = light,
-				rot = rel - rel.Position,
+				range = range,
+				rot = restRotation(part, pivot),
 				home = Vector3.new(d.pos[1], d.pos[2], d.pos[3]),
 			})
 		end
@@ -399,7 +451,6 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		local trail = part and part:FindFirstChildOfClass("Trail")
 		if part and trail then
 			applyRecolor(trail, "Color", recolor)
-			local rel = pivot:ToObjectSpace(part.CFrame)
 			if k ~= 1 then
 				for _, att in ipairs(part:GetChildren()) do
 					if att:IsA("Attachment") then
@@ -407,7 +458,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 					end
 				end
 			end
-			table.insert(trails, { d = d, part = part, trail = trail, brightness = trail.Brightness, rot = rel - rel.Position, home = Vector3.new(d.pos[1], d.pos[2], d.pos[3]) })
+			table.insert(trails, { d = d, part = part, trail = trail, brightness = trail.Brightness, rot = restRotation(part, pivot), home = Vector3.new(d.pos[1], d.pos[2], d.pos[3]) })
 			maxLifetime = math.max(maxLifetime, trail.Lifetime)
 		end
 	end
@@ -442,7 +493,9 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		end
 	end
 
+	local player = {}
 	local elapsed = 0
+	local age = 0 -- like elapsed, but a loop does not start it again
 	local phase = "run" -- run | tail | done
 	local stopped = false
 	local connection = nil
@@ -515,7 +568,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		for _, layer in ipairs(beamLayers) do
 			layer.key = nil
 			for _, b in ipairs(layer.pool) do
-				b.beam.Enabled = false
+				set(b, "Enabled", false)
 			end
 			layer.used = 0
 		end
@@ -551,9 +604,41 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		beam.Attachment1 = a1
 		beam.Enabled = false
 		beam.Parent = rig
-		b = { beam = beam, a0 = a0, a1 = a1, alpha = -1 }
+		b = { beam = beam, a0 = a0, a1 = a1, alpha = -1, Enabled = false }
 		layer.pool[index] = b
 		return b
+	end
+
+	-- A bolt of a few hundred ribbons built in the frame it strikes froze the picture for a quarter of a second, so they
+	-- are built a few at a time from the first frame on.
+	local unbuilt = {}
+	for _, layer in ipairs(beamLayers) do
+		for _, frame in ipairs(layer.frames) do
+			if type(frame[2]) == "table" and #frame[2] > 0 then
+				table.insert(unbuilt, { layer = layer, needed = frame[1] })
+				break
+			end
+		end
+	end
+	table.sort(unbuilt, function(x, y)
+		return x.needed < y.needed
+	end)
+	local function buildAhead(tick, ticksPerFrame)
+		-- As many as it takes for every layer to be ready when it starts, spread over the frames until then.
+		local due, waiting = BEAMS_AHEAD, 0
+		for _, u in ipairs(unbuilt) do
+			waiting += math.max(0, (u.layer.d.maxSegments or 0) - #u.layer.pool)
+			due = math.max(due, math.ceil(waiting / math.max(1, (u.needed - tick) / math.max(1, ticksPerFrame))))
+		end
+		while due > 0 and unbuilt[1] do
+			local layer = unbuilt[1].layer
+			if #layer.pool < (layer.d.maxSegments or 0) then
+				getBeam(layer, #layer.pool + 1)
+				due -= 1
+			else
+				table.remove(unbuilt, 1)
+			end
+		end
 	end
 
 	local function decode(path)
@@ -585,36 +670,38 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		for i = 1, layer.used do
 			local b = layer.pool[i]
 			if b then
-				b.beam.Enabled = false
+				set(b, "Enabled", false)
 			end
 		end
 		layer.used = 0
 	end
 
-	-- The end of a ribbon piece at point i: its frame, how much wider it must be there and whether the ribbon bends on
-	-- smoothly. Roblox turns every Beam to the camera by itself, which opened a notch at each corner (rings like gears,
-	-- water with kinks), so neighbours get one shared edge here instead. `up` = what the ribbon faces.
-	local function joint(points, n: number, i: number, chord: Vector3, up: Vector3): (CFrame, number, boolean)
+	-- Roblox turns every Beam to the camera by itself, which opened a notch at each corner (rings like gears, water with
+	-- kinks), so neighbouring pieces of a ribbon get one shared edge instead. At point i: the direction both pieces take
+	-- there (nil where each keeps its own: an end or a sharp corner) and whether the ribbon bends on smoothly.
+	local function bend(points, n: number, i: number): (Vector3?, boolean)
 		local at = points[i]
 		local closed = n > 3 and (points[1] - points[n]).Magnitude < 0.05
 		local before = if i > 1 then points[i - 1] elseif closed then points[n - 1] else nil
 		local after = if i < n then points[i + 1] elseif closed then points[2] else nil
-		local dir, smooth = chord, true
 		if before and after then
 			local a, b = at - before, after - at
 			if a.Magnitude > 1e-4 and b.Magnitude > 1e-4 then
 				local turn = a.Unit:Dot(b.Unit)
-				if turn > 0 then
-					dir = (a.Unit + b.Unit).Unit
-				end
-				smooth = turn > SMOOTH_TURN
+				-- Rounded points often make exactly a right angle; a limit of 0 joined it or not by where the effect stood.
+				return if turn > 0.05 then (a.Unit + b.Unit).Unit else nil, turn > SMOOTH_TURN
 			end
 		end
+		return nil, true
+	end
+
+	-- An Attachment at `at` for a ribbon running along `dir` that faces `up`. Seen end on, any side does.
+	local function edge(at: Vector3, dir: Vector3, up: Vector3): CFrame
 		local side = dir:Cross(up)
 		if side.Magnitude < 1e-3 then
-			return CFrame.new(at), 1, false
+			side = dir:Cross(if math.abs(dir.X) < 0.9 then Vector3.xAxis else Vector3.zAxis)
 		end
-		return CFrame.fromMatrix(at, dir, side.Unit), 1 / math.max(0.7, dir:Dot(chord)), smooth
+		return CFrame.fromMatrix(at, dir, side.Unit)
 	end
 
 	local function updateBeams(layer, tick)
@@ -652,7 +739,10 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		-- Only a client has a camera to turn ribbons to; played on the server they keep Roblox's own facing.
 		local camera = if RunService:IsClient() and not layer.d.flat then workspace.CurrentCamera else nil
 		local eye = if camera then camera.CFrame.Position else nil
-		if key == layer.key and am == layer.am and (not eye or layer.used == 0 or (layer.eye and (eye - layer.eye).Magnitude < 0.5)) then
+		-- Studs that HAIRLINE_PIXELS cover, for every stud away from the camera.
+		-- While the game window opens its height reads 1, which made ribbons 80 studs wide.
+		local pixel = if camera and camera.ViewportSize.Y > 1 then 2 * math.tan(math.rad(camera.FieldOfView / 2)) / camera.ViewportSize.Y * HAIRLINE_PIXELS else 0
+		if key == layer.key and am == layer.am and not layer.d.dash and (not eye or layer.used == 0 or (layer.eye and (eye - layer.eye).Magnitude < 0.5)) then
 			return
 		end
 		layer.eye = eye
@@ -684,7 +774,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				end
 			end
 		end
-		local wmul = scale * layer.ratio * k
+		local wmul = scale * layer.ratio * K
 		local baseT = layer.d.transparency
 		local seg = 0
 		for pi, pa in ipairs(pathsA) do
@@ -712,47 +802,86 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				if ptsB then
 					w = w + (ptsB[o + 4] - w) * f
 				end
-				local v = w * wmul
-				-- The editor's bloom turns hairline ribbons into glowing lines; Roblox would draw them sub-pixel.
-				-- Tapered ends (exactly 0) still come to a point.
-				return if v > 0 then math.max(v, MIN_BEAM_WIDTH) else 0
+				return w * wmul
 			end
 			local points = table.create(n)
 			for i = 1, n do
 				points[i] = toWorld(pos((i - 1) * 4))
 			end
+			-- How wide a dashed ribbon is at each point: its dashes travel along it.
+			local dash, shown = layer.d.dash, nil
+			if dash then
+				local length, steps = 0, #dash.widths
+				shown = table.create(n)
+				for i = 1, n do
+					length += if i > 1 then (points[i] - points[i - 1]).Magnitude / K else 0
+					local at = (length / dash.tile + dash.scroll * tick / TICK_RATE) % 1 * steps - 0.5
+					local before = math.floor(at)
+					local a, b = dash.widths[before % steps + 1], dash.widths[(before + 1) % steps + 1]
+					shown[i] = a + (b - a) * (at - before)
+				end
+			end
+			-- On the server nobody knows where the camera is: Roblox turns the pieces, which still bend into each other.
+			local unseen, up = not eye and not layer.d.flat, worldRot.UpVector
+			local known, dir1, smooth1, frame1 = false, nil, true, nil -- where the last piece ended
+			local nextW = width(0)
 			for i = 1, n - 1 do
 				seg += 1
 				local b = getBeam(layer, seg)
-				local o = (i - 1) * 4
 				local from, to = points[i], points[i + 1]
-				local w0, w1 = width(o), width(o + 4)
+				local w0, w1 = nextW, width(i * 4)
+				nextW = w1
+				-- An end that tapers to nothing (exactly 0) still comes to a point.
+				local thinnest, wide, shows = if eye then (eye - from).Magnitude * pixel else HAIRLINE_STUDS, math.max(w0, w1), alpha
+				if wide < thinnest and wide > 0 then
+					shows *= math.max(HAIRLINE_LEAST, math.ceil(wide / thinnest * 10) / 10)
+				end
+				w0 = if w0 > 0 then math.max(w0, thinnest) else 0
+				w1 = if w1 > 0 then math.max(w1, thinnest) else 0
+				if shown then
+					w0, w1 = w0 * shown[i], w1 * shown[i + 1]
+				end
 				local span = to - from
-				if (eye or layer.d.flat) and span.Magnitude > 1e-4 then
-					local up = worldRot.UpVector
-					local frame0, wider0, smooth0 = joint(points, n, i, span.Unit, if eye then (eye - from).Unit else up)
-					local frame1, wider1, smooth1 = joint(points, n, i + 1, span.Unit, if eye then (eye - to).Unit else up)
-					b.a0.CFrame, b.a1.CFrame = frame0, frame1
-					b.beam.CurveSize0 = if smooth0 then span.Magnitude / 3 else 0
-					b.beam.CurveSize1 = if smooth1 then span.Magnitude / 3 else 0
-					b.beam.FaceCamera = false
-					w0, w1 = w0 * wider0, w1 * wider1
+				if span.Magnitude > 1e-4 then
+					local chord = span.Unit
+					if not known then
+						dir1, smooth1 = bend(points, n, i)
+						frame1 = dir1 and edge(from, dir1, if eye then (eye - from).Unit else up)
+					end
+					local dir0, smooth0, frame0 = dir1, smooth1, frame1
+					local facing = if eye then (eye - to).Unit else up
+					dir1, smooth1 = bend(points, n, i + 1)
+					frame1 = dir1 and edge(to, dir1, facing)
+					known = true
+					local start = if dir0 then frame0 else edge(from, chord, if eye then (eye - from).Unit else up)
+					local stop = if dir1 then frame1 else edge(to, chord, facing)
+					b.a0.CFrame, b.a1.CFrame = start, stop
+					set(b, "CurveSize0", if smooth0 then span.Magnitude / 3 else 0)
+					set(b, "CurveSize1", if smooth1 then span.Magnitude / 3 else 0)
+					set(b, "FaceCamera", unseen)
+					if dir0 and frame0 then
+						w0 /= math.max(0.7, dir0:Dot(chord))
+					end
+					if dir1 and frame1 then
+						w1 /= math.max(0.7, dir1:Dot(chord))
+					end
 				else
+					known = false
 					b.a0.Position, b.a1.Position = from, to
 				end
-				b.beam.Width0 = w0
-				b.beam.Width1 = w1
-				if b.alpha ~= alpha then
-					b.alpha = alpha
-					b.beam.Transparency = NumberSequence.new(1 - (1 - baseT) * alpha)
+				set(b, "Width0", w0)
+				set(b, "Width1", w1)
+				if b.alpha ~= shows then
+					b.alpha = shows
+					b.beam.Transparency = NumberSequence.new(1 - (1 - baseT) * shows)
 				end
-				b.beam.Enabled = true
+				set(b, "Enabled", not shown or math.max(shown[i], shown[i + 1]) > DASH_GAP)
 			end
 		end
 		for i = seg + 1, layer.used do
 			local b = layer.pool[i]
 			if b then
-				b.beam.Enabled = false
+				set(b, "Enabled", false)
 			end
 		end
 		layer.used = seg
@@ -761,7 +890,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 	local function hideBeams()
 		for _, layer in ipairs(beamLayers) do
 			for _, b in ipairs(layer.pool) do
-				b.beam.Enabled = false
+				set(b, "Enabled", false)
 			end
 			layer.used = 0
 			layer.key = nil
@@ -830,6 +959,32 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		s.em.Transparency = buildNumbers(lerpFlat(a[3], b[3], f))
 	end
 
+	-- Copies stand in the rig, which goes when the effect ends, and are used again once their particles are gone: a
+	-- looping effect would otherwise add parts forever.
+	local function burstCopy(s)
+		for _, c in ipairs(s.copies) do
+			if c.free <= age then
+				c.free = age + s.em.Lifetime.Max + 0.1
+				for prop in s.own do
+					c.em[prop] = s.em[prop]
+				end
+				return c
+			end
+		end
+		local part = s.part:Clone()
+		part.Name = "_Burst"
+		local twin = part:FindFirstChildOfClass("ParticleEmitter") :: ParticleEmitter
+		for _, x in part:GetDescendants() do
+			if x:IsA("ParticleEmitter") then
+				x.Enabled = false
+			end
+		end
+		part.Parent = rig
+		local c = { part = part, em = twin, free = age + s.em.Lifetime.Max + 0.1 }
+		table.insert(s.copies, c)
+		return c
+	end
+
 	local function stepEmitter(s, tick, a)
 		local d = s.d
 		local em = s.em
@@ -878,22 +1033,12 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 					-- A burst at its own position (children where a parent died): a short-lived copy of the emitter's part
 					-- stands there and emits. Moving the part there and straight back spawned them at its origin (the
 					-- floor): Emit takes effect on the next simulation step (feature grid sub-emitter, 2026-10-30).
-					local copy = s.part:Clone()
-					copy.CFrame = CFrame.new(toWorld(Vector3.new(e[3], e[4], e[5]))) * worldRot * s.rot
-					for _, x in copy:GetDescendants() do
-						if x:IsA("ParticleEmitter") then
-							x.Enabled = false
-						end
+					local copy = burstCopy(s)
+					copy.part.CFrame = CFrame.new(toWorld(Vector3.new(e[3], e[4], e[5]))) * worldRot * s.rot
+					copy.em:Emit(e[2])
+					if onEmit then
+						onEmit(copy.em, e[2])
 					end
-					copy.Parent = s.part.Parent
-					local twin = copy:FindFirstChild(em.Name, true) :: ParticleEmitter?
-					if twin then
-						twin:Emit(e[2])
-						if onEmit then
-							onEmit(twin, e[2])
-						end
-					end
-					game:GetService("Debris"):AddItem(copy, em.Lifetime.Max + 1)
 				else
 					em:Emit(e[2])
 					if onEmit then
@@ -1025,7 +1170,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			size = size:Lerp(Vector3.new(nums[o2 + 8], nums[o2 + 9], nums[o2 + 10]), f)
 			rot = rot:Lerp(frameRotation(nums, o2), f)
 		end
-		size = size * k
+		size = size * K
 		part.CFrame = CFrame.new(toWorld(pos)) * worldRot * rot
 		part.Size = Vector3.new(math.max(size.X, 0.05), math.max(size.Y, 0.05), math.max(size.Z, 0.05))
 		local tiny = math.max(size.X, size.Y, size.Z) < 0.06
@@ -1043,7 +1188,8 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 			part.Transparency = if tiny then 1 else layer.baseTransparency
 		end
 		if layer.dressed then
-			dressMesh(layer, part, 1 - part.Transparency)
+			local left = 1 - part.Transparency
+			dressMesh(layer, part, if layer.d.burns then 4 * left * (1 - left) else left)
 		end
 	end
 
@@ -1114,7 +1260,35 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		end
 		releaseAllMeshes()
 		meshRig:Destroy()
+		-- The model as it was exported: what a scale or the last tick of a track left behind became the next play's start.
+		for _, s in ipairs(emitters) do
+			for prop, value in s.own do
+				s.em[prop] = value
+			end
+			s.part.Size = s.ownPartSize
+			for _, c in ipairs(s.copies) do
+				if c.free > age then -- stopped halfway: what already flies ends by itself
+					c.part:SetAttribute("VfxUntil", os.clock() + c.free - age)
+					c.part.Parent = s.part.Parent
+					game:GetService("Debris"):AddItem(c.part, c.free - age)
+				end
+			end
+		end
 		rig:Destroy()
+		for _, l in ipairs(lights) do
+			l.light.Range = l.range
+		end
+		for _, t in ipairs(trails) do
+			t.trail.Enabled, t.trail.Brightness = false, t.brightness
+			for _, att in ipairs(t.part:GetChildren()) do
+				if k ~= 1 and att:IsA("Attachment") then
+					att.Position = att.Position / k
+				end
+			end
+		end
+		if playing[model] == player then
+			playing[model] = nil
+		end
 	end
 
 	-- Screen flashes (client only): a full-screen frame, the strongest flash at this tick fading linearly like the editor.
@@ -1202,19 +1376,44 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 		end
 	end
 
-	local player = {}
+	-- Re-places every Part after the aim changed (static emitters never move on their own).
+	local function replaceAll()
+		for _, e in ipairs(emitters) do
+			placePart(e, e.pos or e.home)
+		end
+		for _, l in ipairs(lights) do
+			placePart(l, l.pos or l.home)
+		end
+		for _, t in ipairs(trails) do
+			placePart(t, t.pos or t.home)
+		end
+		for _, layer in ipairs(beamLayers) do
+			layer.key = nil
+		end
+	end
+
+	-- Without an origin or a target the effect belongs to its model: an aura on a walking character goes along.
+	local follows = not origin and not runSource
 
 	function player.update(dt: number)
 		if stopped or phase == "done" then
 			return
 		end
+		if follows and phase == "run" and model:GetPivot() ~= originCF then
+			originCF = model:GetPivot()
+			worldRot = originCF.Rotation
+			rig.CFrame = CFrame.identity -- it is part of the model and moved along: its ribbons ended up twice as far
+			replaceAll()
+		end
 		elapsed += dt
+		age += dt
 		if phase == "run" then
 			local a = math.min(authoredAt(elapsed * TICK_RATE), duration)
 			local tick = math.min(math.floor(a + 1e-6), duration)
 			for _, s in ipairs(emitters) do
 				stepEmitter(s, tick, a)
 			end
+			buildAhead(tick, dt * TICK_RATE)
 			for _, layer in ipairs(beamLayers) do
 				updateBeams(layer, tick)
 			end
@@ -1231,29 +1430,14 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 				finishRun()
 			end
 		end
-		if phase == "tail" and elapsed >= runDuration / TICK_RATE + maxLifetime then
-			if opts.loop then
-				resetState()
-			else
-				phase = "done"
-				cleanup()
-			end
-		end
-	end
-
-	-- Re-places every Part after the aim changed (static emitters never move on their own).
-	local function replaceAll()
-		for _, e in ipairs(emitters) do
-			placePart(e, e.pos or e.home)
-		end
-		for _, l in ipairs(lights) do
-			placePart(l, l.pos or l.home)
-		end
-		for _, t in ipairs(trails) do
-			placePart(t, t.pos or t.home)
-		end
-		for _, layer in ipairs(beamLayers) do
-			layer.key = nil
+		if phase == "tail" and opts.loop then
+			-- Straight into the next round, within this frame: waiting for the last particles left a hole in a burning torch.
+			local late = math.max(0, elapsed - runDuration / TICK_RATE)
+			resetState()
+			player.update(math.min(late, 0.1))
+		elseif phase == "tail" and elapsed >= runDuration / TICK_RATE + maxLifetime then
+			phase = "done"
+			cleanup()
 		end
 	end
 
@@ -1298,6 +1482,7 @@ function EffectPlayer.create(model: Model, origin: CFrame?, options: Options?)
 	end
 
 	resetState()
+	playing[model] = player
 	return player
 end
 

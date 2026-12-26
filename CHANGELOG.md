@@ -32,6 +32,15 @@ DRAFT (P-09), 2026-11-01. The version number and release date are set when the o
 - Roblox: a model plus the `EffectPlayer` module (`play(model, nil, { source, target, speed, scale })`).
 - Roblox looks much closer to the editor: ice keeps its shape and glow, sprites have the right size, rings fade and join
   without teeth, ribbons curve smoothly, and the floor no longer cuts mist and glows. Export your effects again to get this.
+- Roblox: sparks and smoke without a picture show (they were nearly invisible), faint sparks, glows and fades are as bright
+  as in the editor, and smoke, clouds, tornadoes and gathering sparks move like they do there.
+- Roblox: sparks keep their tails, dark smoke keeps its coloured glow, bright trails and spark bursts get their bloom, 3D
+  objects have the editor's colours (some came out white or pink), many glowing puffs no longer add up to flat white, and
+  curved ribbons need about a fifth of the Beams. Big rings are round, stay on their spot, and a charge's glow grows with it.
+- Roblox: fast slashes keep their thin blue tails (they ended in a white block), and straight beams and light rays end in
+  points as in the editor.
+- Roblox player: looping has no gap, the effect follows its moving or resized model, `color` tints all-white effects, and a
+  second play of the same model replaces the first.
 - Unreal Engine 5: Niagara through the bundled VfxStudioImporter plugin.
 - Godot 4: a `.tscn` scene with particles, an AnimationPlayer and baked beams.
 - Unity 6: a prefab through the bundled importer (built-in pipeline and URP).

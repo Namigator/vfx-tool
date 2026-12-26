@@ -38,7 +38,7 @@ test('Roblox map: flamethrower becomes emitters with rate windows, event bursts,
   }
   const smoke = e.emitters.find(x => x.name.includes('smoke'))!;
   assert.ok(smoke.bursts.length > 10 && smoke.bursts.every(b => b.position), 'smoke is born where flames die');
-  assert.ok(e.report.some(r => r.level === 'dropped' && /Turbulence/.test(r.message)));
+  assert.ok(e.report.some(r => r.level === 'approximated' && /Turbulence/.test(r.message)));
   assert.ok(e.textures.includes('smoke-puff.png'));
   const md = reportMarkdown(e, { 'smoke-puff.png': '123' }, false);
   assert.match(md, /rbxassetid:\/\/123/);
